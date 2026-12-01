@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.9</title>
+<title>PROPHECY — prototipo v0.9.1</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -1066,7 +1066,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.9', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.9.1', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', m2pa: '2 JUGADORES A', m2pb: '2 JUGADORES B', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'MODO', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1075,7 +1075,7 @@ const I18N = {
     tenLives: '¡10 VIDAS!', devOn: 'MODO DESARROLLO: SÍ', devOff: 'MODO DESARROLLO: NO', debugUnlocked: 'MENÚ DEBUG DESBLOQUEADO',
     freeplay: 'FREEPLAY', coins: 'FICHAS', credits: 'CRÉDITOS', coinUp: '+1 FICHA',
     optTitle: 'OPCIONES', oStage: 'ESCENA INICIAL', oLives: 'VIDAS', oConts: 'CONTINUES (CLÁSICO)', oDiff: 'DIFICULTAD',
-    oMus: 'VOLUMEN MÚSICA', oSfx: 'VOLUMEN EFECTOS', oTv: 'FILTRO DE TV', oLang: 'IDIOMA', oBoss: 'BARRA DE JEFE', o3d: '32-BIT EN 3D REAL', oRumble: 'VIBRACIÓN MANDO',
+    oMus: 'VOLUMEN MÚSICA', oSfx: 'VOLUMEN EFECTOS', oTv: 'FILTRO DE TV', oLang: 'IDIOMA', oBoss: 'BARRA DE JEFE', o3d: '32-BIT EN 3D REAL', oH3d: 'HÉROES EN 3D (32-BIT)', oRumble: 'VIBRACIÓN MANDO',
     oCtrl: 'CONFIGURACIÓN DE CONTROLES', oMusic: 'MÚSICA DEL DISCO', oAlbum: 'ESCUCHAR EL DISCO', albTitle: 'PROPHECY · EL DISCO', albIn: 'SUENA EN', albHint: '↑↓ ELEGIR · OK PLAY/PAUSA · ←→ TEMA', back: 'VOLVER', yes: 'SÍ', no: 'NO',
     ultraHint: 'ULTRA 4-BIT: TERMINÁ EL JUEGO EN DIFÍCIL', optHint: '←→ CAMBIAR · ESC/B VOLVER',
     tv0: 'NINGUNO', tv1: 'SCANLINES', tv2: 'CRT', tv3: 'VHS', tv4: 'LCD',
@@ -1112,7 +1112,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.9', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.9.1', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', m2pa: '2 PLAYERS A', m2pb: '2 PLAYERS B', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'MODE', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -1121,7 +1121,7 @@ const I18N = {
     tenLives: '10 LIVES!', devOn: 'DEV MODE: ON', devOff: 'DEV MODE: OFF', debugUnlocked: 'DEBUG MENU UNLOCKED',
     freeplay: 'FREEPLAY', coins: 'COINS', credits: 'CREDITS', coinUp: '+1 COIN',
     optTitle: 'OPTIONS', oStage: 'START STAGE', oLives: 'LIVES', oConts: 'CONTINUES (CLASSIC)', oDiff: 'DIFFICULTY',
-    oMus: 'MUSIC VOLUME', oSfx: 'SFX VOLUME', oTv: 'TV FILTER', oLang: 'LANGUAGE', oBoss: 'BOSS BAR', o3d: '32-BIT IN REAL 3D', oRumble: 'PAD RUMBLE',
+    oMus: 'MUSIC VOLUME', oSfx: 'SFX VOLUME', oTv: 'TV FILTER', oLang: 'LANGUAGE', oBoss: 'BOSS BAR', o3d: '32-BIT IN REAL 3D', oH3d: '3D HEROES (32-BIT)', oRumble: 'PAD RUMBLE',
     oCtrl: 'CONTROLS SETUP', oMusic: 'ALBUM MUSIC', oAlbum: 'LISTEN TO THE ALBUM', albTitle: 'PROPHECY · THE ALBUM', albIn: 'PLAYS IN', albHint: '↑↓ CHOOSE · OK PLAY/PAUSE · ←→ TRACK', back: 'BACK', yes: 'YES', no: 'NO',
     ultraHint: 'ULTRA 4-BIT: BEAT THE GAME ON HARD', optHint: '←→ CHANGE · ESC/B BACK',
     tv0: 'NONE', tv1: 'SCANLINES', tv2: 'CRT', tv3: 'VHS', tv4: 'LCD',
@@ -1525,7 +1525,7 @@ function playerSpriteFrame(p) {
 // =====================================================================
 
 const OPT = Object.assign({
-  stage: 1, lives: 3, conts: 3, diff: 1, bossBar: true, tv: 0, rumble: true, real3d: true,
+  stage: 1, lives: 3, conts: 3, diff: 1, bossBar: true, tv: 0, rumble: true, real3d: true, hero3d: true,
   sfxVol: 8, musVol: 8, lang: 'es', credits: 'free', rule: 'free', touch: 'auto',
 }, Store.get('prophecy_opt', {}));
 if (!OPT.v || OPT.v < 3) { OPT.tv = 3; OPT.v = 3; Store.set('prophecy_opt', OPT); }   // v0.3: VHS por defecto
@@ -3303,7 +3303,8 @@ class Player {
     const shape = PLAYER_SHAPES[this.ch.id];
     // sprites de Magnific (si cargaron): sin rotaciones, los cuadros ya traen la pose
     const sid = SPR.idFor(this.ch, this.isFem());
-    if (sid && SPR.atlas(sid)) {
+    if (H3D.draw(this, sx, sy, o, { rot, lift, pivot })) { /* héroe 3D (32-BIT) */ }
+    else if (sid && SPR.atlas(sid)) {
       const [an, fi] = playerSpriteFrame(this), so = { flash: o.flash, tint: star ? o.c : null, glow: star ? K.gold : (this.state === 'special' ? this.ch.col : null) };
       const jx = this.state === 'grabbed' ? (GT % 4 < 2 ? 1 : -1) : 0;
       if (this.veh === 'jetski' && !['knock', 'down'].includes(this.state)) {
@@ -3499,7 +3500,10 @@ class Enemy {
     if (this.carry) o.pose = this.state === 'wind' ? 'wind' : 'hold';
     const eid = 'e_' + this.type, ey = this.ai === 'jetalien' ? sy - 7 : sy;
     let hy = sy - this.h - 6;
-    if (SPR.ready(eid)) {
+    if (this.ai !== 'jetalien' && E3D.draw(this, sx, ey, o, { rot, lift })) {   // enemigo 3D (32-BIT)
+      hy = ey - this.h - 10;
+      if (World.kind === 'disco') Disco.meter(this, sx, ey - this.h - 6);
+    } else if (SPR.ready(eid)) {
       // sprites de Magnific: 0 quieto · 1-3 caminar · 4 carga · 5 golpe · 6 dolor · 7 en el piso
       let fi = 0, ff = f, so = { flash: o.flash };
       const st = this.state, lying = SPRITE_DATA[eid].anims.f[7];
@@ -4486,7 +4490,7 @@ const World = {
     this.godMode = !!this.debugGod; this.rhythm = OPT.rule === 'rhythm';
     if (OPT.credits === 'coins') Coins.n = Math.max(0, Coins.n - cfg.length), Coins.save();
   },
-  setBit(b) { if (!MODES[b]) return; this.bit = b; Gfx.setMode(b); if (b === 32 && OPT.real3d !== false) G3D.want(); },
+  setBit(b) { if (!MODES[b]) return; this.bit = b; Gfx.setMode(b); if (b === 32 && OPT.real3d !== false) { G3D.want(); if (this.players) H3D.preload(this.players.map(p => H3D.id(p))); } },
   bitUp() {
     if (this.baseBit === 4) { Sound.play('pickup'); return; }
     const next = this.bit === 8 ? 16 : 32;
@@ -5053,8 +5057,8 @@ const G3D = {
   want() {
     if (this.state === 'idle') {
       this.state = 'loading';
-      const s = document.createElement('script'); s.src = 'lib/stage3d.v8.js';
-      s.onload = () => { this.state = window.Stage3D && Stage3D.init() ? 'ready' : 'fail'; };
+      const s = document.createElement('script'); s.src = 'lib/stage3d.v9.js';
+      s.onload = () => { this.state = window.Stage3D && Stage3D.init() ? 'ready' : 'fail'; if (this.state === 'ready' && World.players) H3D.preload(World.players.map(p => H3D.id(p))); };
       s.onerror = () => { this.state = 'fail'; };
       document.head.appendChild(s);
     }
@@ -5078,6 +5082,90 @@ function persp(x, z, cx, fn) {
   const s = Stage3D.s(z), ax = x - cx, nx = W / 2 + (ax - W / 2) * s;
   G.save(); G.translate(nx, z); G.scale(s, s); G.translate(-ax, -z); fn(); G.restore();
 }
+
+// =====================================================================
+// HÉROES 3D (32-BIT): los 8 héroes como modelos 3D de Magnific con esqueleto y caminata.
+// Se cargan solo en 32 bits con el 3D real activo; si algo falla, vuelven los sprites.
+// =====================================================================
+const H3D = {
+  on() { return Q >= 3 && OPT.hero3d !== false && G3D.on() && G3D.state === 'ready' && !!window.Hero3D; },
+  id(p) { return SPR.idFor(p.ch, p.isFem()); },
+  has(id) { return MODELS3D.has(id); },
+  preload(ids) { if (!this.on()) return; for (const id of ids) if (id && this.has(id)) Hero3D.load(id, 'models3d/v9/' + id + '.glb.js', (SPRITE_DATA[id] && SPRITE_DATA[id].h) || 36); },
+  // pose 3D a partir del estado del jugador
+  pose(p, o) {
+    const st = p.state;
+    if (st === 'walk') return 'walk';
+    if (st === 'dance') return 'dance';
+    if (st === 'attack') return 'atk';
+    if (st === 'jump') return p.kicked ? 'kick' : 'jump';
+    if (st === 'land' || st === 'getup' || st === 'pick') return 'crouch';
+    if (st === 'hurt') return 'hurt';
+    if (st === 'knock' || st === 'down' || st === 'drop') return 'air';
+    if (st === 'toss') return 'hold';
+    if (st === 'grabbed' || st === 'frozen') return 'shake';
+    if (st === 'special') { const sp = p.ch.special; return sp === 'tornado' ? 'spin' : o.pose === 'kick' ? 'kick' : o.pose === 'air' ? 'air' : o.pose === 'atk' ? 'atk' : 'crouch'; }
+    return 'idle';
+  },
+  draw(p, sx, sy, o, tf) {
+    if (p.veh || !this.on()) return false;
+    const id = this.id(p); if (!id || !this.has(id)) return false;
+    if (!Hero3D.ready(id)) { this.preload([id]); return false; }
+    p.dist3 = (p.dist3 || 0) + Math.hypot(p.x - (p.px3 ?? p.x), p.z - (p.pz3 ?? p.z)); p.px3 = p.x; p.pz3 = p.z;
+    const star = p.pw.star > 0;
+    const P = {
+      f: p.facing, pose: this.pose(p, o), dist: p.dist3, t: GT, prog: o.prog, chain: p.chain || 0,
+      beat: World.beatN, beatPh: World.beatPh, flash: !!o.flash, star, frozen: p.state === 'frozen', rim: p.ch.col,
+    };
+    let r;
+    try { r = Hero3D.render('p' + World.players.indexOf(p), id, P, Gfx.ws); } catch (e) { console.warn('héroe 3D', e); OPT.hero3d = false; return false; }
+    if (!r) return false;
+    const rot = p.state === 'hurt' ? 0 : (tf.rot || 0), f = p.facing, jx = p.state === 'grabbed' ? (GT % 4 < 2 ? 1 : -1) : 0;
+    G.save(); G.translate(sx + jx, sy);
+    if (tf.pivot) { G.translate(0, -tf.pivot); G.rotate(rot * f); G.translate(0, tf.pivot); }
+    else if (rot) { G.translate(0, -(tf.lift || 0)); G.rotate(rot * f); }
+    const sm = G.imageSmoothingEnabled; G.imageSmoothingEnabled = true;
+    const go = () => G.drawImage(r.cv, -r.fx, -r.fy, r.w, r.h);
+    if (star) glow(K.gold, 10, go); else go();
+    G.imageSmoothingEnabled = sm; G.restore();
+    return true;
+  },
+};
+
+// ---------- ENEMIGOS 3D: se usan los que estén en models3d/v9/e_*.glb ----------
+const E3D = {
+  pose(e, o) {
+    const st = e.state;
+    if (st === 'groove' || (st === 'party' && e.t <= 70)) return 'dance';
+    if (st === 'party') return 'walk';
+    if (st === 'hurt' || st === 'getup') return 'hurt';
+    if (st === 'knock' || st === 'down' || st === 'dying' || st === 'tossed' || st === 'slide') return 'air';
+    if (o.pose === 'walk') return 'walk';
+    if (o.pose === 'wind' || o.pose === 'hold') return 'hold';
+    if (o.pose === 'strike' || o.pose === 'grab') return 'atk';
+    if (o.pose === 'kick') return 'kick';
+    if (o.pose === 'jump') return 'jump';
+    return 'idle';
+  },
+  draw(e, sx, sy, o, tf) {
+    if (!H3D.on()) return false;
+    const id = 'e_' + e.type; if (!H3D.has(id)) return false;
+    if (!Hero3D.ready(id)) { Hero3D.load(id, 'models3d/v9/' + id + '.glb.js', (SPRITE_DATA[id] && SPRITE_DATA[id].h) || 32); return false; }
+    if (!e.k3) e.k3 = 'e' + (E3D.n = (E3D.n || 0) + 1);
+    e.dist3 = (e.dist3 || 0) + Math.hypot(e.x - (e.px3 ?? e.x), e.z - (e.pz3 ?? e.z)); e.px3 = e.x; e.pz3 = e.z;
+    const disco = e.state === 'groove' || e.state === 'party';
+    const P = { f: e.facing, pose: this.pose(e, o), dist: e.dist3, t: GT + (e.zoff | 0) * 7, prog: 1, chain: 0, beat: World.beatN + Math.round(e.zoff || 0), beatPh: World.beatPh, flash: !!o.flash, star: false, rim: disco ? acidCol(GT / 6) : 0xff3060 };
+    let r; try { r = Hero3D.render(e.k3, id, P, Gfx.ws); } catch (err) { console.warn('enemigo 3D', err); return false; }
+    if (!r) return false;
+    const rot = e.state === 'hurt' ? 0 : (tf.rot || 0), f = e.facing;
+    G.save(); G.translate(sx, sy);
+    if (rot) { G.translate(0, -(tf.lift || 0)); G.rotate(rot * f); }
+    const sm = G.imageSmoothingEnabled; G.imageSmoothingEnabled = true;
+    G.drawImage(r.cv, -r.fx, -r.fy, r.w, r.h);
+    G.imageSmoothingEnabled = sm; G.restore();
+    return true;
+  },
+};
 
 // =====================================================================
 // PANTALLAS
@@ -5269,6 +5357,7 @@ Scenes.options = {
       { k: t('oSfx'), v: () => bar10(OPT.sfxVol), ch: d => { OPT.sfxVol = clamp(OPT.sfxVol + d, 0, 10); Sound.play('hit'); } },
       { k: t('oTv'), v: () => t('tv' + OPT.tv), ch: d => { OPT.tv = (OPT.tv + d + 5) % 5; } },
       { k: t('o3d'), v: () => yn(OPT.real3d !== false), ch: () => { OPT.real3d = OPT.real3d === false; } },
+      { k: t('oH3d'), v: () => yn(OPT.hero3d !== false), ch: () => { OPT.hero3d = OPT.hero3d === false; } },
       { k: t('oLang'), v: () => OPT.lang === 'en' ? 'ENGLISH' : 'ESPAÑOL', ch: () => { OPT.lang = OPT.lang === 'en' ? 'es' : 'en'; } },
       { k: t('oBoss'), v: () => yn(OPT.bossBar), ch: () => { OPT.bossBar = !OPT.bossBar; } },
       { k: t('oRumble'), v: () => yn(OPT.rumble), ch: () => { OPT.rumble = !OPT.rumble; } },
@@ -5296,7 +5385,7 @@ Scenes.options = {
   drawUI() {
     text(t('optTitle'), W / 2, 8, K.gold, { align: 'center', scale: 2, shadow: K.rust });
     this.rows().forEach((r, i) => {
-      const y = 32 + i * 12, on = i === this.sel;
+      const y = 28 + i * 11, on = i === this.sel;
       if (on) text('►', 6, y, K.gold);
       text(r.k, 16, y, on ? K.white : K.lgray);
       if (r.v) text(String(r.v()), W - 6, y, on ? K.gold : K.lav, { align: 'right' });
@@ -6839,6 +6928,7 @@ const Modes = {
 };
 if (OPT.vizWall) Juke.wall = true;
 
+const MODELS3D = new Set(["gata", "gato", "humana", "humano", "palmera", "palmero", "tacha", "tacho"]);
 main();
 
 </script>
