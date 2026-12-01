@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.9.1</title>
+<title>PROPHECY — prototipo v0.9.2</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -1066,7 +1066,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.9.1', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.9.2', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', m2pa: '2 JUGADORES A', m2pb: '2 JUGADORES B', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'MODO', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1112,7 +1112,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.9.1', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.9.2', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', m2pa: '2 PLAYERS A', m2pb: '2 PLAYERS B', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'MODE', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -5499,11 +5499,23 @@ function musicKeyNow() { return 'title'; }
 const ALBUM = ['stage1', 'stage6', 'stage3', 'select', 'stage4', 'boss', 'title', 'stage7', 'credits', 'stage8', 'stage5', 'stage2'];
 const albumName = k => ((DEFAULT_TRACKS[k] && DEFAULT_TRACKS[k].name) || k).replace(/^T\d+\s+/, '').toUpperCase();
 Scenes.album = {
-  sel: 0, ret: 'title',
-  rows() { return ALBUM.length + 3; },
+  sel: 0, ret: 'title', pickI: 0,
+  // filas extra debajo de los temas
+  extras() {
+    const L = OPT.lang === 'en' ? 'en' : 'es', ct = CAST_TXT[L], E = [
+      { id: 'full', s: '► ' + mt('vizFull') },
+      { id: 'wall', s: mt('vizWall'), v: yn(Juke.wall) },
+      { id: 'style', s: L === 'en' ? 'VISUAL' : 'VISUAL', v: vizStyleName(OPT.vizStyle) },
+      { id: 'cast', s: L === 'en' ? 'CHARACTERS' : 'PERSONAJES', v: ct[OPT.vizCast] },
+    ];
+    if (OPT.vizCast === 'pick') { const id = CAST_POOL[this.pickI]; E.push({ id: 'pick', s: (L === 'en' ? 'PICK: ' : 'ELEGIR: ') + castName(id), v: (OPT.vizPick.includes(id) ? '✓ ' : '· ') + OPT.vizPick.length + '/16' }); }
+    E.push({ id: 'back', s: t('back') });
+    return E;
+  },
+  rows() { return ALBUM.length + this.extras().length; },
   enter(ret) {
     if (ret && ret !== 'keep') this.ret = ret; Input.solo = true;
-    if (Juke.on) this.sel = Juke.i;
+    if (Juke.on && ret !== 'keep') this.sel = Juke.i;
   },
   leave() { if (!Juke.wall && scene && scene.id !== 'viz') Juke.off(); },
   playing() { return Juke.on ? Juke.i : -1; },
@@ -5511,48 +5523,57 @@ Scenes.album = {
     beatMenus(Juke.on ? ALBUM[Juke.i] : 'title');
     const N = this.rows();
     this.sel = menuNav(N, this.sel);
-    const lr = Input.m('left') ? -1 : Input.m('right') ? 1 : 0;
-    if (lr && this.sel < ALBUM.length) { if (Juke.on) Juke.next(lr); else Juke.start(this.sel); this.sel = Juke.i; Sound.play('sel'); }
-    if (lr && this.sel === ALBUM.length + 1) { Juke.setWall(!Juke.wall); Sound.play('sel'); }
-    if (Input.m('ok')) {
-      if (this.sel === ALBUM.length + 2) { Sound.play('back'); go(this.ret, 'keep'); return; }
-      if (this.sel === ALBUM.length) { Sound.play('ok'); go('viz', 'album'); return; }
-      if (this.sel === ALBUM.length + 1) { Juke.setWall(!Juke.wall); Sound.play('sel'); return; }
-      if (Juke.on && Juke.i === this.sel) Music.pause(Music.playing());
-      else Juke.start(this.sel);
+    const lr = Input.m('left') ? -1 : Input.m('right') ? 1 : 0, ok = Input.m('ok');
+    if (this.sel < ALBUM.length) {
+      if (lr) { if (Juke.on) Juke.next(lr); else Juke.start(this.sel); this.sel = Juke.i; Sound.play('sel'); }
+      if (ok) { if (Juke.on && Juke.i === this.sel) Music.pause(Music.playing()); else Juke.start(this.sel); }
+    } else {
+      const e = this.extras()[this.sel - ALBUM.length];
+      if (e) switch (e.id) {
+        case 'full': if (ok) { Sound.play('ok'); go('viz', 'album'); return; } break;
+        case 'wall': if (ok || lr) { Juke.setWall(!Juke.wall); Sound.play('sel'); } break;
+        case 'style': if (ok || lr) { OPT.vizStyle = vizStep(OPT.vizStyle, lr || 1); saveOpt(); Sound.play('sel'); } break;
+        case 'cast': if (ok || lr) { const i = CAST_MODES.indexOf(OPT.vizCast); OPT.vizCast = CAST_MODES[(i + (lr || 1) + CAST_MODES.length) % CAST_MODES.length]; saveOpt(); Sound.play('sel'); } break;
+        case 'pick':
+          if (lr) { this.pickI = (this.pickI + lr + CAST_POOL.length) % CAST_POOL.length; Sound.play('sel'); SPR.ready(CAST_POOL[this.pickI]); }
+          if (ok) { const id = CAST_POOL[this.pickI], P = OPT.vizPick, j = P.indexOf(id); if (j >= 0) P.splice(j, 1); else if (P.length < 16) P.push(id); saveOpt(); Sound.play(j >= 0 ? 'back' : 'ok'); }
+          break;
+        case 'back': if (ok) { Sound.play('back'); go(this.ret, 'keep'); return; } break;
+      }
     }
     if (Input.m('back')) { Sound.play('back'); go(this.ret, 'keep'); }
   },
   drawWorld() {
     menuBG();
-    if (Juke.on && Juke.wall) return;
-    const f = Music.spectrum(), n = 32, bw = W / n, by = 190;
-    for (let i = 0; i < n; i++) {
-      const v = f ? f[Math.floor(Math.pow(i / n, 1.6) * f.length * 0.7)] / 255 : 0, h = Math.round(v * 16);
-      for (let y = 0; y < h; y += 3) rect(i * bw + 1, by - y - 2, bw - 2, 2, acidCol(i / 3 + y / 9 + GT / 12));
-    }
   },
   drawUI() {
-    acidText(t('albTitle'), W / 2, 4, { scale: 1, amp: 1, melt: 0.4 });
-    text('MANTRIXA · VESTIDOR VIOLETA', W / 2, 15, K.lav, { align: 'center' });
-    const pl = this.playing();
+    acidText(t('albTitle'), W / 2, 3, { scale: 1, amp: 1, melt: 0.4 });
+    text('MANTRIXA · VESTIDOR VIOLETA', W / 2, 13, K.lav, { align: 'center' });
+    const pl = this.playing(), rh = 9;
     ALBUM.forEach((k, i) => {
-      const y = 26 + i * 10, on = i === this.sel, isP = i === pl, m = Music.meta[k];
+      const y = 23 + i * rh, on = i === this.sel, isP = i === pl, m = Music.meta[k];
       if (on) text('►', 4, y, K.gold);
       text(String(i + 1).padStart(2, '0'), 14, y, isP ? K.hot : K.dgray);
       text(albumName(k).slice(0, 22), 32, y, isP ? (Music.playing() ? acidCol(GT / 6) : K.gold) : on ? K.white : K.lgray);
       text(m ? fmtTime(m.dur || 0) : '--:--', W - 6, y, on ? K.gold : K.lav, { align: 'right' });
     });
-    const yb = 26 + ALBUM.length * 10 + 2;
-    const row = (i, s, v) => { const on = this.sel === ALBUM.length + i, y = yb + i * 10; if (on) text('►', 4, y, K.gold); text(s, 14, y, on ? K.white : K.cyan); if (v) text(v, W - 6, y, on ? K.gold : K.lav, { align: 'right' }); };
-    row(0, '► ' + mt('vizFull')); row(1, mt('vizWall'), yn(Juke.wall)); row(2, t('back'));
+    const yb = 23 + ALBUM.length * rh + 3;
+    this.extras().forEach((e, i) => {
+      const on = this.sel === ALBUM.length + i, y = yb + i * rh;
+      if (on) text('►', 4, y, K.gold);
+      text(e.s, 14, y, on ? K.white : K.cyan);
+      if (e.v) text((on ? '◄ ' : '') + e.v + (on ? ' ►' : ''), W - 6, y, on ? K.gold : K.lav, { align: 'right' });
+    });
+    // vista previa del personaje que se está eligiendo
+    const cur = this.extras()[this.sel - ALBUM.length];
+    if (cur && cur.id === 'pick') { const id = CAST_POOL[this.pickI]; withAlpha(0.9, () => rect(W - 56, 22, 52, 56, K.black)); frame(W - 56, 22, 52, 56, OPT.vizPick.includes(id) ? K.lime : K.indigo); Viz.dancer(id, W - 30, 74, 0.9, 0); }
     if (pl >= 0) {
       const k = ALBUM[pl], m = Music.meta[k], d = (m && m.dur) || 1, tt = Music.time();
-      rect(8, 192, W - 16, 3, K.indigo); rect(8, 192, (W - 16) * clamp(tt / d, 0, 1), 3, K.hot);
-      text((Music.playing() ? '♪ ' : '❚❚ ') + fmtTime(tt) + ' / ' + fmtTime(d), 8, 198, K.white);
-      text(t('albIn') + ' ' + musicLabel(k).slice(0, 16), W - 8, 198, K.cyan, { align: 'right' });
+      rect(8, 196, W - 16, 2, K.indigo); rect(8, 196, (W - 16) * clamp(tt / d, 0, 1), 2, K.hot);
+      text((Music.playing() ? '♪ ' : '❚❚ ') + fmtTime(tt) + ' / ' + fmtTime(d), 8, 201, K.white);
+      text(t('albIn') + ' ' + musicLabel(k).slice(0, 16), W - 8, 201, K.cyan, { align: 'right' });
     }
-    text(t('albHint'), W / 2, 212, K.lav, { align: 'center' });
+    text(t('albHint'), W / 2, 213, K.lav, { align: 'center' });
   },
 };
 
@@ -6125,7 +6146,8 @@ function main() {
 const MT = {
   es: {
     kind: 'MODO', vizWall: 'VISUALES DE FONDO', vizFull: 'VISUALES A PANTALLA COMPLETA', album: 'EL DISCO',
-    only1p: 'ESTE MODO ES PARA 1 JUGADOR', vizHint: 'L1/Q ◄ ► R1/E · A: PAUSA · B: SALIR',
+    only1p: 'ESTE MODO ES PARA 1 JUGADOR', vizHint: 'L1/Q ◄ TEMA ► R1/E · A: PAUSA · B: SALIR',
+    vizHint2: '↑↓ VISUAL · C/Y PERSONAJES · F PANTALLA',
     miniHint: 'Q/E O LT/RT: CAMBIAR TEMA',
     discoHud: 'MODO DISCO', discoTip: '¡BAILÁ CERCA DE ELLOS! (U / Y)', groove: '¡GROOVE!', converted: '¡SE SUMÓ AL BAILE!',
     gedeSigns: ['¡OJO!', '¡ALIEN MOLESTO!', '¡CUIDADO!', '¡ATENTI!', '¡NO PARA NUNCA!', '¡OTRO MÁS!'],
@@ -6145,7 +6167,8 @@ const MT = {
   },
   en: {
     kind: 'MODE', vizWall: 'BACKGROUND VISUALS', vizFull: 'FULLSCREEN VISUALS', album: 'THE ALBUM',
-    only1p: 'THIS MODE IS 1 PLAYER ONLY', vizHint: 'L1/Q ◄ ► R1/E · A: PAUSE · B: EXIT',
+    only1p: 'THIS MODE IS 1 PLAYER ONLY', vizHint: 'L1/Q ◄ TRACK ► R1/E · A: PAUSE · B: EXIT',
+    vizHint2: '↑↓ VISUAL · C/Y CHARACTERS · F FULL',
     miniHint: 'Q/E OR LT/RT: CHANGE TRACK',
     discoHud: 'DISCO MODE', discoTip: 'DANCE NEXT TO THEM! (U / Y)', groove: 'GROOVE!', converted: 'JOINED THE DANCE!',
     gedeSigns: ['WATCH OUT!', 'ANNOYING ALIEN!', 'CAREFUL!', 'HEADS UP!', 'IT NEVER STOPS!', 'ANOTHER ONE!'],
@@ -6248,7 +6271,41 @@ function drawMiniPlayer() {
 // =====================================================================
 // VISUALES AUDIORRÍTMICAS
 // =====================================================================
+const VIZ_STYLES = [
+  { id: 'tunnel', es: 'SOL SYNTHWAVE', en: 'SYNTHWAVE SUN' },
+  { id: 'radial', es: 'ANILLO DE BARRAS', en: 'BAR RING' },
+  { id: 'warp', es: 'HIPERESPACIO', en: 'HYPERSPACE' },
+  { id: 'kaleido', es: 'DAMERO ÁCIDO', en: 'ACID CHECKER' },
+  { id: 'plasma', es: 'PLASMA', en: 'PLASMA' },
+  { id: 'city', es: 'CIUDAD ECUALIZADOR', en: 'EQUALIZER CITY' },
+  { id: 'scope', es: 'OSCILOSCOPIO', en: 'OSCILLOSCOPE' },
+  { id: 'vinyl', es: 'VINILO', en: 'VINYL' },
+  { id: 'rain', es: 'LLUVIA DE NEÓN', en: 'NEON RAIN' },
+  { id: 'lasers', es: 'LÁSERES', en: 'LASERS' },
+  { id: 'cube', es: 'POLÍGONOS', en: 'POLYGONS' },
+  { id: 'mandala', es: 'MANDALA', en: 'MANDALA' },
+];
+// personajes que pueden bailar en las visuales
+const CAST_HEROES = ['tacho', 'tacha', 'gato', 'gata', 'humana', 'humano', 'palmera', 'palmero'];
+const CAST_POOL = CAST_HEROES.concat(
+  ['grunt', 'grunt2', 'sand', 'shuriken', 'boomer', 'knife', 'spear', 'carrier', 'whip', 'sword', 'jumper', 'roller', 'jetalien', 'hover', 'zapper', 'heavy', 'gunner', 'rocket', 'bionic', 'super'].map(k => 'e_' + k),
+  ['salvavidas', 'capitan', 'barrendero', 'abogado', 'vagabundo', 'plomero', 'capataz', 'profeta', 'antenista', 'cerebro', 'superprofeta'].map(k => 'b_' + k));
+const CAST_MODES = ['none', 'one', 'pick', 'all'];
+const CAST_TXT = { es: { none: 'SIN PERSONAJES', one: 'UNO POR TEMA', pick: 'ELEGIDOS', all: 'TODOS LOS HÉROES' }, en: { none: 'NO CHARACTERS', one: 'ONE PER TRACK', pick: 'PICKED', all: 'ALL HEROES' } };
+if (!Array.isArray(OPT.vizPick)) OPT.vizPick = ['tacho', 'gata', 'humano', 'palmera'];
+if (!CAST_MODES.includes(OPT.vizCast)) OPT.vizCast = 'one';
+if (OPT.vizStyle == null) OPT.vizStyle = -1;   // -1 = automático (cambia con cada tema)
+function castName(id) {
+  if (id.startsWith('e_')) return 'ALIEN ' + id.slice(2).toUpperCase();
+  if (id.startsWith('b_')) { const d = BOSS_DEFS[id.slice(2)]; return d ? tn(d.name) : id.slice(2).toUpperCase(); }
+  return id.toUpperCase();
+}
+// -1 (automático) → 0 … 11 → -1
+function vizStep(v, d) { const N = VIZ_STYLES.length + 1; return ((v + 1 + d) % N + N) % N - 1; }
+function vizStyleName(i) { return i < 0 ? (OPT.lang === 'en' ? 'AUTO (PER TRACK)' : 'AUTOMÁTICO (POR TEMA)') : VIZ_STYLES[i][OPT.lang === 'en' ? 'en' : 'es']; }
+
 const Viz = {
+  hist: [],
   bands() {
     const f = Music.spectrum();
     if (!f) { const b = World.beatPh < 0.2 ? 1 - World.beatPh * 4 : 0.15; return { f: null, bass: b, mid: 0.35 + 0.2 * Math.sin(GT * 0.07), hi: 0.25 + 0.2 * Math.sin(GT * 0.13) }; }
@@ -6256,11 +6313,12 @@ const Viz = {
     return { f, bass: avg(0, 6), mid: avg(8, 30), hi: avg(34, 80) };
   },
   val(B, i, n) { if (B.f) return B.f[Math.floor(Math.pow(i / n, 1.5) * B.f.length * 0.75)] / 255; return clamp(B.mid + 0.4 * Math.sin(i * 0.7 + GT * 0.15) * B.bass, 0, 1); },
+  style() { return OPT.vizStyle >= 0 ? OPT.vizStyle % VIZ_STYLES.length : Juke.i % VIZ_STYLES.length; },
   draw(wall) {
-    const B = this.bands(), st = Juke.i % 4, tt = GT;
+    const B = this.bands(), tt = GT, st = VIZ_STYLES[this.style()].id;
     rect(0, 0, W, H, K.black);
-    if (st === 0) this.tunnel(B, tt); else if (st === 1) this.radial(B, tt); else if (st === 2) this.warp(B, tt); else this.kaleido(B, tt);
-    if (!wall) this.dancer(B);
+    this[st](B, tt);
+    this.cast(B, wall);
     if (wall) withAlpha(0.45, () => rect(0, 0, W, H, K.black));   // de fondo: más oscuro para que se lean los menús
   },
   // 1) túnel synthwave: sol que late con el bajo y grilla que corre con el tema
@@ -6276,7 +6334,6 @@ const Viz = {
     for (let k = -14; k <= 14; k++) seg(W / 2 + k * 8, hz, W / 2 + k * 64, H, gc, 1);
     const off = (tt * (0.01 + B.bass * 0.03)) % 1;
     for (let i = 0; i < 12; i++) { const p = (i + off) / 12; rect(0, hz + Math.pow(p, 2.2) * (H - hz), W, 1, gc); }
-    // montañas = espectro
     const n = 32;
     for (let i = 0; i < n; i++) { const v = this.val(B, i, n), h = v * 46; rect(i * (W / n), hz - h, W / n + 1, h, i % 2 ? K.indigo : K.violet); }
     rect(0, hz, W, 1, K.cyan);
@@ -6288,8 +6345,7 @@ const Viz = {
     const n = 48, R = 34 + B.bass * 14;
     for (let i = 0; i < n; i++) {
       const a = i / n * Math.PI * 2 + tt * 0.004, v = this.val(B, i % 24, 24), L = 6 + v * 56;
-      const x1 = W / 2 + Math.cos(a) * R, y1 = H / 2 + Math.sin(a) * R, x2 = W / 2 + Math.cos(a) * (R + L), y2 = H / 2 + Math.sin(a) * (R + L);
-      seg(x1, y1, x2, y2, acidCol(i / 3 + tt / 10), 3);
+      seg(W / 2 + Math.cos(a) * R, H / 2 + Math.sin(a) * R, W / 2 + Math.cos(a) * (R + L), H / 2 + Math.sin(a) * (R + L), acidCol(i / 3 + tt / 10), 3);
     }
     acidText('PROPHECY', W / 2, H / 2 - 7, { scale: 2, amp: 1 + B.bass * 3, melt: B.mid });
   },
@@ -6299,10 +6355,8 @@ const Viz = {
     const sp = 0.004 + B.bass * 0.03;
     for (const s of this.stars) {
       const z0 = s.z; s.z -= sp; if (s.z <= 0.02) { s.x = rnd(-1, 1); s.y = rnd(-1, 1); s.z = 1; continue; }
-      const x0 = W / 2 + s.x / z0 * 60, y0 = H / 2 + s.y / z0 * 60, x1 = W / 2 + s.x / s.z * 60, y1 = H / 2 + s.y / s.z * 60;
-      seg(x0, y0, x1, y1, s.z < 0.3 ? K.white : acidCol(s.x * 9 + tt / 20), s.z < 0.3 ? 2 : 1);
+      seg(W / 2 + s.x / z0 * 60, H / 2 + s.y / z0 * 60, W / 2 + s.x / s.z * 60, H / 2 + s.y / s.z * 60, s.z < 0.3 ? K.white : acidCol(s.x * 9 + tt / 20), s.z < 0.3 ? 2 : 1);
     }
-    // forma de onda abajo
     const n = 64;
     for (let i = 0; i < n - 1; i++) { const a = this.val(B, i, n), b = this.val(B, i + 1, n); seg(i * W / (n - 1), H - 30 - a * 34, (i + 1) * W / (n - 1), H - 30 - b * 34, K.cyan, 2); }
   },
@@ -6313,41 +6367,185 @@ const Viz = {
     const n = 24;
     for (let i = 0; i < n; i++) { const v = this.val(B, i, n), h = v * 80; rect(W / 2 + i * 5, H - h, 4, h, acidCol(i + tt / 6)); rect(W / 2 - 4 - i * 5, H - h, 4, h, acidCol(i + tt / 6)); }
   },
-  // un héroe distinto bailando por tema
-  dancer(B) {
-    const ids = ['tacho', 'gata', 'humano', 'palmera', 'tacha', 'gato', 'humana', 'palmero'], id = ids[Juke.i % ids.length];
+  // 5) plasma que hierve con el bajo
+  plasma(B, tt) {
+    const c = 8, sp = 1 + B.bass * 2.5;
+    for (let y = 0; y < H; y += c) for (let x = 0; x < W; x += c) {
+      const v = Math.sin(x * 0.035 + tt * 0.04 * sp) + Math.sin(y * 0.045 - tt * 0.03) + Math.sin((x + y) * 0.025 + tt * 0.05) + Math.sin(Math.hypot(x - W / 2, y - H / 2) * 0.05 - tt * 0.08 * sp);
+      rect(x, y, c, c, acidCol(v * 1.6 + tt / 30));
+    }
+    withAlpha(0.35 + B.mid * 0.3, () => rect(0, 0, W, H, K.black));
+    const r = 20 + B.bass * 40; ring(W / 2, H / 2, r, r, K.white, 2); ring(W / 2, H / 2, r * 1.6, r * 1.6, K.hot, 1);
+  },
+  // 6) ciudad: cada edificio es una banda del ecualizador
+  city(B, tt) {
+    vgrad(0, 0, W, H, [0x05021a, K.navy, K.indigo, K.purple]);
+    drawStars(tt * 0.1, 0, 90, tt);
+    const mr = 14 + B.bass * 6; circ(200, 46, mr, K.cream); circ(206, 42, mr * 0.9, K.navy);
+    const n = 24, bw = W / n, base = H - 26;
+    for (let i = 0; i < n; i++) {
+      const h0 = 30 + ((i * 7919) % 53), v = this.val(B, i, n), h = h0 + v * 70, x = i * bw;
+      rect(x, base - h, bw - 1, h, i % 3 ? 0x140a28 : 0x1c1038);
+      rect(x, base - h, bw - 1, 1, acidCol(i + tt / 12));
+      for (let wy = base - h + 4; wy < base - 4; wy += 6) for (let wx = x + 2; wx < x + bw - 3; wx += 4) {
+        const on = ((wx * 13 + wy * 7 + (tt >> 4)) % 11) / 11 < 0.25 + B.hi * 0.9;
+        if (on) rect(wx, wy, 2, 2, (wy + i) % 3 ? K.gold : K.cyan);
+      }
+    }
+    rect(0, base, W, H - base, 0x0a0614); rect(0, base, W, 1, K.hot);
+    for (let k = 0; k < 6; k++) { const x = (tt * (2 + k) * (0.6 + B.bass) + k * 47) % (W + 40) - 20; rect(x, base + 6 + (k % 3) * 5, 8, 2, k % 2 ? K.red : K.white); }
+  },
+  // 7) osciloscopio: la onda como círculo, con estela
+  scope(B, tt) {
+    for (let x = 0; x < W; x += 16) rect(x, 0, 1, H, 0x0a2a1a); for (let y = 0; y < H; y += 16) rect(0, y, W, 1, 0x0a2a1a);
+    const n = 96, pts = [];
+    for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, v = this.val(B, i % 48, 48), r = 46 + v * 46 + Math.sin(a * 6 + tt * 0.1) * B.bass * 10; pts.push([W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r * 0.85]); }
+    this.hist.unshift(pts); if (this.hist.length > 4) this.hist.pop();
+    this.hist.forEach((P, k) => withAlpha(1 - k * 0.24, () => { for (let i = 0; i < P.length - 1; i++) seg(P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], k ? K.mint : K.lime, k ? 1 : 2); }));
+    const ax = 30 + B.mid * 40, ay = 20 + B.bass * 40;
+    for (let i = 0; i < 80; i++) { const a = i / 80 * Math.PI * 2, b = (i + 1) / 80 * Math.PI * 2; seg(W / 2 + Math.sin(a * 3 + tt * 0.02) * ax, H / 2 + Math.sin(a * 2) * ay, W / 2 + Math.sin(b * 3 + tt * 0.02) * ax, H / 2 + Math.sin(b * 2) * ay, K.cyan, 1); }
+  },
+  // 8) el disco girando
+  vinyl(B, tt) {
+    vgrad(0, 0, W, H, [0x3a1050, 0x12061e]);
+    const cx = W / 2, cy = H / 2 + 4, R = 74, sp = tt * (0.05 + B.bass * 0.05);
+    for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, v = this.val(B, i % 24, 24), L = 4 + v * 24; seg(cx + Math.cos(a) * (R + 3), cy + Math.sin(a) * (R + 3), cx + Math.cos(a) * (R + 3 + L), cy + Math.sin(a) * (R + 3 + L), acidCol(i / 4 + tt / 12), 2); }
+    circ(cx, cy, R + 1, 0x4a4a60); circ(cx, cy, R, 0x101014);
+    for (let r = 30; r < R; r += 3) ring(cx, cy, r, r, r % 2 ? 0x2c2c36 : 0x1a1a20, 1);
+    for (let k = 0; k < 2; k++) { const a = sp + k * Math.PI; seg(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30, cx + Math.cos(a) * (R - 2), cy + Math.sin(a) * (R - 2), 0x7070a0, 2); }
+    circ(cx, cy, 26, K.hot); ring(cx, cy, 26, 26, K.gold, 1); circ(cx, cy, 2, K.black);
+    text('PROPHECY', cx, cy - 10, K.white, { align: 'center' }); text('MANTRIXA', cx, cy + 5, K.gold, { align: 'center' });
+    seg(W - 20, 20, W - 34, 30 + B.bass * 2, 0xc0c0c0, 3); seg(W - 34, 30, cx + 40, cy - 30, 0xc0c0c0, 2); rect(cx + 37, cy - 33, 6, 5, K.lgray);
+  },
+  // 9) lluvia de letras con los nombres del disco
+  rain(B, tt) {
+    if (!this.drops) this.drops = Array.from({ length: 32 }, (_, i) => ({ x: i * 8, y: rnd(-H, H), s: rnd(0.6, 1.6), w: pick(ALBUM) }));
+    const sp = 1 + B.bass * 5;
+    for (const d of this.drops) {
+      d.y += d.s * sp; const name = albumName(d.w).replace(/[^A-ZÁÉÍÓÚÑ0-9]/g, '') || 'PROPHECY';
+      if (d.y - 120 > H) { d.y = rnd(-60, 0); d.w = pick(ALBUM); }
+      for (let k = 0; k < 12; k++) { const y = d.y - k * 9; if (y < -8 || y > H) continue; const ch = name[(k + (tt >> 3)) % name.length]; text(ch, d.x + 4, y, k === 0 ? K.white : k < 3 ? K.mint : (k & 1 ? K.lime : 0x1a7a3a), { align: 'center' }); }
+    }
+  },
+  // 10) láseres de boliche que se cruzan al ritmo
+  lasers(B, tt) {
+    vgrad(0, 0, W, H, [0x000000, 0x0a0418, 0x200a30]);
+    if (World.beatEdge && B.bass > 0.4) this.flash = 4;
+    if (this.flash > 0) { withAlpha(0.18 * this.flash, () => rect(0, 0, W, H, K.white)); this.flash--; }
+    const cols = [K.red, K.lime, K.cyan, K.hot, K.gold, K.violet];
+    for (let e = 0; e < 6; e++) {
+      const ex = 20 + e * 43, ey = H - 6;
+      for (let k = 0; k < 3; k++) {
+        const a = -Math.PI / 2 + Math.sin(tt * 0.02 * (1 + e * 0.2) + k * 1.3 + e) * (0.6 + B.mid * 0.6);
+        const L = 260; const go = () => seg(ex, ey, ex + Math.cos(a) * L, ey + Math.sin(a) * L, cols[(e + k) % 6], 1 + B.bass * 2);
+        if (Q >= 3) glow(cols[(e + k) % 6], 6, go); else go();
+      }
+      rect(ex - 4, ey, 8, 6, K.dgray);
+    }
+    withAlpha(0.25, () => vgrad(0, H - 60, W, 60, [0x000000, 0x6030a0]));
+  },
+  // 11) poliedros de alambre girando
+  cube(B, tt) {
+    vgrad(0, 0, W, H, [0x020210, 0x10062a]);
+    const V = [], E = [];
+    for (let i = 0; i < 8; i++) V.push([(i & 1) * 2 - 1, (i >> 1 & 1) * 2 - 1, (i >> 2 & 1) * 2 - 1]);
+    for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) { const d = (i ^ j); if (d === 1 || d === 2 || d === 4) E.push([i, j]); }
+    for (let k = 0; k < 4; k++) {
+      const s = (18 + k * 16) * (1 + B.bass * 0.5), ax = tt * 0.011 * (k + 1), ay = tt * 0.017 + k;
+      const P = V.map(([x, y, z]) => { let X = x * Math.cos(ay) - z * Math.sin(ay), Z = x * Math.sin(ay) + z * Math.cos(ay); let Y = y * Math.cos(ax) - Z * Math.sin(ax); Z = y * Math.sin(ax) + Z * Math.cos(ax); const p = 3 / (Z + 4.5); return [W / 2 + X * s * p, H / 2 + Y * s * p]; });
+      for (const [a, b] of E) seg(P[a][0], P[a][1], P[b][0], P[b][1], acidCol(k * 2 + tt / 15), 1 + (k === 0 ? 1 : 0));
+    }
+    const n = 32; for (let i = 0; i < n; i++) { const v = this.val(B, i, n); rect(i * 8, H - v * 30, 6, v * 30, acidCol(i + tt / 10)); }
+  },
+  // 12) mandala de seis pétalos con el espectro
+  mandala(B, tt) {
+    vgrad(0, 0, W, H, [0x10001a, 0x000000]);
+    const n = 24, rot = tt * 0.006;
+    for (let k = 0; k < 12; k++) {
+      const base = rot + k * Math.PI / 6, mir = k & 1 ? -1 : 1;
+      for (let i = 0; i < n; i++) {
+        const v = this.val(B, i, n), r1 = 10 + i * 3.6, a = base + mir * v * 0.5;
+        const x = W / 2 + Math.cos(a) * r1, y = H / 2 + Math.sin(a) * r1;
+        rect(x - 1, y - 1, 2 + v * 3, 2 + v * 3, acidCol(i / 2 + k + tt / 14));
+      }
+    }
+    const r = 8 + B.bass * 16; circ(W / 2, H / 2, r, K.hot); ring(W / 2, H / 2, r + 4, r + 4, K.gold, 1);
+  },
+  // ---------- personajes bailando ----------
+  castList() {
+    const m = OPT.vizCast;
+    if (m === 'none') return [];
+    if (m === 'one') return [CAST_HEROES[Juke.i % CAST_HEROES.length]];
+    if (m === 'all') return CAST_HEROES.slice();
+    return (OPT.vizPick || []).filter(id => CAST_POOL.includes(id)).slice(0, 16);
+  },
+  cast(B, wall) {
+    const L = this.castList(), n = L.length; if (!n) return;
+    const sc = n === 1 ? 1.6 : n <= 3 ? 1.3 : n <= 6 ? 1.05 : 0.85;
+    const rows = n > 8 ? [L.slice(8), L.slice(0, 8)] : [L];
+    rows.forEach((row, ri) => {
+      const back = rows.length > 1 && ri === 0, s = back ? sc * 0.85 : sc, y = back ? H - 46 : H - 12, span = Math.min(W - 40, row.length * 34 * s);
+      row.forEach((id, i) => {
+        const x = row.length === 1 ? W / 2 : W / 2 - span / 2 + span * i / (row.length - 1);
+        this.dancer(id, x, y - (B.bass > 0.7 ? 2 : 0), s, i + ri * 3);
+      });
+    });
+  },
+  dancer(id, x, y, sc, k) {
+    const beat = World.beatN + k, f = (beat >> 1) & 1 ? 1 : -1;
+    // 32-BIT con modelos 3D: bailan los modelos de verdad
+    const mid = id.startsWith('b_') ? null : id;
+    if (mid && H3D.on() && H3D.has(mid)) {
+      if (Hero3D.ready(mid)) {
+        try {
+          const r = Hero3D.render('viz' + k, mid, { f, pose: 'dance', dist: 0, t: GT + k * 9, prog: 1, chain: 0, beat, beatPh: World.beatPh, flash: false, star: false, rim: acidCol(GT / 8 + k) }, Gfx.ws);
+          if (r) { softShadow(x, y, 12 * sc, 0.5); const sm = G.imageSmoothingEnabled; G.imageSmoothingEnabled = true; G.drawImage(r.cv, x - r.fx * sc, y - r.fy * sc, r.w * sc, r.h * sc); G.imageSmoothingEnabled = sm; return; }
+        } catch (e) { /* vuelve al sprite */ }
+      } else Hero3D.load(mid, 'models3d/v9/' + mid + '.glb.js', (SPRITE_DATA[mid] && SPRITE_DATA[mid].h) || 34);
+    }
     if (!SPR.ready(id)) return;
-    const fr = (World.beatN % 2) * 4 + Math.min(3, Math.floor(World.beatPh * 4));
-    softShadow(W / 2, H - 14, 16, 0.5);
-    SPR.draw(id, 'dance', fr, W / 2, H - 14 - (B.bass > 0.7 ? 2 : 0), (World.beatN >> 2) & 1 ? 1 : -1, { sc: 1.5 });
+    softShadow(x, y, 12 * sc, 0.5);
+    if (id.startsWith('e_')) SPR.draw(id, 'f', [0, 4, 0, 5][beat & 3], x, y, f, { sc, lift: World.beatPh < 0.2 ? 2 : 0 });
+    else if (id.startsWith('b_')) SPR.draw(id, 'f', [0, 3, 0, 4][beat & 3], x, y, f, { sc: sc * 0.8 });
+    else SPR.draw(id, 'dance', (World.beatN % 2) * 4 + Math.min(3, Math.floor(World.beatPh * 4)), x, y, f, { sc });
   },
 };
 
 Scenes.viz = {
   enter(ret) {
     if (ret && ret !== 'keep') this.ret = ret; Input.solo = true; Ptr.init();
-    Juke.ensure(); this.hud = 240;
+    Juke.ensure(); this.hud = 240; this.msg = 0;
+    if (Q >= 3 && OPT.real3d !== false) G3D.want();
   },
   leave() { if (!Juke.wall) { Juke.off(); } },
+  say(s) { this.msgT = s; this.msg = 120; this.hud = 240; },
   update() {
     beatMenus(ALBUM[Juke.i]);
-    if (this.hud > 0) this.hud--;
+    if (this.hud > 0) this.hud--; if (this.msg > 0) this.msg--;
     const prev = Input.m('left') || Input.keyEdge('KeyQ') || padEdgeAny(4) || padEdgeAny(6);
     const next = Input.m('right') || Input.keyEdge('KeyE') || padEdgeAny(5) || padEdgeAny(7);
     const any = () => { this.hud = 240; };
     if (prev) { Juke.next(-1); Sound.play('sel'); any(); }
     if (next) { Juke.next(1); Sound.play('sel'); any(); }
+    // ↑ ↓ (o W/S): cambiar visual · C (o Y / X del mando): personajes
+    const su = Input.m('up') || padEdgeAny(12), sd = Input.m('down') || padEdgeAny(13);
+    if (su || sd) { OPT.vizStyle = vizStep(OPT.vizStyle, sd ? 1 : -1); saveOpt(); Sound.play('sel'); this.say(vizStyleName(OPT.vizStyle)); }
+    if (Input.keyEdge('KeyC') || padEdgeAny(3) || padEdgeAny(2)) { OPT.vizCast = CAST_MODES[(CAST_MODES.indexOf(OPT.vizCast) + 1) % CAST_MODES.length]; saveOpt(); Sound.play('sel'); this.say((CAST_TXT[OPT.lang] || CAST_TXT.es)[OPT.vizCast]); }
     if (Input.keyEdge('KeyF')) { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* */ } any(); }
     if (Input.keyEdge('Space') || Input.keyEdge('Enter') || padEdgeAny(0)) { Music.pause(Music.playing()); any(); }
-    if (Ptr.take()) {   // dedo / mouse: izquierda anterior · derecha siguiente · centro muestra datos
+    if (Ptr.take()) {   // dedo / mouse: izquierda anterior · derecha siguiente · arriba cambia visual · centro muestra datos
       if (Ptr.x < W * 0.28) { Juke.next(-1); Sound.play('sel'); } else if (Ptr.x > W * 0.72) { Juke.next(1); Sound.play('sel'); }
       else if (this.hud > 0 && Ptr.y > H - 40) { Sound.play('back'); go(this.ret || 'album', 'keep'); return; }
+      else if (Ptr.y < 60) { OPT.vizStyle = vizStep(OPT.vizStyle, 1); saveOpt(); this.say(vizStyleName(OPT.vizStyle)); }
+      else if (Ptr.y > H - 90) { OPT.vizCast = CAST_MODES[(CAST_MODES.indexOf(OPT.vizCast) + 1) % CAST_MODES.length]; saveOpt(); this.say((CAST_TXT[OPT.lang] || CAST_TXT.es)[OPT.vizCast]); }
       any();
     }
     if (Input.keyEdge('Escape') || Input.keyEdge('Backspace') || padEdgeAny(1) || padEdgeAny(8)) { Sound.play('back'); go(this.ret || 'album', 'keep'); }
   },
+  cur() { return Viz.style(); },
   drawWorld() { Viz.draw(false); },
   drawUI() {
+    if (this.msg > 0) { const a = Math.min(1, this.msg / 20); withAlpha(a, () => { box(48, 96, 160, 24, K.hot); text(this.msgT, W / 2, 105, K.white, { align: 'center' }); }); }
     if (this.hud <= 0) return;
     const a = Math.min(1, this.hud / 30), k = ALBUM[Juke.i], m = Music.meta[k], d = (m && m.dur) || 1, tt = Music.time();
     withAlpha(a, () => {
@@ -6356,9 +6554,10 @@ Scenes.viz = {
       text((Music.playing() ? '♪ ' : '❚❚ ') + fmtTime(tt) + ' / ' + fmtTime(d), W - 6, 4, K.white, { align: 'right' });
       acidText(albumName(k).slice(0, 20), W / 2, 14, { scale: 1, amp: 1, melt: 0.3 });
       rect(0, 29, W * clamp(tt / d, 0, 1), 1, K.hot);
-      withAlpha(0.7, () => rect(0, H - 22, W, 22, K.black));
-      text(mt('vizHint'), W / 2, H - 18, K.lav, { align: 'center' });
-      text('MANTRIXA · VESTIDOR VIOLETA', W / 2, H - 9, K.dgray, { align: 'center' });
+      withAlpha(0.7, () => rect(0, H - 30, W, 30, K.black));
+      text(mt('vizHint'), W / 2, H - 27, K.lav, { align: 'center' });
+      text(mt('vizHint2'), W / 2, H - 18, K.lav, { align: 'center' });
+      text(VIZ_STYLES[Viz.style()][OPT.lang === 'en' ? 'en' : 'es'] + ' · ' + (CAST_TXT[OPT.lang] || CAST_TXT.es)[OPT.vizCast], W / 2, H - 9, K.gold, { align: 'center' });
     });
   },
 };
