@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.11</title>
+<title>PROPHECY — prototipo v0.12</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -46,13 +46,11 @@ canvas{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;d
      x = horizontal · z = profundidad (= y de pantalla de los pies) · y = altura
    ===================================================================== */
 
-let W = 256;                 // ancho lógico: 256 (4:3) · 400 (16:9) · 512 (21:9) según los bits y la opción FORMATO
+let W = 256;                 // ancho lógico: 256 (retro 4:3) · 400 (HD 16:9) · 512 (ultra 21:9) según la opción FORMATO
 const H = 224, HUD_H = 40;
-const ASPECT_W = { '4:3': 256, '16:9': 400, '21:9': 512 };
-function aspectW(bits) {
-  const a = (typeof OPT !== 'undefined' && OPT.aspect) || 'auto';
-  if (a === 'auto') return bits >= 16 ? 400 : 256;      // cuadrado en 4/8 bits, panorámico en 16/32
-  if (a === 'autoUW') return bits >= 16 ? 512 : 256;    // cuadrado en 4/8 bits, ultra panorámico en 16/32
+const ASPECT_W = { retro: 256, hd: 400, ultra: 512 };
+function aspectW() {         // fijo durante toda la partida: los bits ya no cambian el formato
+  const a = (typeof OPT !== 'undefined' && OPT.aspect) || 'retro';
   return ASPECT_W[a] || 256;
 }
 // los menús están diseñados a 256 de ancho: en pantallas anchas se centran (W vale 256 mientras se dibujan)
@@ -1145,7 +1143,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.11', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.12', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', m2pa: '2 JUGADORES A', m2pb: '2 JUGADORES B', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'MODO', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1191,7 +1189,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.11', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.12', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', m2pa: '2 PLAYERS A', m2pb: '2 PLAYERS B', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'MODE', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -1640,10 +1638,11 @@ function playerSpriteFrame(p) {
 const OPT = Object.assign({
   stage: 1, lives: 3, conts: 3, diff: 1, bossBar: true, tv: 0, rumble: true, real3d: true, hero3d: true,
   sfxVol: 8, musVol: 8, lang: 'es', credits: 'free', rule: 'free', touch: 'auto',
-  tutorial: true, hints: true, prologue: true, charAsk: true, aspect: 'auto',
+  tutorial: true, hints: true, prologue: true, charAsk: true, aspect: 'retro',
 }, Store.get('prophecy_opt', {}));
 if (!OPT.v || OPT.v < 3) { OPT.tv = 3; OPT.v = 3; Store.set('prophecy_opt', OPT); }   // v0.3: VHS por defecto
 if (OPT.v < 5) { OPT.v = 5; Store.set('prophecy_opt', OPT); try { localStorage.removeItem('prophecy_defbpm'); } catch (e) { /* */ } }   // v0.5: BPM del disco fijos
+if (OPT.v < 6) { OPT.v = 6; OPT.aspect = 'retro'; Store.set('prophecy_opt', OPT); }   // v0.12: formato retro (cuadrado) por defecto
 function saveOpt() { Store.set('prophecy_opt', OPT); Sound.applyVol(); }
 let UNLOCK4 = Store.get('prophecy_unlock4', false);
 let DEBUG_UNLOCKED = Store.get('prophecy_debug', false);
@@ -1913,13 +1912,16 @@ function drawBackground(th, cx, t) {
   if (Q >= 3) dofBlur(top, Math.min(th.back ? hz + 4 : ft, H), 1.3);           // 32-BIT: profundidad de campo en lo lejano
   if (Q === 2) comicSky(top, Math.min(hz, ft));                                   // 16-BIT: trama de cómic en el cielo
   if (DET_SKY[th.id]) DET_SKY[th.id](cx, top, Math.min(hz, ft), t);
+  if (DET2.sky[th.id]) DET2.sky[th.id](cx, top, Math.min(hz, ft), t);
   if (th.back) (BACK[th.back.k] || noop)(th.back, cx * (th.back.p != null ? th.back.p : 0.5), hz, ft, t);
   if (Q >= 3 && th.back && ft > hz) airHaze(th, hz - 10, ft);
   if (DET_BACK[th.id] && ft > hz) DET_BACK[th.id](cx, hz, ft, t);
+  if (DET2.back[th.id] && ft > hz) DET2.back[th.id](cx, hz, ft, t);
   if (Q === 2) { rect(0, Math.min(hz, ft) - 0.5, W, 1, K.black); }
   (FLOOR[th.floor.k] || FLOOR.plain)(th.floor, cx, ft, t, th);
   if (Q === 2 && !th.air) { G.fillStyle = Gfx.halftone(); G.fillRect(0, ft, W, 10); rect(0, ft - 1, W, 1.5, K.black); }
   if (DET_FLOOR[th.id] && !th.air) DET_FLOOR[th.id](cx, ft, th.zMax, t);
+  if (DET2.floor[th.id]) DET2.floor[th.id](cx, ft, th.zMax, t);
   if (!th.air) ao(0, ft, W, Q >= 2 ? 16 : 5, 0.55);
   if (th.mid) (MID[th.mid.k] || noop)(th.mid, cx * (th.mid.p != null ? th.mid.p : 1), ft, t);
 }
@@ -3019,6 +3021,555 @@ const DET_FLOOR = {
   space(cx, ft, zb, t) { for (let i = 0; i < 4; i++) { const x = wrapX(i * 90 - cx, 360, 20), y = ft + 20 + i * 12; withAlpha(0.4 + 0.3 * Math.sin(t * 0.08 + i), () => rect(x, y, 16, 1, K.cyan)); } },
 };
 DET_FLOOR.docks = DET_FLOOR.factory; DET_FLOOR.ship = DET_FLOOR.factory; DET_FLOOR.sewer2 = DET_FLOOR.sewer; DET_FLOOR.core = DET_FLOOR.space; DET_FLOOR.command = DET_FLOOR.space; DET_FLOOR.dome = DET_FLOOR.space;
+
+// =====================================================================
+// MÁS DETALLE (v0.12): una segunda capa de cositas animadas por escenario
+// (cielo · fondo · piso) y un PRIMER PLANO con parallax que pasa por delante.
+// Todo dibujado con las mismas primitivas, se ve en 4, 8 y 16 bits.
+// =====================================================================
+
+// x en pantalla de algo anclado al mundo con parallax `p` que se repite cada `span`
+const px2 = (cx, base, p, span, m = 40) => wrapX(base - cx * p, span, m);
+// celdas del mundo (no se repiten igual): fn(x, i, h) con h = azar fijo de la celda
+function cells(cx, p, sp, fn) { repeatX(cx * p, sp, (x, i) => fn(x, i, hash(i * 97 + sp))); }
+const lit = (c, b, fn) => (Q >= 3 ? glow(c, b, fn) : fn());
+
+// ---------- piezas reutilizables ----------
+function streaks(cx, top, hz, t, cols, n = 4, p = 0.04) {   // nubes largas y finitas de atardecer synthwave
+  for (let i = 0; i < n; i++) {
+    const y = top + 8 + i * ((hz - top - 16) / n) + Math.sin(i * 2.3) * 4, w = 50 + hash(i * 3) * 70;
+    const x = wrapX(i * 97 - cx * p - t * (0.05 + i * 0.015), W + w + 60, w);
+    withAlpha(0.55, () => { rect(x, y, w, 2, cols[i % cols.length]); rect(x + 8, y + 2, w - 20, 1, cols[(i + 1) % cols.length]); oval(x, y + 1, 2, 1, cols[i % cols.length]); });
+  }
+}
+function plane(x, y, t, c = K.lgray) { rect(x, y, 8, 2, c); rect(x + 2, y - 2, 3, 2, c); rect(x + 6, y - 1, 2, 1, c); blink(x, y + 1, K.red, t, 30, 0, 1); blink(x + 8, y + 1, K.lime, t, 30, 15, 1); }
+function shootingStar(top, hz, t, per = 360, ph = 0) {
+  const p = ((t + ph) % per) / per; if (p > 0.18) return;
+  const k = p / 0.18, x = W * (0.85 - k * 0.6), y = top + 6 + k * (hz - top) * 0.4;
+  withAlpha(1 - k, () => { seg(x, y, x + 18, y - 6, K.ice, 1); circ(x, y, 1, K.white); });
+}
+function firework(x, y, t, per, ph, c) {
+  const p = ((t + ph) % per) / per; if (p > 0.4) return;
+  if (p < 0.12) { rect(x, y + 40 - p / 0.12 * 40, 1, 3, K.gold); return; }
+  const k = (p - 0.12) / 0.28;
+  withAlpha(1 - k, () => lit(c, 6, () => { for (let a = 0; a < 10; a++) { const an = a * 0.628, r = 4 + k * 16; rect(x + Math.cos(an) * r, y + Math.sin(an) * r + k * 4, 1.5, 1.5, a % 2 ? c : K.white); } }));
+}
+function moon(x, y, r, c = K.cream, sh = K.navy) { circ(x, y, r, c); circ(x + r * 0.45, y - r * 0.2, r * 0.85, sh); }
+function beamCone(x, y, ang, len, w, c, a = 0.13) { withAlpha(a, () => poly(c, x, y, x + Math.cos(ang - w) * len, y + Math.sin(ang - w) * len, x + Math.cos(ang + w) * len, y + Math.sin(ang + w) * len)); }
+function graffiti(x, y, str, c1, c2) { text(str, x + 1, y + 1, c2); text(str, x, y, c1); }
+function puddleRefl(x, y, w, c, t) { withAlpha(0.45, () => oval(x, y, w, w * 0.22, c)); withAlpha(0.7, () => rect(x - w * 0.5 + ((t >> 3) % 6), y - 0.5, w * 0.4, 1, K.white)); }
+function ropeCoil(x, y) { ring(x, y, 5, 2, K.tang, 1.5); ring(x, y - 1, 3, 1.2, K.ochre, 1); }
+function bollard(x, y, c = K.dgray) { rect(x - 3, y - 9, 6, 9, c); rect(x - 4, y - 10, 8, 2, light(c, 0.2)); }
+function cable(x1, y1, x2, y2, sag, c) { G.strokeStyle = col(c); G.lineWidth = 1; G.beginPath(); G.moveTo(x1, y1); G.quadraticCurveTo((x1 + x2) / 2, Math.max(y1, y2) + sag, x2, y2); G.stroke(); }
+function lantern(x, y, c, t) { const sw = Math.sin(t * 0.04 + x * 0.1) * 1.2; seg(x, y - 4, x + sw, y, K.black); lit(c, 6, () => { oval(x + sw, y + 4, 3.5, 4.5, c); }); rect(x + sw - 2, y - 0.5, 4, 1, K.gold); rect(x + sw - 2, y + 8, 4, 1, K.gold); }
+function gearShape(x, y, r, a, c) { for (let k = 0; k < 8; k++) { const an = a + k * 0.785; rect(x + Math.cos(an) * r - 1.5, y + Math.sin(an) * r - 1.5, 3, 3, c); } circ(x, y, r * 0.8, c); circ(x, y, r * 0.3, K.black); }
+function screenBars(x, y, w, h, t, c, seed) { rect(x, y, w, h, K.black); frame(x, y, w, h, K.dgray); for (let k = 0; k < (w - 2) / 3; k++) { const v = 0.3 + 0.7 * Math.abs(Math.sin(t * 0.05 + k * 0.9 + seed)); rect(x + 2 + k * 3, y + h - 1 - (h - 3) * v, 2, (h - 3) * v, c); } }
+
+const DET2 = { sky: {}, back: {}, floor: {}, front: {} };
+
+// ===================== COSTA: PLAYA =====================
+DET2.sky.beach = (cx, top, hz, t) => {
+  streaks(cx, top, hz - 18, t, [K.pink, K.blush, K.tang]);
+  // barrilete con cola
+  const kx = px2(cx, 90, 0.18, W + 160, 60) + Math.sin(t * 0.03) * 6, ky = top + 26 + Math.sin(t * 0.045) * 4;
+  poly(K.cyan, kx, ky - 7, kx + 5, ky, kx, ky + 8, kx - 5, ky); seg(kx - 5, ky, kx + 5, ky, K.navy); seg(kx, ky - 7, kx, ky + 8, K.navy);
+  for (let k = 0; k < 6; k++) rect(kx + Math.sin(t * 0.1 + k) * 2 - 1, ky + 9 + k * 3, 2, 2, [K.hot, K.gold][k % 2]);
+  // paracaídas remolcado por una lancha (la lancha va en el mar)
+  const pp = px2(cx, 260 + t * 0.35, 0.25, W + 260, 90), py = top + 34 + Math.sin(t * 0.02) * 3;
+  G.save(); G.beginPath(); G.arc(pp, py, 10, Math.PI, 0); G.closePath(); G.clip(); rect(pp - 10, py - 10, 7, 10, K.hot); rect(pp - 3, py - 10, 6, 10, K.white); rect(pp + 3, py - 10, 7, 10, K.cyan); G.restore();
+  seg(pp - 9, py, pp, py + 10, K.dgray); seg(pp + 9, py, pp, py + 10, K.dgray); rect(pp - 1, py + 10, 2, 4, K.navy);
+  seg(pp, py + 13, pp - 46, hz + 9, K.lgray);
+};
+DET2.back.beach = (cx, hz, ft, t) => {
+  const sx = THEMES.beach.sun.x;
+  for (let k = 0; k < 7; k++) { const y = hz + 3 + k * 3.2, w = 10 - k + hash(((t >> 3) + k) * 7) * 6; if (hash(((t >> 2) + k) * 13) > 0.25) withAlpha(0.8, () => rect(sx - w / 2 + Math.sin(t * 0.07 + k) * 3, y, w, 1, K.cream)); }
+  // la lancha que tira del paracaídas
+  const pp = px2(cx, 260 + t * 0.35, 0.25, W + 260, 90) - 46; rect(pp - 6, hz + 8, 12, 3, K.white); rect(pp - 2, hz + 6, 4, 2, K.hot); withAlpha(0.6, () => rect(pp + 6, hz + 10, 14, 1, K.white));
+  // delfines que saltan
+  for (let i = 0; i < 2; i++) {
+    const per = 320, p = ((t + i * 40) % per) / per; if (p > 0.22) continue;
+    const k = p / 0.22, bx = px2(cx, 60 + i * 26, 0.3, W + 300, 80) + k * 26, by = hz + 14 - Math.sin(k * Math.PI) * 12;
+    oval(bx, by, 5, 2, K.violet, -Math.cos(k * Math.PI) * 0.7); rect(bx - 1, by - 3, 2, 2, K.violet);
+    if (k > 0.85) withAlpha(0.7, () => { rect(bx - 3, hz + 13, 1, 2, K.white); rect(bx + 2, hz + 12, 1, 3, K.white); });
+  }
+  // fila de boyas
+  for (let i = 0; i < 9; i++) { const x = px2(cx, i * 34, 0.42, 34 * 9, 20), y = hz + 18 + Math.sin(t * 0.06 + i) * 0.8; rect(x, y, 2, 2, i % 2 ? K.red : K.white); }
+  // muelle de madera con faroles a lo lejos
+  const mx = px2(cx, 400, 0.5, 900, 140);
+  rect(mx, hz + 12, 120, 3, K.dbrown); for (let k = 0; k < 9; k++) rect(mx + 4 + k * 14, hz + 15, 2, ft - hz - 17, K.dbrown);
+  for (let k = 0; k < 4; k++) { rect(mx + 10 + k * 34, hz + 4, 1, 8, K.dgray); blink(mx + 10.5 + k * 34, hz + 4, K.gold, t, 90, k * 11, 1.2); }
+  // espuma que va y viene en la orilla
+  const sw = Math.sin(t * 0.025) * 3;
+  withAlpha(0.85, () => { for (let x = -((cx * 0.9) % 16); x < W; x += 16) { rect(x, ft - 4 + sw + Math.sin(x * 0.3) * 1, 11, 1, K.white); rect(x + 5, ft - 2 + sw, 6, 1, K.ice); } });
+};
+DET2.floor.beach = (cx, ft, zb, t) => {
+  withAlpha(0.35, () => rect(0, ft, W, 6 + Math.sin(t * 0.025) * 2, K.ochre));   // arena mojada
+  cells(cx, 1, 150, (x, i, h) => {
+    const y = ft + 14 + hash(i * 5) * (zb - ft - 30), k = (h * 8) | 0;
+    if (k === 0) { for (let s = 0; s < 4; s++) rect(x + s * 4, y, 3, 14, [K.hot, K.white, K.cyan, K.white][s]); poly(K.dbrown, x - 1, y + 14, x + 16, y + 14, x + 17, y + 15, x, y + 15); }   // toallón
+    else if (k === 1) { circ(x, y, 4, K.white); G.save(); G.beginPath(); G.arc(x, y, 4, 0, 6.2832); G.clip(); const a = t * 0.05 + i; rect(x - 4 + Math.sin(a) * 2, y - 4, 3, 8, K.red); rect(x + 1 + Math.sin(a) * 2, y - 4, 3, 8, K.azure); G.restore(); }   // pelota
+    else if (k === 2) { poly(K.salmon, x, y - 4, x + 1, y - 1, x + 4, y - 1, x + 2, y + 1, x + 3, y + 4, x, y + 2, x - 3, y + 4, x - 2, y + 1, x - 4, y - 1, x - 1, y - 1); }   // estrella de mar
+    else if (k === 3) { rect(x, y - 6, 6, 6, K.lime); rect(x - 1, y - 7, 8, 1, K.green2); seg(x + 8, y, x + 12, y - 9, K.dbrown); rect(x + 7, y - 1, 3, 2, K.lime); }   // balde y palita
+    else if (k === 4) { oval(x, y, 2, 4, K.hot); oval(x + 5, y + 1, 2, 4, K.hot); seg(x, y - 2, x, y + 1, K.white); seg(x + 5, y - 1, x + 5, y + 2, K.white); }   // ojotas
+    else if (k === 5) {   // radio con notitas
+      rect(x, y - 6, 14, 7, K.dgray); circ(x + 3.5, y - 2.5, 2, K.black); circ(x + 10.5, y - 2.5, 2, K.black); rect(x + 2, y - 8, 10, 1, K.lgray);
+      for (let n = 0; n < 2; n++) { const q = ((t + n * 30) % 60) / 60; withAlpha(1 - q, () => text('♪', x + 4 + n * 6 + Math.sin(q * 6) * 2, y - 14 - q * 10, [K.hot, K.cyan][n])); }
+    } else { for (let s = 0; s < 4; s++) { oval(x + s * 7, y + (s % 2) * 3, 1.5, 0.8, K.ochre); } }   // huellas
+  });
+};
+DET2.front.beach = (cx, t) => {
+  cells(cx, 1.35, 170, (x, i, h) => {
+    if (h < 0.35) return;
+    const b = H;
+    if (h < 0.7) { for (let k = 0; k < 6; k++) { const sw = Math.sin(t * 0.04 + k + i) * 2; seg(x + k * 3, b, x + k * 3 + sw - 3 + k, b - 10 - (k % 3) * 4, k % 2 ? K.forest : K.green2, 1.5); } oval(x + 8, b, 12, 3, K.ochre); }   // pastito de médano
+    else { rect(x, b - 16, 3, 16, K.dbrown); rect(x + 22, b - 13, 3, 13, K.dbrown); seg(x + 1, b - 12, x + 23, b - 10, K.tang, 1); seg(x + 1, b - 6, x + 23, b - 5, K.tang, 1); }   // cerquito de cuerdas
+  });
+};
+
+// ===================== COSTA: MUELLE =====================
+DET2.sky.docks = (cx, top, hz, t) => {
+  streaks(cx, top, hz - 10, t, [K.hot, K.tang, K.magenta], 3);
+  plane(px2(cx, 30 - t * 0.25, 0.05, W + 120, 40), top + 16, t);
+};
+DET2.back.docks = (cx, hz, ft, t) => {
+  // faro con haz giratorio
+  const lx = px2(cx, 40, 0.12, W + 400, 60);
+  poly(K.white, lx - 3, hz + 2, lx + 3, hz + 2, lx + 2, hz - 22, lx - 2, hz - 22); rect(lx - 3, hz - 14, 6, 3, K.red); rect(lx - 3, hz - 6, 6, 3, K.red); rect(lx - 3, hz - 26, 6, 4, K.gold);
+  const a = t * 0.03; beamCone(lx, hz - 24, Math.PI + Math.cos(a) * 1.4, 120, 0.08, K.cream, 0.18 * (0.4 + Math.abs(Math.cos(a))));
+  // remolcador que se hamaca
+  const bx = px2(cx, 210, 0.45, 700, 80), by = hz + 12 + Math.sin(t * 0.05) * 1;
+  poly(K.crimson, bx, by, bx + 40, by, bx + 34, by + 7, bx + 4, by + 7); rect(bx + 10, by - 8, 16, 8, K.white); rect(bx + 13, by - 6, 3, 3, K.ice); rect(bx + 19, by - 6, 3, 3, K.ice); rect(bx + 22, by - 15, 4, 7, K.dgray);
+  steam(bx + 24, by - 15, t, 3, K.lgray); for (let k = 0; k < 3; k++) ring(bx + 6 + k * 13, by + 3, 2, 2, K.dbrown, 1);
+  // boya con luz
+  const yx = px2(cx, 120, 0.55, 500, 30), yy = hz + 20 + Math.sin(t * 0.07) * 1.2; poly(K.red, yx - 3, yy + 4, yx + 3, yy + 4, yx + 1, yy - 4, yx - 1, yy - 4); blink(yx, yy - 5, K.lime, t, 50, 0, 1.3);
+  // redes colgadas entre postes, cuerdas de amarre
+  cells(cx, 0.85, 220, (x, i, h) => {
+    if (h < 0.45) return;
+    rect(x, ft - 22, 2, 22, K.dbrown); rect(x + 30, ft - 22, 2, 22, K.dbrown); seg(x + 1, ft - 21, x + 31, ft - 21, K.tang);
+    withAlpha(0.7, () => { for (let k = 0; k < 6; k++) seg(x + 3 + k * 5, ft - 21, x + 5 + k * 4, ft - 8, K.lgray); for (let r = 0; r < 3; r++) cable(x + 2, ft - 18 + r * 4, x + 30, ft - 18 + r * 4, 2, K.lgray); });
+  });
+};
+DET2.floor.docks = (cx, ft, zb, t) => {
+  cells(cx, 1, 130, (x, i, h) => {
+    const y = ft + 12 + hash(i * 7) * (zb - ft - 24), k = (h * 6) | 0;
+    if (k === 0) ropeCoil(x, y);
+    else if (k === 1) { const fl = Math.sin(t * 0.3 + i) > 0.7 ? -2 : 0; oval(x, y + fl, 5, 2, K.lgray); poly(K.lgray, x + 4, y + fl, x + 8, y - 2 + fl, x + 8, y + 2 + fl); rect(x - 3, y - 1 + fl, 1, 1, K.black); }   // pescado
+    else if (k === 2) { ring(x, y, 6, 2.5, K.black, 2.5); ring(x, y, 3, 1.2, K.dgray, 1); }   // neumático
+    else if (k === 3) { for (let c = 0; c < 6; c++) ring(x + c * 3, y + Math.sin(c) * 1, 1.6, 1, K.gray, 1); }   // cadena
+    else if (k === 4) puddleRefl(x, y, 10, K.hot, t);
+    else text('MUELLE 7', x, y - 3, dark(K.ochre, 0.35));
+  });
+};
+DET2.front.docks = (cx, t) => {
+  cells(cx, 1.35, 200, (x, i, h) => {
+    if (h < 0.4) return;
+    bollard(x, H, K.dgray); cable(x, H - 7, x + 60, H + 4, 6, K.tang);
+    if (h > 0.8) { rect(x + 30, H - 14, 18, 14, K.dbrown); frame(x + 30, H - 14, 18, 14, K.ochre); seg(x + 30, H - 14, x + 48, H, K.ochre); }
+  });
+};
+
+// ===================== MAR DE NEÓN: MOTOS DE AGUA =====================
+DET2.sky.surf = (cx, top, hz, t) => {
+  streaks(cx, top + 10, hz - 8, t, [K.violet, K.magenta, K.pink], 3, 0.02);
+  shootingStar(top, hz, t, 300); shootingStar(top, hz, t, 470, 200);
+  plane(px2(cx, 200 - t * 0.3, 0.02, W + 120, 40), top + 22, t, K.lilac);
+};
+DET2.back.surf = (cx, hz, ft, t) => {
+  // islitas con palmeras y luces
+  cells(cx, 0.15, 260, (x, i, h) => {
+    if (h < 0.4) return;
+    const w = 30 + h * 30; oval(x + w / 2, hz + 1, w / 2, 5, K.indigo); rect(x, hz + 1, w, 3, K.navy);
+    seg(x + w / 2, hz - 2, x + w / 2 + 3, hz - 14, K.indigo, 2); for (let k = 0; k < 4; k++) seg(x + w / 2 + 3, hz - 14, x + w / 2 + 3 + Math.cos(k * 1.6) * 8, hz - 12 + Math.sin(k * 1.6) * 3, K.indigo, 1.5);
+    blink(x + 6, hz - 1, K.gold, t, 70, i * 13, 1); blink(x + w - 6, hz - 1, K.hot, t, 90, i * 7, 1);
+  });
+  // yate de fiesta con lucecitas
+  const yx = px2(cx, 160, 0.35, 620, 80);
+  poly(K.white, yx, hz + 8, yx + 46, hz + 8, yx + 40, hz + 13, yx + 4, hz + 13); rect(yx + 10, hz + 3, 24, 5, K.white); rect(yx + 16, hz - 1, 12, 4, K.lgray);
+  for (let k = 0; k < 8; k++) rect(yx + 2 + k * 6, hz + 2 + Math.abs(k - 3.5) * 0.8, 1.5, 1.5, acidCol(t / 5 + k));
+  // boyas de neón
+  for (let i = 0; i < 7; i++) { const x = px2(cx, i * 48, 0.6, 48 * 7, 20), y = hz + 16 + Math.sin(t * 0.06 + i) * 1; lit(i % 2 ? K.cyan : K.hot, 5, () => rect(x, y, 2, 3, i % 2 ? K.cyan : K.hot)); }
+};
+DET2.floor.surf = (cx, ft, zb, t) => {
+  const sx = THEMES.surf.sun.x;
+  for (let k = 0; k < 10; k++) { const y = ft + 2 + k * 6, w = 4 + k * 1.6; if (hash(((t >> 2) + k) * 11) > 0.3) withAlpha(0.5, () => rect(sx - w / 2 + Math.sin(t * 0.06 + k) * 4, y, w, 1, K.pink)); }   // reflejo del sol
+  cells(cx, 1, 90, (x, i, h) => {
+    const y = ft + 8 + hash(i * 3) * (zb - ft - 12);
+    withAlpha(0.7, () => { rect(x, y, 10 + h * 14, 1, K.white); rect(x + 4, y + 2, 6, 1, K.ice); });   // estelas de espuma
+    if (h > 0.86) { const p = ((t + i * 23) % 180) / 180; if (p < 0.2) { const k = p / 0.2; oval(x + k * 20, y - Math.sin(k * Math.PI) * 10, 3, 1.5, K.lime, -0.6 + k * 1.2); } }   // pez que salta
+    else if (h > 0.78) { ring(x, y, 4, 1.8, K.red, 2); ring(x, y, 4, 1.8, K.white, 0.6); }   // salvavidas flotando
+  });
+};
+DET2.front.surf = (cx, t) => {
+  cells(cx, 1.5, 120, (x, i, h) => {
+    const y = H - 9 + Math.sin(t * 0.06 + i) * 2;
+    withAlpha(0.9, () => { oval(x + 20, y + 6, 28, 8, K.blue2); oval(x + 20, y + 2, 22, 4, K.azure); });
+    for (let k = 0; k < 5; k++) rect(x + 6 + k * 7, y - 1 + Math.sin(t * 0.2 + k) * 1, 3, 1, K.white);   // cresta
+    if (h > 0.6) for (let k = 0; k < 3; k++) { const q = ((t + k * 9 + i * 5) % 30) / 30; withAlpha(1 - q, () => rect(x + 18 + k * 5, y - 2 - q * 10, 1, 1, K.ice)); }
+  });
+};
+
+// ===================== MAR DE NEÓN: ACORAZADO =====================
+DET2.sky.ship = (cx, top, hz, t) => {
+  moon(px2(cx, 60, 0.02, W + 200, 40), top + 16, 7, K.cream, K.indigo);
+  for (let i = 0; i < 2; i++) { const bx = px2(cx, 80 + i * 150, 0.2, W + 300, 60); beamCone(bx, hz + 4, -Math.PI / 2 + Math.sin(t * 0.012 + i * 2) * 0.6, 120, 0.05, K.ice, 0.12); }
+  plane(px2(cx, 120 + t * 0.4, 0.05, W + 120, 40), top + 30, t, K.lgray);
+};
+DET2.back.ship = (cx, hz, ft, t) => {
+  // banderines de señales entre mástiles
+  cells(cx, 0.5, 260, (x, i) => {
+    rect(x, hz - 30, 1.5, 34, K.dgray); rect(x + 120, hz - 30, 1.5, 34, K.dgray);
+    for (let k = 0; k < 12; k++) { const fx = x + 4 + k * 9.6, fy = hz - 28 + Math.sin(k / 11 * Math.PI) * 8 + Math.sin(t * 0.08 + k) * 0.6; poly([K.red, K.gold, K.azure, K.white][k % 4], fx, fy, fx + 6, fy, fx + 3, fy + 5); }
+  });
+  // casco: número, franja de peligro, escotillas y caños
+  cells(cx, 0.7, 320, (x, i, h) => {
+    text('VV-0' + (1 + (i & 7)), x, hz + 8, K.white);
+    rect(x + 60, hz + 4, 14, 20, K.dgray); frame(x + 60, hz + 4, 14, 20, K.gray); circ(x + 67, hz + 14, 3, K.gray); rect(x + 66, hz + 10, 2, 8, K.lgray);   // escotilla
+    rect(x + 90, hz + 26, 120, 3, K.gray); circ(x + 140, hz + 27, 4, K.red); rect(x + 139, hz + 21, 2, 6, K.red);   // caño con volante
+    if (h > 0.5) { rect(x + 160, hz + 6, 34, 10, K.white); rect(x + 160, hz + 13, 34, 3, K.hot); text('SOS', x + 177, hz + 7, K.hot, { align: 'center' }); }   // bote salvavidas
+  });
+  for (let x = -((cx * 0.7) % 12); x < W; x += 12) poly(K.gold, x, ft - 5, x + 6, ft - 5, x + 3, ft - 1, x - 3, ft - 1);
+  rect(0, ft - 1, W, 1, K.black);
+};
+DET2.floor.ship = (cx, ft, zb, t) => {
+  for (let r = 0; r < 4; r++) { const y = ft + 12 + r * 18; for (let x = -((cx) % 16); x < W; x += 16) rect(x, y, 1, 1, K.lgray); }   // remaches
+  cells(cx, 1, 260, (x, i, h) => {
+    const y = ft + 16 + hash(i * 7) * (zb - ft - 34), k = (h * 4) | 0;
+    if (k === 0) { ring(x + 20, y + 10, 22, 8, K.gold, 1.5); text('H', x + 20, y + 6, K.gold, { align: 'center' }); }   // helipuerto
+    else if (k === 1) { rect(x, y, 16, 10, dark(K.gray, 0.3)); frame(x, y, 16, 10, K.dgray); rect(x + 6, y + 4, 4, 1, K.lgray); }   // escotilla
+    else if (k === 2) { poly(K.gold, x, y, x + 14, y, x + 14, y - 2, x + 20, y + 2, x + 14, y + 6, x + 14, y + 4, x, y + 4); }   // flecha pintada
+    else puddleRefl(x, y, 12, K.ice, t);
+  });
+};
+DET2.front.ship = (cx, t) => {
+  const o = (cx * 1.3) % 40;
+  for (let x = -o; x < W + 40; x += 40) { rect(x, H - 18, 2, 18, K.lgray); circ(x + 1, H - 18, 1.6, K.white); }
+  for (let x = -o; x < W; x += 40) for (let c = 0; c < 8; c++) { const cx2 = x + 2 + c * 4.75, cy = H - 15 + Math.sin(c / 7 * Math.PI) * 4; ring(cx2, cy, 1.4, 1, K.gray, 1); }
+};
+
+// ===================== PUENTE OUTRUN =====================
+DET2.sky.bridge = (cx, top, hz, t) => {
+  moon(px2(cx, 30, 0.02, W + 200, 30), top + 14, 6, K.cream, K.violet);
+  streaks(cx, top + 14, hz - 36, t, [K.pink, K.salmon, K.tang], 3);
+  plane(px2(cx, 60 + t * 0.3, 0.04, W + 120, 40), top + 10, t, K.lilac);
+  for (let i = 0; i < 3; i++) gull(wrapX(i * 90 - t * 0.35 - cx * 0.12, W + 80), top + 30 + i * 6, t + i * 9, K.indigo);
+};
+DET2.back.bridge = (cx, hz, ft, t) => {
+  // autos del otro carril: estelas de luces
+  for (let i = 0; i < 6; i++) { const dir = i % 2 ? 1 : -1, x = wrapX(i * 80 + dir * t * (1.6 + i * 0.2) - cx * 0.7, W + 120, 60), y = ft - 3 - (i % 2) * 3; lit(dir > 0 ? K.red : K.white, 4, () => { rect(x, y, 2, 1.5, dir > 0 ? K.red : K.white); withAlpha(0.5, () => rect(x - dir * 10, y, 10 * 1, 1, dir > 0 ? K.crimson : K.ice)); }); }
+  // pórtico con cartel verde de autopista
+  const gx = px2(cx, 300, 0.75, 800, 140);
+  rect(gx, hz - 30, 3, ft - hz + 30, K.dgray); rect(gx + 120, hz - 30, 3, ft - hz + 30, K.dgray); rect(gx, hz - 30, 123, 3, K.dgray);
+  rect(gx + 12, hz - 27, 58, 16, K.dgreen); frame(gx + 12, hz - 27, 58, 16, K.white); text('PROPHECY', gx + 41, hz - 26, K.white, { align: 'center' }); text('2 KM ↑', gx + 41, hz - 19, K.white, { align: 'center' });
+  rect(gx + 76, hz - 27, 36, 16, K.blue2); frame(gx + 76, hz - 27, 36, 16, K.white); text('SALIDA', gx + 94, hz - 23, K.white, { align: 'center' });
+};
+DET2.floor.bridge = (cx, ft, zb, t) => {
+  const mid = (ft + zb) / 2;
+  cells(cx, 1, 64, (x) => { blink(x, mid + 1, K.gold, t, 70, x | 0, 1); });   // ojos de gato
+  cells(cx, 1, 210, (x, i, h) => {
+    const y = ft + 10 + hash(i * 5) * (zb - ft - 20), k = (h * 5) | 0;
+    if (k === 0) { withAlpha(0.35, () => { G.strokeStyle = '#000'; G.lineWidth = 2; G.beginPath(); G.moveTo(x, y); G.bezierCurveTo(x + 20, y - 4, x + 40, y + 6, x + 70, y); G.moveTo(x, y + 5); G.bezierCurveTo(x + 20, y + 1, x + 40, y + 11, x + 70, y + 5); G.stroke(); }); }   // frenada
+    else if (k === 1) { seg(x, y, x + 6, y + 3, K.black); seg(x + 6, y + 3, x + 4, y + 8, K.black); seg(x + 6, y + 3, x + 13, y + 2, K.black); }   // grieta
+    else if (k === 2) { poly(K.white, x, y + 2, x + 16, y + 2, x + 16, y, x + 22, y + 3, x + 16, y + 6, x + 16, y + 4, x, y + 4); }   // flecha del carril
+    else if (k === 3) { rect(x, y - 4, 4, 5, K.white); rect(x, y - 3, 4, 1, K.red); oval(x + 9, y, 3, 1, K.lgray); }   // vasito tirado
+    else withAlpha(0.4, () => oval(x, y, 8, 2, K.black));
+  });
+};
+DET2.front.bridge = (cx, t) => {
+  const o = (cx * 1.35) % 48;
+  rect(0, H - 12, W, 4, K.lgray); rect(0, H - 8, W, 1, K.dgray);
+  for (let x = -o; x < W + 48; x += 48) { rect(x, H - 14, 4, 14, K.gray); lit(K.tang, 4, () => rect(x + 1, H - 11, 2, 2, K.tang)); }
+};
+
+// ===================== CHINATOWN =====================
+DET2.sky.china = (cx, top, hz, t) => {
+  moon(px2(cx, 180, 0.02, W + 200, 40), top + 12, 8, K.cream, K.navy);
+  firework(px2(cx, 60, 0.05, W + 120, 30), top + 18, t, 200, 0, K.hot);
+  firework(px2(cx, 180, 0.05, W + 120, 30), top + 12, t, 260, 90, K.lime);
+  firework(px2(cx, 120, 0.05, W + 120, 30), top + 22, t, 230, 160, K.gold);
+};
+DET2.back.china = (cx, hz, ft, t) => {
+  // estandartes verticales de neón
+  cells(cx, 0.5, 150, (x, i, h) => {
+    const str = ['NEON', 'RAMEN', 'VV', 'BAR'][(h * 4) | 0], c = [K.hot, K.cyan, K.lime, K.gold][i & 3];
+    const letters = str.split('');
+    rect(x, hz + 6, 10, letters.length * 9 + 4, K.black); frame(x, hz + 6, 10, letters.length * 9 + 4, c);
+    const flick = hash((t >> 2) + i * 5) > 0.97; if (!flick) lit(c, 6, () => letters.forEach((l, k) => text(l, x + 5, hz + 9 + k * 9, c, { align: 'center' })));
+  });
+  // aires acondicionados que gotean, ventanas con siluetas
+  cells(cx, 0.5, 120, (x, i, h) => {
+    const y = hz + 30 + (h * 12) | 0;
+    rect(x + 40, y, 14, 9, K.lgray); for (let k = 0; k < 3; k++) rect(x + 42, y + 2 + k * 2, 10, 1, K.dgray); drip(x + 47, y + 9, ft, t, i * 17, K.ice);
+    const on = hash((t >> 6) + i) > 0.3;
+    rect(x + 64, y - 18, 14, 12, on ? K.gold : K.indigo); frame(x + 64, y - 18, 14, 12, K.black);
+    if (on && h > 0.5) { circ(x + 70, y - 12, 2.5, K.black); rect(x + 67, y - 10, 7, 4, K.black); }   // alguien mirando
+  });
+  // guirnalda de luces en zigzag
+  const o = (cx * 0.5) % 64;
+  for (let x = -o; x < W; x += 64) { cable(x, hz + 2, x + 64, hz + 2, 10, K.black); for (let k = 1; k < 8; k++) { const q = k / 8, yy = hz + 2 + 4 * 10 * q * (1 - q) * 0.95; blink(x + q * 64, yy + 1, [K.gold, K.hot, K.cyan, K.lime][k & 3], t, 40, k * 5, 1); } }
+  // gato en el toldo
+  const gx = px2(cx, 330, 0.5, 700, 40); rect(gx, ft - 30, 7, 4, K.black); circ(gx + 7, ft - 31, 2.5, K.black); poly(K.black, gx + 6, ft - 33, gx + 7, ft - 35, gx + 8, ft - 33); poly(K.black, gx + 8, ft - 33, gx + 9, ft - 35, gx + 10, ft - 33); seg(gx, ft - 28, gx - 4, ft - 24 + Math.sin(t * 0.08) * 2, K.black, 1.5);
+  if ((t % 150) > 8) { rect(gx + 6, ft - 32, 1, 1, K.lime); rect(gx + 8, ft - 32, 1, 1, K.lime); }
+};
+DET2.floor.china = (cx, ft, zb, t) => {
+  cells(cx, 1, 140, (x, i, h) => {
+    const y = ft + 12 + hash(i * 7) * (zb - ft - 24), k = (h * 5) | 0;
+    if (k === 0) puddleRefl(x, y, 12, [K.hot, K.cyan, K.lime][i % 3], t);
+    else if (k === 1) { poly(K.white, x, y, x + 8, y, x + 7, y - 7, x + 1, y - 7); rect(x + 2, y - 5, 4, 2, K.red); seg(x + 2, y - 7, x + 4, y - 10, K.lgray); }   // cajita de comida
+    else if (k === 2) { oval(x, y, 7, 2.5, K.dgray); ring(x, y, 7, 2.5, K.gray, 1); steam(x, y, t + i * 9, 3, K.lgray); }   // alcantarilla humeante
+    else if (k === 3) { rect(x, y - 3, 6, 4, K.red); rect(x + 2, y - 2, 2, 2, K.gold); }   // sobre rojo
+    else { for (let s = 0; s < 3; s++) { frame(x + s * 7, y, 7, 5, K.white); text(String(s + 1), x + s * 7 + 2, y - 1, K.white); } }   // rayuela
+  });
+};
+DET2.front.china = (cx, t) => {
+  const o = (cx * 1.25) % 220, y0 = HUD_H + 2;
+  for (let x = -o; x < W + 220; x += 220) {
+    cable(x, y0, x + 220, y0, 14, K.black);
+    for (let k = 1; k < 6; k++) { const q = k / 6; lantern(x + q * 220, y0 + 14 * 4 * q * (1 - q) * 0.95, k % 3 ? K.red : K.gold, t); }
+  }
+};
+
+// ===================== SUBTE =====================
+DET2.back.subway = (cx, hz, ft, t) => {
+  cells(cx, 0.8, 340, (x, i, h) => {
+    // cartel de estación
+    rect(x, hz + 6, 74, 12, K.navy); frame(x, hz + 6, 74, 12, K.white); circ(x + 7, hz + 12, 4, K.red); rect(x + 4, hz + 11, 6, 2, K.white);
+    text('PROPHECY', x + 44, hz + 9, K.white, { align: 'center' });
+    // reloj
+    const kx = x + 100, ky = hz + 14; circ(kx, ky, 7, K.white); ring(kx, ky, 7, 7, K.black, 1);
+    const mm = (GT / 60) % 60, hh = ((GT / 3600) + i) % 12; seg(kx, ky, kx + Math.sin(mm / 60 * 6.283) * 5.5, ky - Math.cos(mm / 60 * 6.283) * 5.5, K.black); seg(kx, ky, kx + Math.sin(hh / 12 * 6.283) * 3.5, ky - Math.cos(hh / 12 * 6.283) * 3.5, K.red, 1.5);
+    // mapa de líneas
+    rect(x + 130, hz + 44, 40, 24, K.white); frame(x + 130, hz + 44, 40, 24, K.dgray);
+    [[K.red, 0], [K.azure, 6], [K.lime, 12], [K.gold, 18]].forEach(([c, d]) => { seg(x + 133, hz + 48 + d, x + 150, hz + 50 + d * 0.5, c, 1.5); seg(x + 150, hz + 50 + d * 0.5, x + 167, hz + 47 + d, c, 1.5); });
+    // máquina de boletos
+    rect(x + 200, ft - 30, 16, 30, K.dgray); rect(x + 202, ft - 28, 12, 8, acidCol(t / 10)); rect(x + 204, ft - 16, 8, 2, K.black); blink(x + 213, ft - 10, K.lime, t, 40, i, 1);
+    // banco
+    rect(x + 240, ft - 10, 36, 3, K.ochre); rect(x + 240, ft - 16, 36, 2, K.ochre); rect(x + 243, ft - 7, 2, 7, K.dgray); rect(x + 271, ft - 7, 2, 7, K.dgray);
+    // grafiti
+    if (h > 0.4) graffiti(x + 290, hz + 52, ['VV', 'MNTRX', 'ACID'][i % 3], [K.hot, K.lime, K.cyan][i % 3], K.black);
+  });
+  // cámara de seguridad que mira de un lado a otro
+  const sx = px2(cx, 60, 0.8, 500, 30), a = Math.sin(t * 0.02) * 0.6; rect(sx, hz + 2, 2, 6, K.dgray); G.save(); G.translate(sx + 1, hz + 8); G.rotate(a); rect(-2, 0, 10, 4, K.lgray); G.restore(); blink(sx + 6, hz + 10, K.red, t, 30, 0, 0.8);
+};
+DET2.floor.subway = (cx, ft, zb, t) => {
+  cells(cx, 1, 300, (x) => text('CUIDADO CON EL ESCALÓN', x, ft + 12, K.gold));
+  cells(cx, 1, 110, (x, i, h) => {
+    const y = ft + 14 + hash(i * 5) * (zb - ft - 26), k = (h * 5) | 0;
+    if (k === 0) { circ(x, y, 1.5, K.dgray); circ(x + 5, y + 3, 1, K.dgray); }   // chicles
+    else if (k === 1) { const dx = (t * 0.4 + i * 30) % 80; poly(K.white, x + dx, y, x + dx + 10, y - 1, x + dx + 11, y + 5, x + dx + 1, y + 6); for (let l = 0; l < 3; l++) rect(x + dx + 2, y + 1 + l * 1.5, 7, 0.6, K.gray); }   // diario volando
+    else if (k === 2) { const p = ((t + i * 40) % 400) / 400; if (p < 0.2) { const rx = x - 40 + p / 0.2 * 120; oval(rx, y, 4, 2, K.gray); seg(rx - 4, y, rx - 9, y - 1, K.gray); circ(rx + 3, y - 1, 1.5, K.gray); } }   // rata corriendo
+    else if (k === 3) puddleRefl(x, y, 9, K.cyan, t);
+  });
+};
+DET2.front.subway = (cx, t) => {
+  cells(cx, 1.35, 260, (x, i, h) => {
+    if (h < 0.5) return;
+    rect(x, H - 20, 6, 20, K.lgray); rect(x + 6, H - 14, 24, 3, K.dgray); rect(x + 30, H - 20, 6, 20, K.lgray); lit(K.lime, 4, () => rect(x + 1, H - 18, 4, 2, K.lime));   // molinete
+  });
+};
+
+// ===================== CLOACAS =====================
+function sewerBack(cx, hz, ft, t, slime) {
+  cells(cx, 0.8, 260, (x, i, h) => {
+    // caño que larga agua con salpicadura
+    const py = hz + 34; rect(x, py, 18, 10, K.dgray); rect(x + 18, py + 1, 3, 8, K.gray); rect(x + 21, py + 2, 2, 6, K.black);
+    withAlpha(0.75, () => { rect(x + 22, py + 4, 4, ft - py - 2, slime); for (let k = 0; k < 4; k++) { const q = ((t * 2 + k * 9) % (ft - py)); rect(x + 22 + (k % 2), py + 4 + q, 1, 3, K.white); } });
+    for (let k = 0; k < 4; k++) { const q = ((t + k * 7) % 20) / 20; withAlpha(1 - q, () => rect(x + 24 + (k - 1.5) * q * 12, ft - 2 - Math.sin(q * 3) * 5, 1, 1, K.white)); }
+    // farol enrejado
+    rect(x + 70, hz + 18, 8, 10, K.dgray); lit(K.gold, 8, () => rect(x + 71, hz + 19, 6, 8, K.gold)); for (let k = 0; k < 3; k++) rect(x + 71 + k * 2.5, hz + 18, 1, 10, K.black);
+    withAlpha(0.1, () => poly(K.gold, x + 70, hz + 28, x + 78, hz + 28, x + 92, ft, x + 56, ft));
+    // musgo y hongos que brillan
+    for (let k = 0; k < 5; k++) rect(x + 110 + k * 4, hz + 8 + (k % 2) * 2, 3, 8 + (k * 7) % 6, K.forest);
+    for (let k = 0; k < 4; k++) lit(slime, 5, () => circ(x + 150 + k * 6, ft - 3 - (k % 2) * 4, 1.5, slime));
+    // escalera
+    if (h > 0.5) { rect(x + 190, hz, 2, ft - hz, K.gray); rect(x + 204, hz, 2, ft - hz, K.gray); for (let y = hz + 4; y < ft; y += 8) rect(x + 190, y, 16, 1.5, K.gray); }
+    if (h < 0.5) graffiti(x + 186, hz + 40, ['RATAS', 'VV', 'TÓXICO'][i % 3], [K.hot, K.lime, K.gold][i % 3], K.black);
+  });
+  // rejilla con rayos de luz desde arriba
+  const gx = px2(cx, 200, 0.8, 600, 60); rect(gx, hz, 40, 4, K.dgray); for (let k = 0; k < 6; k++) rect(gx + 3 + k * 6, hz, 2, 4, K.black);
+  withAlpha(0.08 + 0.03 * Math.sin(t * 0.05), () => poly(K.ice, gx, hz + 4, gx + 40, hz + 4, gx + 60, ft + 40, gx + 10, ft + 40));
+}
+DET2.back.sewer = (cx, hz, ft, t) => sewerBack(cx, hz, ft, t, K.lime);
+DET2.back.sewer2 = (cx, hz, ft, t) => sewerBack(cx, hz, ft, t, K.mint);
+DET2.floor.sewer = (cx, ft, zb, t) => {
+  cells(cx, 1, 150, (x, i, h) => {
+    const y = ft + 14 + hash(i * 9) * (zb - ft - 28), k = (h * 4) | 0;
+    if (k === 0) { const dx = (t * 0.15 + i * 40) % 60, by = y + Math.sin(t * 0.08 + i); oval(x + dx, by, 4, 3, K.gold); circ(x + dx + 3, by - 3, 2.2, K.gold); rect(x + dx + 5, by - 3, 2, 1, K.tang); rect(x + dx + 3, by - 4, 1, 1, K.black); }   // patito
+    else if (k === 1) { rect(x, y - 3, 7, 4, K.red); rect(x, y - 3, 7, 1, K.lgray); }   // lata
+    else if (k === 2) { const q = ((t + i * 13) % 50) / 50; withAlpha(1 - q, () => ring(x, y, 2 + q * 9, 1 + q * 2.5, K.ice, 1)); }   // onditas
+    else { for (let s = 0; s < 3; s++) withAlpha(0.6, () => oval(x + s * 6, y + (s % 2) * 2, 3, 1, K.lime)); }   // algas
+  });
+};
+DET2.floor.sewer2 = DET2.floor.sewer;
+function sewerFront(cx, t) {
+  const o = (cx * 1.3) % 300;
+  for (let x = -o; x < W + 300; x += 300) {   // raíces y musgo colgando arriba
+    for (let k = 0; k < 7; k++) { const l = 6 + ((k * 37) % 14), sw = Math.sin(t * 0.03 + k) * 1.5; seg(x + k * 5, HUD_H, x + k * 5 + sw, HUD_H + l, k % 2 ? K.forest : K.green2, 2); }
+    drip(x + 18, HUD_H + 14, H, t, x | 0, K.lime);
+  }
+  rect(0, H - 9, W, 9, K.dgray); rect(0, H - 9, W, 2, K.gray);   // caño grueso por delante
+  for (let x = -((cx * 1.3) % 40); x < W; x += 40) { rect(x, H - 10, 4, 10, K.gray); rect(x + 1, H - 6, 2, 2, K.lgray); }
+}
+DET2.front.sewer = sewerFront; DET2.front.sewer2 = sewerFront;
+
+// ===================== ZONA INDUSTRIAL =====================
+DET2.sky.factory = (cx, top, hz, t) => {
+  streaks(cx, top + 4, hz - 30, t, [K.dred, K.rust, K.orange], 3, 0.03);
+  for (let k = 0; k < 10; k++) { const q = ((t * 0.6 + k * 31) % 120) / 120, x = px2(cx, k * 41, 0.2, W + 40, 20) + Math.sin(q * 8 + k) * 4; withAlpha(1 - q, () => rect(x, hz - q * (hz - top), 1, 1, k % 2 ? K.gold : K.tang)); }   // brasas
+};
+DET2.back.factory = (cx, hz, ft, t) => {
+  // ganchos colgando de un riel que avanzan
+  rect(0, hz + 2, W, 2, K.dgray);
+  for (let i = 0; i < 4; i++) { const x = wrapX(i * 90 + t * 0.4 - cx * 0.8, 360, 30), l = 10 + (i % 2) * 6; rect(x - 2, hz + 1, 5, 3, K.gray); seg(x, hz + 4, x, hz + 4 + l, K.gray); ring(x + 1.5, hz + 6 + l, 2, 2.5, K.lgray, 1.2); }
+  cells(cx, 0.8, 230, (x, i, h) => {
+    // baliza giratoria
+    const a = t * 0.12 + i; rect(x, hz + 8, 6, 4, K.dgray); lit(K.tang, 6, () => rect(x + 1, hz + 5, 4, 3, K.tang)); beamCone(x + 3, hz + 6, a, 40, 0.18, K.tang, 0.16 * Math.max(0, Math.cos(a)));
+    // manómetro con aguja nerviosa
+    circ(x + 40, hz + 18, 5, K.white); ring(x + 40, hz + 18, 5, 5, K.dgray, 1); const n = -2.2 + 1.6 + Math.sin(t * 0.3 + i) * 0.3 + (h - 0.5); seg(x + 40, hz + 18, x + 40 + Math.cos(n) * 4, hz + 18 + Math.sin(n) * 4, K.red);
+    // cartel PELIGRO
+    if (h > 0.4) { poly(K.gold, x + 70, hz + 26, x + 80, hz + 10, x + 90, hz + 26); text('!', x + 80, hz + 15, K.black, { align: 'center' }); rect(x + 64, hz + 28, 32, 7, K.black); text('PELIGRO', x + 80, hz + 28, K.gold, { align: 'center' }); }
+    // engranajes
+    gearShape(x + 130, hz + 16, 7, t * 0.03, K.gray); gearShape(x + 143, hz + 24, 5, -t * 0.042 + 0.3, K.lgray);
+    steam(x + 170, ft - 18, t + i * 11, 3, K.lgray);
+  });
+};
+DET2.floor.factory = (cx, ft, zb, t) => {
+  cells(cx, 1, 180, (x, i, h) => {
+    const y = ft + 14 + hash(i * 3) * (zb - ft - 30), k = (h * 4) | 0;
+    if (k === 0) { clipRect(x, y, 40, 8, () => { for (let s = -8; s < 40; s += 8) poly(K.gold, x + s, y + 8, x + s + 4, y, x + s + 8, y, x + s + 4, y + 8); }); }   // zona rayada
+    else if (k === 1) { rect(x, y, 18, 8, K.black); for (let s = 0; s < 4; s++) rect(x + 2 + s * 4, y + 1, 2, 6, K.orange); withAlpha(0.3 + 0.2 * Math.sin(t * 0.1 + i), () => oval(x + 9, y + 4, 14, 6, K.orange)); }   // rejilla al rojo
+    else if (k === 2) { rect(x, y - 2, 16, 4, K.dgray); rect(x + 2, y - 1, 12, 2, K.lime); rect(x + 16, y - 1, 3, 2, K.gray); rect(x - 3, y - 1, 3, 2, K.gray); }   // batería
+    else { withAlpha(0.6, () => oval(x, y, 10, 3, K.black)); withAlpha(0.4, () => { rect(x - 6, y - 1, 4, 1, K.magenta); rect(x - 2, y - 1, 4, 1, K.cyan); rect(x + 2, y - 1, 4, 1, K.lime); }); }   // aceite tornasolado
+  });
+};
+DET2.front.factory = (cx, t) => {
+  cells(cx, 1.3, 190, (x, i, h) => {
+    const l = 20 + h * 24, sw = Math.sin(t * 0.02 + i) * 3;
+    for (let k = 0; k < l; k += 3) ring(x + sw * k / l, HUD_H + k, 1.2, 1.6, K.dgray, 1);
+    G.save(); G.translate(x + sw, HUD_H + l); rect(-1, 0, 2, 4, K.gray); ring(0, 7, 3, 3.5, K.gray, 1.5); G.restore();
+    if (h > 0.55) { rect(x + 60, H - 16, 14, 16, K.red); rect(x + 60, H - 12, 14, 2, K.dgray); rect(x + 60, H - 5, 14, 2, K.dgray); rect(x + 76, H - 14, 14, 14, K.ochre); rect(x + 76, H - 9, 14, 2, K.dgray); }
+  });
+};
+
+// ===================== NÚCLEO =====================
+DET2.back.core = (cx, hz, ft, t) => {
+  cells(cx, 0.75, 170, (x, i, h) => {
+    rect(x, hz + 8, 30, ft - hz - 12, K.black); frame(x, hz + 8, 30, ft - hz - 12, K.indigo);   // rack de servidores
+    for (let r = 0; r < (ft - hz - 20) / 6; r++) { rect(x + 3, hz + 12 + r * 6, 24, 4, K.navy); for (let c = 0; c < 4; c++) if (hash(((t >> 3) + r * 7 + c * 3 + i * 11)) > 0.45) rect(x + 15 + c * 3, hz + 13 + r * 6, 1.5, 1.5, [K.lime, K.cyan, K.magenta][c % 3]); }
+    rect(x + 50, hz + 14, 40, 22, K.black); frame(x + 50, hz + 14, 40, 22, K.magenta);   // pantalla con texto que corre
+    for (let l = 0; l < 4; l++) { const s = ((i * 7 + l + (t >> 4)) * 2654435761 >>> 0).toString(16).toUpperCase().slice(0, 6); text(s, x + 53, hz + 16 + l * 5, l === 3 && (t >> 4) % 2 ? K.white : K.cyan); }
+    const q = t * 0.03 + i, sz = 5 + Math.sin(q) * 1;   // cubo de datos flotando
+    G.save(); G.translate(x + 120, hz + 26 + Math.sin(q * 0.7) * 4); G.rotate(q); lit(K.cyan, 6, () => { G.strokeStyle = col(K.cyan); G.lineWidth = 1; G.strokeRect(-sz, -sz, sz * 2, sz * 2); G.strokeRect(-sz * 0.5, -sz * 0.5, sz, sz); }); G.restore();
+  });
+  const sy = HUD_H + ((t * 0.8) % (ft - HUD_H)); withAlpha(0.22, () => rect(0, sy, W, 2, K.magenta));   // barrido de escáner
+};
+DET2.floor.core = (cx, ft, zb, t) => {
+  cells(cx, 1, 120, (x, i, h) => {
+    const y = ft + 10 + hash(i * 3) * (zb - ft - 20);
+    withAlpha(0.6, () => { rect(x, y, 40, 1, K.purple); rect(x + 40, y, 1, 10, K.purple); rect(x + 40, y + 10, 30, 1, K.purple); });
+    circ(x, y, 1.5, K.magenta); circ(x + 70, y + 10, 1.5, K.magenta);
+    const p = ((t * 1.2 + i * 40) % 80) / 80, pxx = p < 0.5 ? x + p * 2 * 40 : x + 40 + (p - 0.5) * 2 * 30, pyy = p < 0.5 ? y : y + 10;
+    lit(K.cyan, 5, () => rect(pxx - 1, pyy - 0.5, 3, 2, K.cyan));   // pulso que viaja
+  });
+};
+DET2.front.core = (cx, t) => {
+  cells(cx, 1.3, 160, (x, i, h) => {
+    G.strokeStyle = col(K.black); G.lineWidth = 3; G.beginPath(); G.moveTo(x, HUD_H); G.quadraticCurveTo(x + 30, HUD_H + 20 + h * 16, x + 70, HUD_H); G.stroke();
+    G.strokeStyle = col(K.indigo); G.lineWidth = 1.5; G.beginPath(); G.moveTo(x + 10, HUD_H); G.quadraticCurveTo(x + 40, HUD_H + 14 + h * 10, x + 80, HUD_H); G.stroke();
+    blink(x + 35, HUD_H + 12 + h * 10, K.magenta, t, 40, i * 7, 1);
+  });
+};
+
+// ===================== AZOTEAS (también la plataforma en el cielo) =====================
+DET2.sky.platform = (cx, top, hz, t) => {
+  cells(cx, 0.1, 220, (x, i, h) => {   // islas flotantes con cascada
+    if (h < 0.4) return;
+    const y = top + 30 + h * 26 + Math.sin(t * 0.02 + i) * 3, w = 30 + h * 22;
+    poly(K.indigo, x, y, x + w, y, x + w * 0.62, y + 18, x + w * 0.4, y + 22, x + w * 0.25, y + 12); poly(K.navy, x + w * 0.4, y, x + w, y, x + w * 0.62, y + 18);
+    rect(x - 1, y - 3, w + 2, 4, K.green2); rect(x + 2, y - 4, w - 4, 1, K.lime);
+    seg(x + w * 0.35, y - 3, x + w * 0.38, y - 16, K.dbrown, 2); for (let k = 0; k < 5; k++) seg(x + w * 0.38, y - 16, x + w * 0.38 + Math.cos(k * 1.3 + 0.2) * 9, y - 14 + Math.sin(k * 1.3 + 0.2) * 4, K.green2, 1.5);
+    rect(x + w * 0.7, y - 8, 7, 5, K.white); poly(K.red, x + w * 0.7 - 1, y - 8, x + w * 0.7 + 8, y - 8, x + w * 0.7 + 3.5, y - 12);
+    withAlpha(0.7, () => { rect(x + w * 0.85, y + 1, 2, 40, K.ice); for (let k = 0; k < 3; k++) rect(x + w * 0.85, y + 1 + ((t * 0.8 + k * 13) % 40), 2, 2, K.white); });
+  });
+  const bx = px2(cx, 100 - t * 0.15, 0.06, W + 200, 70), by = top + 22;   // dirigible
+  oval(bx, by, 26, 7, K.lgray); rect(bx - 6, by + 6, 12, 3, K.dgray); text('VV', bx, by - 3, K.hot, { align: 'center' });
+  if ((t % 300) < 6 && (t % 300) % 3 < 2) withAlpha(0.35, () => rect(0, top, W, hz - top, K.white));   // relámpago lejano
+};
+DET2.floor.platform = (cx, ft, zb, t) => {
+  for (let i = 0; i < 6; i++) { const x = wrapX(i * 70 - cx * 1.1 - t * 0.2, W + 120, 60), y = ft + 20 + (i * 17) % 70; withAlpha(0.35, () => { oval(x, y, 22, 5, K.white); oval(x + 12, y - 3, 12, 4, K.white); }); }
+};
+DET2.front.platform = (cx, t) => {
+  for (let i = 0; i < 4; i++) { const x = wrapX(i * 130 - cx * 1.5 - t * 0.4, W + 200, 90); withAlpha(0.75, () => { oval(x, H - 2, 40, 10, K.white); oval(x + 26, H - 8, 22, 9, K.blush); oval(x - 22, H - 6, 18, 7, K.white); }); }
+};
+DET2.sky.roofs = (cx, top, hz, t) => {
+  moon(px2(cx, 220, 0.02, W + 200, 30), top + 12, 7, K.cream, K.indigo);
+  for (let i = 0; i < 2; i++) beamCone(px2(cx, 40 + i * 160, 0.15, W + 260, 60), hz + 20, -Math.PI / 2 + Math.sin(t * 0.01 + i * 2.5) * 0.7, 140, 0.04, K.lilac, 0.12);
+  plane(px2(cx, 180 + t * 0.3, 0.04, W + 120, 40), top + 26, t);
+};
+DET2.back.roofs = (cx, hz, ft, t) => {
+  cells(cx, 0.85, 240, (x, i, h) => {
+    rect(x, ft - 16, 22, 14, K.lgray); circ(x + 11, ft - 9, 5, K.dgray); const a = t * 0.4 + i; seg(x + 11 - Math.cos(a) * 4, ft - 9 - Math.sin(a) * 4, x + 11 + Math.cos(a) * 4, ft - 9 + Math.sin(a) * 4, K.black, 1.5);   // aire acondicionado
+    G.save(); G.translate(x + 50, ft - 22); G.rotate(-0.5); oval(0, 0, 8, 3, K.white); seg(0, 0, 6, -4, K.dgray); G.restore(); rect(x + 49, ft - 20, 2, 18, K.dgray);   // antena parabólica
+    rect(x + 80, hz - 10, 1.5, ft - hz + 10, K.dgray); rect(x + 76, hz - 4, 9, 1, K.dgray); blink(x + 80.5, hz - 11, K.red, t, 50, i * 9, 1.3);   // antena
+    if (h > 0.35) {   // soga con ropa al viento
+      cable(x + 100, ft - 26, x + 170, ft - 26, 6, K.lgray);
+      for (let k = 0; k < 5; k++) { const q = (k + 0.7) / 5.4, yy = ft - 26 + 4 * 6 * q * (1 - q), sw = Math.sin(t * 0.06 + k) * 1.5; poly([K.hot, K.cyan, K.white, K.gold, K.lime][k], x + 100 + q * 70 - 3, yy, x + 100 + q * 70 + 3, yy, x + 100 + q * 70 + 3 + sw, yy + 9, x + 100 + q * 70 - 3 + sw, yy + 9); }
+    }
+    for (let k = 0; k < 3; k++) { const hop = ((t + k * 20 + i * 7) % 160) < 6 ? -2 : 0; oval(x + 190 + k * 7, ft - 19 + hop, 2.5, 2, K.gray); circ(x + 192 + k * 7, ft - 21 + hop, 1.2, K.gray); }   // palomas en la cornisa
+    steam(x + 220, ft - 20, t + i * 9, 3, K.lgray);
+  });
+};
+DET2.floor.roofs = (cx, ft, zb, t) => {
+  cells(cx, 1, 160, (x, i, h) => {
+    const y = ft + 12 + hash(i * 3) * (zb - ft - 26), k = (h * 4) | 0;
+    if (k === 0) { rect(x, y, 22, 10, K.navy); frame(x, y, 22, 10, K.lgray); seg(x + 11, y, x + 11, y + 10, K.lgray); withAlpha(0.3 + 0.2 * Math.sin(t * 0.05 + i), () => rect(x + 1, y + 1, 20, 8, K.gold)); }   // claraboya iluminada
+    else if (k === 1) puddleRefl(x, y, 12, K.lilac, t);
+    else if (k === 2) { rect(x, y - 6, 8, 7, K.gray); rect(x - 1, y - 7, 10, 2, K.lgray); }   // ventilación
+    else withAlpha(0.5, () => oval(x, y, 9, 3, K.black));   // brea
+  });
+};
+DET2.front.roofs = (cx, t) => {
+  const o = (cx * 1.35) % 56;
+  rect(0, H - 6, W, 6, K.dgray); rect(0, H - 7, W, 1, K.gray);
+  for (let x = -o; x < W + 56; x += 56) { rect(x, H - 22, 2, 16, K.gray); rect(x - 2, H - 23, 6, 2, K.gray); }
+  cells(cx, 1.35, 300, (x, i, h) => { if (h > 0.6) { rect(x, H - 30, 2, 24, K.dgray); blink(x + 1, H - 31, K.red, t, 60, i * 9, 1.2); } });
+};
+
+// ===================== NAVE PROPHECY =====================
+DET2.sky.space = (cx, top, hz, t) => {
+  withAlpha(0.18, () => { oval(px2(cx, 80, 0.03, W + 200, 60), top + 36, 50, 14, K.magenta); oval(px2(cx, 130, 0.03, W + 200, 60), top + 30, 36, 10, K.cyan); });   // nebulosa
+  for (let i = 0; i < 4; i++) {   // asteroides que giran
+    const x = wrapX(i * 80 - t * (0.15 + i * 0.05) - cx * 0.1, W + 80, 30), y = top + 12 + i * 16, r = 3 + (i % 3) * 1.5, a = t * 0.02 * (i % 2 ? 1 : -1);
+    poly(K.dgray, x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a + 2) * r * 0.8, y + Math.sin(a + 2) * r * 0.8, x + Math.cos(a + 4) * r * 0.9, y + Math.sin(a + 4) * r * 0.9); circ(x, y, r * 0.5, K.gray);
+  }
+  const sx = px2(cx, 50 + t * 0.12, 0.05, W + 160, 50), sy = top + 50;   // satélite
+  rect(sx - 2, sy - 2, 5, 5, K.lgray); rect(sx - 14, sy - 1, 11, 3, K.blue2); rect(sx + 4, sy - 1, 11, 3, K.blue2); blink(sx, sy - 3, K.red, t, 40, 0, 1);
+  const p = (t % 520) / 520; if (p < 0.3) { const x = -20 + p / 0.3 * (W + 60), y = top + 60 - p * 30; lit(K.cyan, 6, () => { rect(x, y, 8, 3, K.lgray); rect(x - 6, y + 1, 6, 1, K.cyan); }); }   // nave que cruza
+  shootingStar(top, hz, t, 400, 100);
+};
+DET2.back.space = (cx, hz, ft, t) => {
+  cells(cx, 0.6, 140, (x, i, h) => { if (h > 0.4) screenBars(x, hz - 18, 22, 12, t, [K.cyan, K.lime, K.magenta][i % 3], i); });
+};
+DET2.floor.space = (cx, ft, zb, t) => {
+  cells(cx, 1, 96, (x, i, h) => {
+    const y = ft + 10 + hash(i * 3) * (zb - ft - 20);
+    if (h < 0.5) { for (let k = 0; k < 5; k++) { const on = ((t >> 3) + k + i) % 5 === 0; rect(x + k * 6, y, 4, 1.5, on ? K.white : K.cyan); } }   // luces de pista
+    else if (h < 0.75) { rect(x, y, 16, 8, K.black); for (let k = 0; k < 4; k++) rect(x + 1, y + 1 + k * 2, 14, 1, K.indigo); withAlpha(0.25 + 0.15 * Math.sin(t * 0.1 + i), () => rect(x, y, 16, 8, K.cyan)); }   // rejilla
+    else { lit(K.magenta, 4, () => poly(K.magenta, x, y, x + 8, y + 4, x, y + 8, x + 3, y + 4)); }   // marcas de holograma
+  });
+};
+DET2.front.space = (cx, t) => {
+  rect(0, H - 7, W, 7, K.black); rect(0, H - 7, W, 1, K.indigo);
+  for (let x = -((cx * 1.35) % 60); x < W + 60; x += 60) { rect(x, H - 10, 10, 10, K.indigo); blink(x + 5, H - 6, K.cyan, t, 50, x | 0, 1); }
+  cells(cx, 1.3, 220, (x, i, h) => { if (h > 0.5) { G.strokeStyle = col(K.black); G.lineWidth = 3; G.beginPath(); G.moveTo(x, HUD_H); G.quadraticCurveTo(x + 25, HUD_H + 18, x + 50, HUD_H); G.stroke(); } });
+};
+DET2.sky.command = DET2.sky.space; DET2.back.command = DET2.back.space; DET2.floor.command = DET2.floor.space; DET2.front.command = DET2.front.space;
+DET2.sky.dome = DET2.sky.space; DET2.floor.dome = DET2.floor.space; DET2.front.dome = DET2.front.space;
+
+// primer plano (después de los personajes). Se apaga si el nivel trae vehículo para no tapar la moto/plato.
+function drawFront(th, cx, t) {
+  const f = DET2.front[th.id]; if (!f) return;
+  f(cx, t);
+}
 
 // =====================================================================
 // ENTIDADES: jugador, enemigos, villanos, proyectiles, ítems, objetos, tráfico
@@ -4790,6 +5341,9 @@ const World = {
 
     const alive = this.players.filter(p => p.onField() && p.hp > 0);
     const pending = this.wi < this.waves.length ? this.waves[this.wi] : null;
+    // en pantalla ancha la cámara llega antes al final: las oleadas de más allá se disparan en el tope (si no, se trababa)
+    const pAt = pending ? Math.min(pending.at, Math.max(0, maxCam)) : 0;
+    if (this.cam.x > maxCam && maxCam >= 0) this.cam.x = maxCam;   // cambiaron el formato en pausa
     const disco = this.kind === 'disco';
     if (A.auto || disco) {
       if (!this.bossSpawned) this.cam.x = Math.min(maxCam, this.cam.x + (disco ? Disco.speed() : A.auto));
@@ -4797,11 +5351,11 @@ const World = {
       const lead = Math.max(...alive.map(p => p.x)), trail = Math.min(...alive.map(p => p.x));
       let target = Math.min(lead - W * 0.5, trail - 14);
       if (this.lockX != null) target = Math.min(target, this.lockX);
-      if (pending) target = Math.min(target, pending.at);
+      if (pending) target = Math.min(target, pAt);
       target = Math.min(target, maxCam);
       if (target > this.cam.x) this.cam.x = Math.min(target, this.cam.x + 2 * this.speedMul);
     }
-    if (pending && this.cam.x >= pending.at - 0.5) {
+    if (pending && this.cam.x >= pAt - 0.5) {
       this.spawnWave(this.wi); this.curWave = this.wi; this.wi++;
       if (!A.auto && !disco) this.lockX = this.cam.x;
     }
@@ -4906,6 +5460,7 @@ const World = {
       if (Q >= 3) glow(K.aqua, 8, b); else b();
     }
     for (const f of this.fx) { if (p3 && f.z != null) persp(f.x, f.z, cx, () => drawFx(f, cx)); else drawFx(f, cx); }
+    if (!p3) drawFront(this.th, cx, this.t);   // v0.12: primer plano con parallax
     if (Q >= 3 && !this.th.dark && !p3) lightShafts(this.t);
     if (this.devBoxes) {
       for (const b of this.dbg) { G.strokeStyle = '#ff0'; G.lineWidth = 1 / Gfx.ws; G.strokeRect(b.x1 - cx, b.z - b.y2, b.x2 - b.x1, b.y2 - b.y1); }
@@ -5238,66 +5793,44 @@ function drawGoUI() {
 }
 
 // ---------- logo y carteles ----------
-// logo SYNTHWAVE: letras cromadas en cursiva con bisel, contorno de neón rosa, rayas de horizonte,
-// sol retro atrás y un brillo que pasa de vez en cuando
-const LOGO_CACHE = {};
-function logoLayers(str, s, us) {
-  const key = str + '|' + s + '|' + us; if (LOGO_CACHE[key]) return LOGO_CACHE[key];
-  const n = str.length, sl = 0.4, w = n * 6 * s - s + Math.ceil(9 * s * sl) + 2, h = 9 * s;
-  const mk = () => { const c = document.createElement('canvas'); c.width = w * us; c.height = h * us; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.scale(us, us); return [c, g]; };
-  const [mask, mg] = mk();
-  for (let i = 0; i < n; i++) {
-    if (str[i] === ' ') continue;
-    const gc = glyph(str[i], K.white);
-    for (let r = 0; r < 9; r++) mg.drawImage(gc, 0, r, 5, 1, i * 6 * s + Math.round((8 - r) * s * sl), r * s, 5 * s, s);   // cursiva en escalones
-  }
-  const tint = (fill) => { const [c, g] = mk(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(mask, 0, 0); g.globalCompositeOperation = 'source-in'; fill(g, c.width, c.height); return c; };
-  const face = tint((g, cw, chh) => {
-    const gr = g.createLinearGradient(0, 0, 0, chh);
-    [[0, '#ffffff'], [0.18, '#c8f4ff'], [0.42, '#3f7bff'], [0.5, '#1a0a40'], [0.53, '#ff3fa8'], [0.78, '#ff9a3c'], [1, '#ffe98a']].forEach(([o, c]) => gr.addColorStop(o, c));
-    g.fillStyle = gr; g.fillRect(0, 0, cw, chh);
-    // rayas de horizonte en la mitad de abajo (cada vez más gruesas)
-    g.globalCompositeOperation = 'destination-out';
-    [[0.6, 0.035], [0.7, 0.05], [0.8, 0.065], [0.9, 0.08]].forEach(([o, t]) => g.fillRect(0, Math.round(chh * o), cw, Math.max(1, Math.round(chh * t))));
-  });
-  const solid = c => tint((g, cw, chh) => { g.fillStyle = col(c); g.fillRect(0, 0, cw, chh); });
-  const L = LOGO_CACHE[key] = { w, h, face, neon: solid(K.hot), deep: solid(0x2a0a5a), dark: solid(0x12042a), cyan: solid(K.cyan) };
-  const [sh] = mk(); L.shine = sh;
-  return L;
-}
-function synthSun(cx, cy, r, tt) {
-  clipRect(cx - r - 2, cy - r - 2, r * 2 + 4, r + 2, () => {
-    const g = G.createLinearGradient(0, cy - r, 0, cy);
-    g.addColorStop(0, '#ffe46a'); g.addColorStop(0.5, '#ff8a3c'); g.addColorStop(1, '#ff2a8a');
-    withAlpha(0.85, () => { G.fillStyle = g; G.beginPath(); G.arc(cx, cy, r, Math.PI, 0); G.fill(); });
-    // franjas que suben
-    const ph = (tt * 0.25) % 6;
-    for (let k = 0; k < 6; k++) { const yy = cy - k * 6 - ph; if (yy < cy - r * 0.6) break; rect(cx - r, Math.round(yy), r * 2, 1 + (k > 2 ? 0 : 1), 0x1a0638); }
-  });
+// logo ÁCIDO (v0.12): las letras derretidas de siempre (como los carteles y jefes del juego), con volumen
+// violeta hacia atrás y la O convertida en un OJO PROFÉTICO que mira para los costados y parpadea.
+function prophEye(cx, cy, s, c, tt, ink) {
+  const rx = 2.5 * s + 0.5, ry = 3.5 * s, ow = Math.max(1, Math.round(s * 0.5));
+  const blinkP = (tt % 260), lid = blinkP < 10 ? 1 - Math.abs(blinkP - 5) / 5 : 0;   // parpadeo cada ~4 s
+  const look = Math.sin(tt * 0.021) * 0.9 + (World.beatPh < 0.1 ? 0.15 : 0);
+  if (ink != null) oval(cx + ow * 2, cy + ow * 2, rx + ow, ry + ow, ink);
+  if (ink != null) oval(cx, cy, rx + ow, ry + ow, ink);
+  oval(cx, cy, rx, ry, c);                                                   // borde del color de la letra (como una O)
+  oval(cx, cy, rx - s * 0.9, ry - s * 0.9, K.white);                         // blanco del ojo
+  G.save(); G.beginPath(); G.ellipse(cx, cy, Math.max(0.5, rx - s * 0.9), Math.max(0.5, ry - s * 0.9), 0, 0, 6.2832); G.clip();
+  const ix = cx + look * s * 0.7, ir = s * 1.25;
+  circ(ix, cy, ir, acidCol(tt / 7 + 3)); circ(ix, cy, ir * 0.55, K.black); rect(ix - ir * 0.5, cy - ir * 0.6, Math.max(1, s * 0.4), Math.max(1, s * 0.4), K.white);
+  if (lid > 0) rect(cx - rx, cy - ry, rx * 2, ry * 2 * lid, c);              // párpado
+  G.restore();
+  // pestañas / rayitos arriba que laten con el beat
+  const k = World.beatPh < 0.12 ? 1.5 : 1;
+  for (let i = -2; i <= 2; i++) { const a = -Math.PI / 2 + i * 0.42, r0 = ry + s * 0.6, r1 = ry + s * (1.3 + (i === 0 ? 0.5 : 0)) * k; seg(cx + Math.cos(a) * r0 * (rx / ry), cy + Math.sin(a) * r0, cx + Math.cos(a) * r1 * (rx / ry), cy + Math.sin(a) * r1, c, Math.max(1, s * 0.4)); }
 }
 function acidLogo(y, scale = 4, sub) {
-  const str = 'PROPHECY', us = Gfx.us, L = logoLayers(str, scale, us), s = scale;
-  const kick = World.beatPh < 0.08 ? 1 : 0, x = Math.round(W / 2 - L.w / 2), yy = y - kick;
-  synthSun(W / 2, y + L.h - s * 2, Math.round(L.h * 1.05), GT);
-  const draw = (cv, dx, dy) => G.drawImage(cv, x + dx, yy + dy, L.w, L.h);
-  // bisel / extrusión hacia abajo a la derecha
-  for (let d = s; d >= 1; d--) draw(d > s / 2 ? L.dark : L.deep, d, d);
-  // contorno de neón
-  glow(K.hot, Q >= 2 ? 9 : 4, () => { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [1, -1], [-1, 1]]) draw(L.neon, dx, dy); });
-  // aberración cromática en el golpe del beat
-  if (kick || Q >= 3) withAlpha(kick ? 0.55 : 0.18, () => { draw(L.cyan, -1, 0); });
-  draw(L.face, 0, 0);
-  // brillo que cruza las letras cada ~4 segundos
-  const ph = GT % 240;
-  if (ph < 40) {
-    const g = L.shine.getContext('2d'), cw = L.shine.width, chh = L.shine.height;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, cw, chh);
-    g.drawImage(L.face, 0, 0); g.globalCompositeOperation = 'source-atop';
-    const bx = (ph / 40) * (cw + chh) - chh; g.fillStyle = 'rgba(255,255,255,0.85)';
-    g.beginPath(); g.moveTo(bx, chh); g.lineTo(bx + chh * 0.6, 0); g.lineTo(bx + chh * 0.6 + cw * 0.05, 0); g.lineTo(bx + cw * 0.05, chh); g.fill();
-    draw(L.shine, 0, 0);
+  const s = scale, str = 'PROPHECY', adv = 6 * s, n = str.length, w = n * adv - s, sx = W / 2 - w / 2, tt = GT;
+  const kick = World.beatPh < 0.1 ? Math.max(1, s >> 1) : 0, amp = s * 0.6, eyeI = 2;
+  // halo suave que late
+  if (Q >= 2) { const g = G.createRadialGradient(W / 2, y + 4 * s, 2, W / 2, y + 4 * s, w * 0.62); g.addColorStop(0, `rgba(255,80,200,${0.28 + (kick ? 0.12 : 0)})`); g.addColorStop(1, 'rgba(120,40,255,0)'); G.fillStyle = g; G.fillRect(W / 2 - w, y - 4 * s, w * 2, 16 * s); }
+  // volumen: copias corridas en violeta hacia abajo a la derecha
+  const d0 = Math.max(1, s >> 1), deep = [K.violet, K.purple, K.indigo];
+  for (let d = 3; d >= 1; d--) {
+    acidText('PR PHECY', W / 2 + d * d0, y + d * d0, { scale: s, amp, melt: 0, color: deep[d - 1], ink: d === 3 ? K.black : null, chroma: 0, glow: 0.01 });
+    const ey = Math.round(y + Math.sin(tt * 0.11 + eyeI * 0.65) * amp) - kick;
+    oval(Math.round(sx + eyeI * adv) + 2.5 * s + d * d0, ey + 3.5 * s + d * d0, 2.5 * s + 1, 3.5 * s + 1, deep[d - 1]);
   }
-  if (sub) glow(K.hot, 6, () => text(sub, W / 2, y + L.h + 6, K.pink || K.hot, { align: 'center' }));
+  acidText('PR PHECY', W / 2, y, { scale: s, amp, melt: 1 });
+  const ecx = Math.round(sx + eyeI * adv), ecy = Math.round(y + Math.sin(tt * 0.11 + eyeI * 0.65) * amp) - kick, ec = acidCol(tt / 5 + eyeI);
+  // lágrima que chorrea del ojo (como el resto de las letras)
+  const tl = Math.round((0.4 + 0.6 * (0.5 + 0.5 * Math.sin(tt * 0.04))) * s * 5);
+  rect(ecx + 2 * s - 1, ecy + 6 * s, s + 2, tl + 1, K.black); rect(ecx + 2 * s, ecy + 6 * s, s, tl, K.cyan); circ(ecx + 2.5 * s, ecy + 6 * s + tl + s * 0.4, s * 0.75, K.cyan);
+  glow(K.hot, 5, () => prophEye(ecx + 2.5 * s, ecy + 3.5 * s, s, ec, tt, K.black));
+  if (sub) text(sub, W / 2, y + s * 9 + 8, K.cyan, { align: 'center', shadow: K.indigo });
 }
 
 // íconos pixel art para el selector de modo
@@ -5342,7 +5875,7 @@ const G3D = {
   want() {
     if (this.state === 'idle') {
       this.state = 'loading';
-      const s = document.createElement('script'); s.src = 'lib/stage3d.v10.js';
+      const s = document.createElement('script'); s.src = 'lib/stage3d.v12.js';
       s.onload = () => { this.state = window.Stage3D && Stage3D.init() ? 'ready' : 'fail'; if (this.state === 'ready' && Stage3D.setW) Stage3D.setW(W); if (this.state === 'ready' && World.players) H3D.preload(World.players.map(p => H3D.id(p))); };
       s.onerror = () => { this.state = 'fail'; };
       document.head.appendChild(s);
@@ -5646,7 +6179,7 @@ Scenes.options = {
       { k: t('oLang'), d: 'dLang', v: () => OPT.lang === 'en' ? 'ENGLISH' : 'ESPAÑOL', ch: () => { OPT.lang = OPT.lang === 'en' ? 'es' : 'en'; } },
     ];
     else if (cat === 'screen') R = [
-      { k: ot('oAspect'), d: 'dAspect', v: () => ot('asp_' + (OPT.aspect || 'auto')), ch: d => { OPT.aspect = cyc(['auto', 'autoUW', '4:3', '16:9', '21:9'], OPT.aspect || 'auto', d); Gfx.reaspect(); } },
+      { k: ot('oAspect'), d: 'dAspect', v: () => ot('asp_' + (ASPECT_W[OPT.aspect] ? OPT.aspect : 'retro')), ch: d => { OPT.aspect = cyc(['retro', 'hd', 'ultra'], ASPECT_W[OPT.aspect] ? OPT.aspect : 'retro', d); Gfx.reaspect(); } },
       { k: t('oTv'), d: 'dTv', v: () => t('tv' + OPT.tv), ch: d => { OPT.tv = (OPT.tv + d + 5) % 5; } },
       { k: t('o3d'), d: 'd3d', v: () => yn(OPT.real3d !== false), ch: () => { OPT.real3d = OPT.real3d === false; } },
       { k: t('oH3d'), d: 'dH3d', v: () => yn(OPT.hero3d !== false), ch: () => { OPT.hero3d = OPT.hero3d === false; } },
@@ -8145,8 +8678,8 @@ const OPT_CATS = ['game', 'screen', 'sound', 'ctrl', 'help'];
 const OPT_TXT = {
   es: {
     cat_game: 'JUEGO', cat_screen: 'PANTALLA', cat_sound: 'SONIDO', cat_ctrl: 'CONTROLES', cat_help: 'AYUDAS',
-    oAspect: 'FORMATO', asp_auto: 'AUTO 4:3 / 16:9', asp_autoUW: 'AUTO 4:3 / 21:9', 'asp_4:3': 'SIEMPRE 4:3', 'asp_16:9': 'SIEMPRE 16:9', 'asp_21:9': 'SIEMPRE 21:9',
-    dAspect: 'AUTO: CUADRADO EN 4 Y 8 BITS, PANORÁMICO EN 16 Y 32. O ELEGÍ UN SOLO FORMATO PARA TODO.',
+    oAspect: 'FORMATO', asp_retro: 'RETRO 4:3', asp_hd: 'HD 16:9', asp_ultra: 'ULTRA 21:9',
+    dAspect: 'RETRO: PANTALLA CUADRADA COMO LOS ARCADES. HD Y ULTRA: PANORÁMICA. NO CAMBIA DURANTE LA PARTIDA.',
     oTut: 'TUTORIALES', oHints: 'PISTAS Y AYUDAS', oProl: 'PRÓLOGO AL EMPEZAR', oAsk: 'PREGUNTAR CAMBIO DE HÉROE',
     optHint: '←→ CAMBIAR · Q/E PESTAÑA · ESC VOLVER',
     dTab: '←→ CAMBIÁ DE PESTAÑA · ↓ ENTRÁ A LAS OPCIONES',
@@ -8161,8 +8694,8 @@ const OPT_TXT = {
   },
   en: {
     cat_game: 'GAME', cat_screen: 'DISPLAY', cat_sound: 'SOUND', cat_ctrl: 'CONTROLS', cat_help: 'ASSIST',
-    oAspect: 'ASPECT', asp_auto: 'AUTO 4:3 / 16:9', asp_autoUW: 'AUTO 4:3 / 21:9', 'asp_4:3': 'ALWAYS 4:3', 'asp_16:9': 'ALWAYS 16:9', 'asp_21:9': 'ALWAYS 21:9',
-    dAspect: 'AUTO: SQUARE AT 4 AND 8 BITS, WIDESCREEN AT 16 AND 32. OR PICK ONE FORMAT FOR EVERYTHING.',
+    oAspect: 'ASPECT', asp_retro: 'RETRO 4:3', asp_hd: 'HD 16:9', asp_ultra: 'ULTRA 21:9',
+    dAspect: 'RETRO: SQUARE SCREEN LIKE THE ARCADES. HD AND ULTRA: WIDESCREEN. IT NEVER CHANGES MID-GAME.',
     oTut: 'TUTORIALS', oHints: 'HINTS AND HELP', oProl: 'PROLOGUE AT START', oAsk: 'ASK TO SWITCH HERO',
     optHint: '←→ CHANGE · Q/E TAB · ESC BACK',
     dTab: '←→ SWITCH TABS · ↓ GO INTO THE OPTIONS',
