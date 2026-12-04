@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.15</title>
+<title>PROPHECY — prototipo v0.16</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -284,18 +284,20 @@ const Gfx = {
     }
     const d = this.dctx, DW = this.disp.width, DH = this.disp.height, tv = OPT.tv | 0;
     let tgt = d;
-    if (tv >= 2) {
-      if (!this.frame || this.frame.width !== DW) { this.frame = document.createElement('canvas'); this.frame.width = DW; this.frame.height = DH; this.fctx = this.frame.getContext('2d'); }
+    if (tv === 2 || tv === 3) {
+      if (!this.frame || this.frame.width !== DW || this.frame.height !== DH) { this.frame = document.createElement('canvas'); this.frame.width = DW; this.frame.height = DH; this.fctx = this.frame.getContext('2d'); }
       tgt = this.fctx;
     }
     tgt.setTransform(1, 0, 0, 1, 0, 0); tgt.globalAlpha = 1; tgt.globalCompositeOperation = 'source-over'; tgt.filter = 'none';
-    tgt.imageSmoothingEnabled = !!M.smooth; tgt.drawImage(this.wbuf, 0, 0, DW, DH);
+    tgt.imageSmoothingEnabled = !!M.smooth || tv === 5 || tv === 6; tgt.imageSmoothingQuality = 'high'; tgt.drawImage(this.wbuf, 0, 0, DW, DH);
     tgt.imageSmoothingEnabled = false; tgt.drawImage(this.ubuf, 0, 0, DW, DH);
     d.setTransform(1, 0, 0, 1, 0, 0);
     if (tv === 1) this.scanlines(d, 0.32);
     else if (tv === 2) this.crt(d, DW, DH);
     else if (tv === 3) this.vhs(d, DW, DH);
     else if (tv === 4) this.lcd(d, DW, DH);
+    else if (tv === 6) this.neon(d, DW, DH);
+    else if (tv === 7) this.pocket(d, DW, DH);
     if (this.crushT > 0) { this.bitLoss(d, DW, DH); this.crushT--; }
     if (this.upT > 0) { this.bitGain(d, DW, DH); this.upT--; }
   },
@@ -403,6 +405,17 @@ const Gfx = {
     d.globalAlpha = 0.05; for (let i = 0; i < 70; i++) { d.fillStyle = Math.random() < 0.5 ? '#fff' : '#000'; d.fillRect(Math.random() * DW, Math.random() * DH, rnd(1, 3) * k, Math.max(1, k / 3)); }
     d.globalAlpha = 1;
     this.scanlines(d, 0.16);
+  },
+  // NEÓN: suavizado + resplandor de las luces
+  neon(d, DW, DH) {
+    if (FILTER_OK) { d.save(); d.globalCompositeOperation = 'screen'; d.globalAlpha = 0.45; d.filter = `blur(${Math.max(2, this.k * 2)}px) brightness(1.2)`; d.drawImage(this.disp, 0, 0); d.restore(); }
+    this.scanlines(d, 0.12);
+  },
+  // PORTÁTIL: monocromo verde de consola de bolsillo, con grilla de LCD
+  pocket(d, DW, DH) {
+    d.save(); d.globalCompositeOperation = 'color'; d.fillStyle = '#8bac0f'; d.fillRect(0, 0, DW, DH);
+    d.globalCompositeOperation = 'multiply'; d.fillStyle = '#c4d88a'; d.fillRect(0, 0, DW, DH); d.restore();
+    this.lcd(d, DW, DH);
   },
   lcd(d, DW, DH) {
     const k = this.k;
@@ -1149,7 +1162,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.15', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.16', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'MODO', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1161,7 +1174,7 @@ const I18N = {
     oMus: 'VOLUMEN MÚSICA', oSfx: 'VOLUMEN EFECTOS', oTv: 'FILTRO DE TV', oLang: 'IDIOMA', oBoss: 'BARRA DE JEFE', o3d: '32-BIT EN 3D REAL', oH3d: 'HÉROES EN 3D (32-BIT)', oRumble: 'VIBRACIÓN MANDO',
     oCtrl: 'CONFIGURACIÓN DE CONTROLES', oMusic: 'MÚSICA DEL DISCO', oAlbum: 'ESCUCHAR EL DISCO', albTitle: 'PROPHECY · EL DISCO', albIn: 'SUENA EN', albHint: '↑↓ ELEGIR · OK PLAY/PAUSA · ←→ TEMA', back: 'VOLVER', yes: 'SÍ', no: 'NO',
     ultraHint: 'ULTRA 4-BIT: TERMINÁ EL JUEGO EN DIFÍCIL', optHint: '←→ CAMBIAR · ESC/B VOLVER',
-    tv0: 'NINGUNO', tv1: 'SCANLINES', tv2: 'CRT', tv3: 'VHS', tv4: 'LCD',
+    tv0: 'NINGUNO', tv1: 'SCANLINES', tv2: 'CRT', tv3: 'VHS', tv4: 'LCD', tv5: 'SUAVIZADO', tv6: 'NEÓN', tv7: 'PORTÁTIL',
     ctrlTitle: 'CONFIGURACIÓN DE CONTROLES', ctrlSub: 'XBOX 360 / ONE / SERIES · MAPEO ESTÁNDAR', cPlayer: 'JUGADOR', cDevice: 'DISPOSITIVO',
     cKeyboard: 'TECLADO', cPad: 'MANDO', cPadIdx: 'MANDO ASIGNADO', cNone: 'NINGUNO', cReset: 'RESTAURAR POR DEFECTO',
     cNoPads: 'SIN MANDOS · PULSÁ UN BOTÓN DEL MANDO', cHint: 'OK: CAMBIAR · SUPR: BORRAR · ESC: VOLVER', cSolo: 'EN 1 JUGADOR SIRVEN LAS TECLAS DE 1P Y 2P',
@@ -1195,7 +1208,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.15', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.16', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'MODE', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -1207,7 +1220,7 @@ const I18N = {
     oMus: 'MUSIC VOLUME', oSfx: 'SFX VOLUME', oTv: 'TV FILTER', oLang: 'LANGUAGE', oBoss: 'BOSS BAR', o3d: '32-BIT IN REAL 3D', oH3d: '3D HEROES (32-BIT)', oRumble: 'PAD RUMBLE',
     oCtrl: 'CONTROLS SETUP', oMusic: 'ALBUM MUSIC', oAlbum: 'LISTEN TO THE ALBUM', albTitle: 'PROPHECY · THE ALBUM', albIn: 'PLAYS IN', albHint: '↑↓ CHOOSE · OK PLAY/PAUSE · ←→ TRACK', back: 'BACK', yes: 'YES', no: 'NO',
     ultraHint: 'ULTRA 4-BIT: BEAT THE GAME ON HARD', optHint: '←→ CHANGE · ESC/B BACK',
-    tv0: 'NONE', tv1: 'SCANLINES', tv2: 'CRT', tv3: 'VHS', tv4: 'LCD',
+    tv0: 'NONE', tv1: 'SCANLINES', tv2: 'CRT', tv3: 'VHS', tv4: 'LCD', tv5: 'SMOOTH', tv6: 'NEON', tv7: 'POCKET',
     ctrlTitle: 'CONTROLS SETUP', ctrlSub: 'XBOX 360 / ONE / SERIES · STANDARD MAPPING', cPlayer: 'PLAYER', cDevice: 'DEVICE',
     cKeyboard: 'KEYBOARD', cPad: 'GAMEPAD', cPadIdx: 'ASSIGNED PAD', cNone: 'NONE', cReset: 'RESTORE DEFAULTS',
     cNoPads: 'NO PADS · PRESS A GAMEPAD BUTTON', cHint: 'OK: CHANGE · DEL: CLEAR · ESC: BACK', cSolo: 'IN 1 PLAYER BOTH 1P AND 2P KEYS WORK',
@@ -1655,7 +1668,7 @@ if (OPT.v < 5) { OPT.v = 5; Store.set('prophecy_opt', OPT); try { localStorage.r
 if (OPT.v < 6) { OPT.v = 6; OPT.aspect = 'retro'; Store.set('prophecy_opt', OPT); }   // v0.12: formato retro (cuadrado) por defecto
 function saveOpt() { Store.set('prophecy_opt', OPT); Sound.applyVol(); }
 let UNLOCK4 = Store.get('prophecy_unlock4', false);
-let DEBUG_UNLOCKED = Store.get('prophecy_debug', false);
+let DEBUG_UNLOCKED = false;   // no se guarda: hay que escribir MANTRIXA cada vez
 
 // Dificultad. tokens = cuántos enemigos pueden atacarte a la vez.
 const DIFF = [
@@ -3799,7 +3812,14 @@ class Player {
         break;
       case 'drop':
         this.vx = this.vz = 0; this.y += this.vy; this.vy -= GRAV * 0.5;
-        if (this.y <= 0) { this.y = 0; this.vy = 0; this.set('land'); this.inv = 120; FX.dust(this.x, this.z); }
+        if (this.y <= 0) {
+          this.y = 0; this.vy = 0; this.set('land'); this.inv = 120; FX.dust(this.x, this.z);
+          // al reaparecer, el golpe contra el piso tira a todos los enemigos (sin daño)
+          World.shake = Math.max(World.shake, 6); Sound.play('land'); FX.ring(this.x, this.z, 60, K.white);
+          for (const e of World.enemies) if (e.hittable && e.hittable() && e.grounded && e.grounded() && e.onScreen(8)) {
+            e.release && e.release(); if (e.carry) e.dropCarry(); e.set('knock'); e.vy = 2.4; e.vx = (sign(e.x - this.x) || 1) * 1.4;
+          }
+        }
         break;
     }
     this.x += this.vx; this.z += this.vz;
@@ -3970,6 +3990,7 @@ class Player {
     }
   }
   spawnDrop() {
+    this.tagT = 150;
     if (World.bit === 32) H3D.preload([H3D.id(this)]);
     this.set('drop'); this.x = World.cam.x + 70 + this.slot * 50; this.z = (World.zMin + World.zMax) / 2;
     this.y = 120; this.vy = 0; this.hp = 16; this.facing = 1; this.kicked = false; this.inv = 200; this.vx = 0;
@@ -4080,6 +4101,7 @@ class Player {
       if (sp === 'scare' && t >= 10 && t < 40) drawScare(sx, sy, this, t);
       if (sp === 'turbo') for (let k = 0; k < 5; k++) rect(sx - this.facing * (18 + k * 7), sy - 4 - k * 2, 6, 1, K.white);
     }
+    if (this.tagT > 0) { this.tagT--; if (this.tagT > 30 || (GT & 4)) { const lb = 'PLAYER ' + (this.slot + 1), c = [K.hot, K.cyan, K.gold, K.lime][this.slot % 4]; text(lb, sx, sy - this.h - 22, c, { align: 'center', shadow: K.black }); poly(c, sx - 3, sy - this.h - 13, sx + 3, sy - this.h - 13, sx, sy - this.h - 9); } }
     if (this.pw.glove > 0 && (GT & 8)) text('x2', sx, sy - this.h - 12, K.red, { align: 'center', shadow: true });
     if (this.state === 'frozen') withAlpha(0.6, () => { rect(sx - this.w - 3, sy - this.h - 3, this.w * 2 + 6, this.h + 4, K.ice); });
     if (this.state === 'grabbed' || this.state === 'frozen') text(t_('shake'), sx, sy - this.h - 14, GT % 16 < 8 ? K.white : K.gold, { align: 'center', shadow: true });
@@ -5333,7 +5355,7 @@ const World = {
     this.mode = mode; this.kind = Game.kind || 'normal'; Gede.reset();
     this.players = cfg.map((c, i) => new Player(i, c.ci, c.skin));
     this.continues = OPT.conts; this.lag = DP().lag || 0;
-    this.baseBit = this.forceBit || (OPT.bit4 ? 4 : 0) || DP().bit || 8; this.setBit(this.baseBit);
+    this.baseBit = this.forceBit || (OPT.bit4 && DEBUG_UNLOCKED ? 4 : 0) || DP().bit || 8; this.setBit(this.baseBit);
     this.godMode = !!this.debugGod; this.rhythm = OPT.rule === 'rhythm';
     if (OPT.credits === 'coins') Coins.n = Math.max(0, Coins.n - cfg.length), Coins.save();
   },
@@ -5368,6 +5390,7 @@ const World = {
     else if (this.kind === 'disco') { if (Music.cur === this.stageKey() && Music.playing()) this.stageT = Music.time(); else Music.play(this.stageKey(), true); }
     Music.prefetch('boss'); if (STAGES[si + 1]) Music.prefetch('stage' + (si + 2));
     this.startArea(area);
+    for (const p of this.players) p.tagT = 150;   // cartel PLAYER 1/2 arriba de cada uno
   },
   restartStage() {
     for (const p of this.players) if (p.state !== 'out') { p.hp = 16; p.set('idle'); p.inv = 60; p.vx = p.vz = 0; p.y = 0; }
@@ -6279,19 +6302,27 @@ Scenes.title = {
   update() {
     beatMenus('title');
     if (this.msgT > 0) this.msgT--;
-    if (Input.m('dance')) { this.yc = GT - (this.yT || 0) < 90 ? (this.yc || 0) + 1 : 1; this.yT = GT; if (this.yc >= 7) { this.yc = 0; Input.typed = 'MANTRIXA'; } }   // celular: 7 veces BAILE
     if (Input.typed.endsWith('MANTRIXA')) {
-      Input.typed = ''; DEBUG_UNLOCKED = true; Store.set('prophecy_debug', true); Sound.play('oneup'); toast(t('debugUnlocked')); go('debug'); return;
+      Input.typed = ''; DEBUG_UNLOCKED = true; Sound.play('oneup'); toast(t('debugUnlocked')); go('debug'); return;
     }
     const R = this.rows();
     const tok = Input.m('up') ? 'U' : Input.m('down') ? 'D' : Input.m('left') ? 'L' : Input.m('right') ? 'R' : Input.m('atk') ? 'B' : Input.m('jmp') ? 'A' : null;
-    if (tok) { this.hist.push(tok); if (this.hist.length > 14) this.hist.shift(); }
+    if (tok) {
+      this.hist.push(tok); if (this.hist.length > 14) this.hist.shift();
+      if (this.hist.join('').endsWith('ABBADABBADUU')) { this.hist = []; this.pendA = 0; Input.typed = 'MANTRIXA'; }   // celular: A B B A ↓ A B B A ↓ ↑ ↑
+      else if (this.pendA && tok !== 'A') this.pendA = 0;   // seguía la secuencia: ese A no confirmaba
+    }
+    if (this.pendA && GT - this.pendA > 20) { this.pendA = 0; this.confirm(this.rows()[this.sel]); return; }
     this.sel = menuNav(R.length, Math.min(this.sel, R.length - 1));
     const r = R[this.sel];
     const lr = Input.m('left') ? -1 : Input.m('right') ? 1 : 0;
     if (r.toggle && lr) { r.toggle(lr); Sound.play('sel'); }
     if (Input.m('back')) { Sound.play('back'); go('mode'); return; }
-    if (Input.m('start') || (Touch.on && Input.m('jmp'))) {   // en el celu, A también confirma
+    if (Touch.on && Input.m('jmp') && !Input.m('start')) { this.pendA = GT; }   // en el celu, A confirma (con una pausita, por si es la secuencia)
+    else if (Input.m('start')) this.confirm(r);
+  },
+  confirm(r) {
+    {
       const h = this.hist.join(''); this.hist = [];
       if (h.endsWith('UUDDLRLRBA')) { DEV.on = !DEV.on; this.msg = DEV.on ? t('devOn') : t('devOff'); this.msgT = 150; Sound.play('oneup'); return; }
       if (h.endsWith('URRDDDLLLLBA') || h.endsWith('BAUDBALRBA')) { World.tenLives = true; this.msg = t('tenLives'); this.msgT = 150; Sound.play('oneup'); return; }
@@ -6337,12 +6368,11 @@ Scenes.options = {
       { k: t('oConts'), d: 'dConts', v: () => OPT.conts, ch: d => { OPT.conts = cyc([3, 5, 7], OPT.conts, d); } },
       { k: t('oDiff'), d: 'dDiff', v: () => tn(DIFF[OPT.diff].name), ch: d => { OPT.diff = (OPT.diff + d + maxD) % maxD; } },
       { k: ot('oFF'), d: 'dFF', v: () => yn(OPT.friendly), ch: () => { OPT.friendly = !OPT.friendly; } },
-      { k: ot('o4bit'), d: 'd4bit', v: () => yn(OPT.bit4), ch: () => { OPT.bit4 = !OPT.bit4; } },
       { k: t('oLang'), d: 'dLang', v: () => OPT.lang === 'en' ? 'ENGLISH' : 'ESPAÑOL', ch: () => { OPT.lang = OPT.lang === 'en' ? 'es' : 'en'; } },
     ];
     else if (cat === 'screen') R = [
       { k: ot('oAspect'), d: 'dAspect', v: () => ot('asp_' + (ASPECT_W[OPT.aspect] ? OPT.aspect : 'retro')), ch: d => { OPT.aspect = cyc(['retro', 'hd', 'ultra'], ASPECT_W[OPT.aspect] ? OPT.aspect : 'retro', d); Gfx.reaspect(); } },
-      { k: t('oTv'), d: 'dTv', v: () => t('tv' + OPT.tv), ch: d => { OPT.tv = (OPT.tv + d + 5) % 5; } },
+      { k: t('oTv'), d: 'dTv', v: () => t('tv' + OPT.tv), ch: d => { OPT.tv = (OPT.tv + d + 8) % 8; } },
       { k: t('o3d'), d: 'd3d', v: () => yn(OPT.real3d !== false), ch: () => { OPT.real3d = OPT.real3d === false; } },
       { k: t('oH3d'), d: 'dH3d', v: () => yn(OPT.hero3d !== false), ch: () => { OPT.hero3d = OPT.hero3d === false; } },
       { k: t('oBoss'), d: 'dBoss', v: () => yn(OPT.bossBar), ch: () => { OPT.bossBar = !OPT.bossBar; } },
@@ -6630,6 +6660,7 @@ Scenes.debug = {
     const L = ALL_AREAS[this.lv];
     return [
       { k: t('oStage'), v: () => '◄ ' + (L.s + 1) + '-' + (L.a + 1) + ' ' + tn(STAGES[L.s].areas[L.a].name) + ' ►', ch: d => { this.lv = (this.lv + d + ALL_AREAS.length) % ALL_AREAS.length; OPT.stage = ALL_AREAS[this.lv].s + 1; saveOpt(); }, ok: () => this.startLevel() },
+      { k: ot('o4bit'), v: () => yn(OPT.bit4), ch: () => { OPT.bit4 = !OPT.bit4; saveOpt(); } },
       { k: t('dGod'), v: () => yn(World.debugGod), ch: () => { World.debugGod = !World.debugGod; } },
       { k: t('dBits'), v: () => World.forceBit ? World.forceBit + '-BIT' : t('auto'), ch: d => { const i = BIT_CHOICES.indexOf(World.forceBit); World.forceBit = BIT_CHOICES[(i + d + BIT_CHOICES.length) % BIT_CHOICES.length]; } },
       { k: t('dUnlock'), v: () => yn(UNLOCK4), ch: () => { UNLOCK4 = !UNLOCK4; Store.set('prophecy_unlock4', UNLOCK4); } },
@@ -7862,7 +7893,7 @@ function drawClueThing(kind, x, y, s = 1) {
 Scenes.invest = {
   enter(arg) {
     Juke.stopForGame(); Input.solo = true; Ptr.init(); hideTouch();
-    if (arg !== 'keep') { this.lv = firstStage() - 1; this.lives = 3; this.score = 0; World.setBit(World.forceBit || (OPT.bit4 ? 4 : 0) || DP().bit || 8); this.level(); }
+    if (arg !== 'keep') { this.lv = firstStage() - 1; this.lives = 3; this.score = 0; World.setBit(World.forceBit || (OPT.bit4 && DEBUG_UNLOCKED ? 4 : 0) || DP().bit || 8); this.level(); }
   },
   leave() { restoreTouch(); },
   level() {
@@ -8861,7 +8892,7 @@ const OPT_TXT = {
     dTab: '←→ CAMBIÁ DE PESTAÑA · ↓ ENTRÁ A LAS OPCIONES',
     dStage: 'EN QUÉ ESCENA ARRANCA LA PARTIDA.', dLives: 'VIDAS AL EMPEZAR.', dConts: 'CONTINUES DEL MODO DE CRÉDITOS CLÁSICO.',
     dDiff: 'FÁCIL: MENOS ENEMIGOS A LA VEZ Y AL TERMINAR CADA NIVEL PODÉS CAMBIAR DE HÉROE.', dLang: 'IDIOMA DEL JUEGO.',
-    dTv: 'FILTRO DE TELE VIEJA (CRT, VHS...).', d3d: 'ESCENARIOS EN 3D CUANDO JUGÁS EN 32 BITS.', dH3d: 'HÉROES EN 3D CUANDO JUGÁS EN 32 BITS.', dBoss: 'BARRA DE VIDA DEL JEFE ARRIBA DE LA PANTALLA.',
+    dTv: 'FILTRO DE PANTALLA: TELE VIEJA (CRT, VHS), LCD, PÍXELES SUAVIZADOS, NEÓN CON RESPLANDOR O PORTÁTIL VERDE.', d3d: 'ESCENARIOS EN 3D CUANDO JUGÁS EN 32 BITS.', dH3d: 'HÉROES EN 3D CUANDO JUGÁS EN 32 BITS.', dBoss: 'BARRA DE VIDA DEL JEFE ARRIBA DE LA PANTALLA.',
     dMus: 'VOLUMEN DE LA MÚSICA.', dSfx: 'VOLUMEN DE LOS EFECTOS.',
     dCtrl: 'CAMBIÁ LAS TECLAS Y LOS BOTONES DEL MANDO, UNO POR UNO.', dRumble: 'VIBRACIÓN DEL MANDO AL PEGAR Y RECIBIR GOLPES.', dTouch: 'BOTONES EN PANTALLA PARA JUGAR EN EL CELULAR. SIN MANDO NI TECLADO QUEDAN SIEMPRE PRENDIDOS.', touchKeep: 'SIN MANDO: QUEDAN PRENDIDOS',
     dTut: 'MUESTRA CÓMO SE JUEGA CADA MODO AL EMPEZAR LA PARTIDA.', dHints: 'SI TARDÁS: PISTAS EN INVESTIGACIÓN, CONSEJOS Y MIRA ASISTIDA EN PISTOLAS.',
@@ -8879,7 +8910,7 @@ const OPT_TXT = {
     dTab: '←→ SWITCH TABS · ↓ GO INTO THE OPTIONS',
     dStage: 'WHICH STAGE THE GAME STARTS ON.', dLives: 'LIVES AT THE START.', dConts: 'CONTINUES FOR THE CLASSIC CREDITS MODE.',
     dDiff: 'EASY: FEWER ENEMIES AT ONCE AND YOU CAN SWITCH HERO AFTER EACH STAGE.', dLang: 'GAME LANGUAGE.',
-    dTv: 'OLD TV FILTER (CRT, VHS...).', d3d: '3D STAGES WHEN PLAYING IN 32-BIT.', dH3d: '3D HEROES WHEN PLAYING IN 32-BIT.', dBoss: 'BOSS HEALTH BAR AT THE TOP OF THE SCREEN.',
+    dTv: 'SCREEN FILTER: OLD TV (CRT, VHS), LCD, SMOOTHED PIXELS, GLOWING NEON OR GREEN POCKET CONSOLE.', d3d: '3D STAGES WHEN PLAYING IN 32-BIT.', dH3d: '3D HEROES WHEN PLAYING IN 32-BIT.', dBoss: 'BOSS HEALTH BAR AT THE TOP OF THE SCREEN.',
     dMus: 'MUSIC VOLUME.', dSfx: 'SOUND EFFECTS VOLUME.',
     dCtrl: 'REMAP KEYS AND PAD BUTTONS ONE BY ONE.', dRumble: 'PAD VIBRATION WHEN YOU HIT AND GET HIT.', dTouch: 'ON-SCREEN BUTTONS TO PLAY ON A PHONE. WITHOUT A PAD OR KEYBOARD THEY STAY ON.', touchKeep: 'NO PAD: THEY STAY ON',
     dTut: 'SHOWS HOW TO PLAY EACH MODE WHEN A GAME STARTS.', dHints: 'IF YOU TAKE LONG: HINTS IN INVESTIGATION, TIPS AND AIM ASSIST IN GUNS.',
