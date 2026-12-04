@@ -6629,15 +6629,14 @@ Scenes.debug = {
   rows() {
     const L = ALL_AREAS[this.lv];
     return [
-      { k: t('dLevel'), v: () => '◄ ' + (L.s + 1) + '-' + (L.a + 1) + ' ' + tn(STAGES[L.s].areas[L.a].name) + ' ►', ch: d => { this.lv = (this.lv + d + ALL_AREAS.length) % ALL_AREAS.length; }, ok: () => this.startLevel() },
-      { k: t('oStage'), v: () => OPT.stage + ' ' + tn(STAGES[OPT.stage - 1].name), ch: d => { OPT.stage = ((OPT.stage - 1 + d + 8) % 8) + 1; saveOpt(); } },
+      { k: t('oStage'), v: () => '◄ ' + (L.s + 1) + '-' + (L.a + 1) + ' ' + tn(STAGES[L.s].areas[L.a].name) + ' ►', ch: d => { this.lv = (this.lv + d + ALL_AREAS.length) % ALL_AREAS.length; OPT.stage = ALL_AREAS[this.lv].s + 1; saveOpt(); }, ok: () => this.startLevel() },
       { k: t('dGod'), v: () => yn(World.debugGod), ch: () => { World.debugGod = !World.debugGod; } },
       { k: t('dBits'), v: () => World.forceBit ? World.forceBit + '-BIT' : t('auto'), ch: d => { const i = BIT_CHOICES.indexOf(World.forceBit); World.forceBit = BIT_CHOICES[(i + d + BIT_CHOICES.length) % BIT_CHOICES.length]; } },
       { k: t('dUnlock'), v: () => yn(UNLOCK4), ch: () => { UNLOCK4 = !UNLOCK4; Store.set('prophecy_unlock4', UNLOCK4); } },
       { k: t('back'), ok: () => go('title') },
     ];
   },
-  enter() { Input.solo = true; },
+  enter() { Input.solo = true; if (ALL_AREAS[this.lv].s !== OPT.stage - 1) this.lv = Math.max(0, ALL_AREAS.findIndex(a => a.s === OPT.stage - 1)); },
   startLevel() { const L = ALL_AREAS[this.lv]; World.debugStart = { s: L.s, a: L.a }; Game.mode = '1P'; go('select'); },
   update() {
     beatMenus('title');
