@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.12</title>
+<title>PROPHECY — prototipo v0.13</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -754,6 +754,12 @@ const Input = {
       }
     }
   },
+  joinPressed() {
+    if (this.capture || !this.solo) return false;
+    if ((this.binds.p2.key.start || []).some(c => this.keyEdge(c))) return true;
+    const i = this.binds.p2.padIndex, pb = this.binds.p2.pad;
+    return i >= 0 && i !== this.binds.p1.padIndex && this.padAction(i, 'start', pb) && !this.padPrevAction(i, 'start', pb);
+  },
   pressed(s, a) { return !!this.st[s].cur[a] && !this.st[s].prev[a]; },
   down(s, a) { return !!this.st[s].cur[a]; },
   m(a) {
@@ -1143,8 +1149,8 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.12', gameSub: 'EL VIDEOJUEGO DEL DISCO',
-    m1p: '1 JUGADOR', m2pa: '2 JUGADORES A', m2pb: '2 JUGADORES B', mOpt: 'OPCIONES',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.13', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'MODO', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
     hClassic: 'CONTINUES LIMITADOS (OPCIONES)', hFree: 'CONTINUES INFINITOS', hCoins: 'UNA FICHA CADA 100.000 PUNTOS',
@@ -1189,8 +1195,8 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.12', gameSub: 'THE ALBUM VIDEOGAME',
-    m1p: '1 PLAYER', m2pa: '2 PLAYERS A', m2pb: '2 PLAYERS B', mOpt: 'OPTIONS',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.13', gameSub: 'THE ALBUM VIDEOGAME',
+    m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'MODE', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
     hClassic: 'LIMITED CONTINUES (OPTIONS)', hFree: 'INFINITE CONTINUES', hCoins: 'ONE COIN EVERY 100,000 POINTS',
@@ -1638,7 +1644,7 @@ function playerSpriteFrame(p) {
 const OPT = Object.assign({
   stage: 1, lives: 3, conts: 3, diff: 1, bossBar: true, tv: 0, rumble: true, real3d: true, hero3d: true,
   sfxVol: 8, musVol: 8, lang: 'es', credits: 'free', rule: 'free', touch: 'auto',
-  tutorial: true, hints: true, prologue: true, charAsk: true, aspect: 'retro',
+  tutorial: true, hints: true, prologue: true, charAsk: true, aspect: 'retro', friendly: false,
 }, Store.get('prophecy_opt', {}));
 if (!OPT.v || OPT.v < 3) { OPT.tv = 3; OPT.v = 3; Store.set('prophecy_opt', OPT); }   // v0.3: VHS por defecto
 if (OPT.v < 5) { OPT.v = 5; Store.set('prophecy_opt', OPT); try { localStorage.removeItem('prophecy_defbpm'); } catch (e) { /* */ } }   // v0.5: BPM del disco fijos
@@ -3914,6 +3920,7 @@ class Player {
     }
   }
   spawnDrop() {
+    if (World.bit === 32) H3D.preload([H3D.id(this)]);
     this.set('drop'); this.x = World.cam.x + 70 + this.slot * 50; this.z = (World.zMin + World.zMax) / 2;
     this.y = 120; this.vy = 0; this.hp = 16; this.facing = 1; this.kicked = false; this.inv = 200; this.vx = 0;
   }
@@ -5164,12 +5171,22 @@ const World = {
   windowLen() { return clamp(this.stageDur() * 0.12, 12, 30); },
 
   // ---- créditos: CLÁSICO / FREEPLAY / FICHAS ----
+  ffOn() { return !!OPT.friendly && this.kind !== 'disco' && this.players.length > 1; },
+  // segundo jugador que se suma en plena partida pulsando START (elige personaje en el momento)
+  joinP2() {
+    if (this.players.length > 1 || SOLO_KINDS.includes(this.kind)) return false;
+    if (OPT.credits === 'coins') { if (Coins.n <= 0) return false; Coins.use(); }
+    const p = new Player(1, this.nextFreeChar(this.players[0].ci, 1, null), 0);
+    this.players.push(p); Game.mode = '2P'; Input.solo = false;
+    p.beginPick(); for (const q of this.players) q.pad.consume();
+    Sound.play('oneup'); return true;
+  },
   canContinue() { return OPT.credits === 'free' ? true : OPT.credits === 'coins' ? Coins.n > 0 : this.continues > 0; },
   useCredit() { if (OPT.credits === 'coins') Coins.use(); else if (OPT.credits === 'classic') this.continues--; },
   creditLabel() { return OPT.credits === 'free' ? t('freeplay') : OPT.credits === 'coins' ? t('coins') + ' ' + Coins.n : t('credits') + ' ' + this.continues; },
 
   newGame(cfg, mode) {
-    this.mode = mode; this.kind = Game.kind || 'normal'; this.friendly = mode === '2B' && this.kind !== 'disco'; Gede.reset();
+    this.mode = mode; this.kind = Game.kind || 'normal'; Gede.reset();
     this.players = cfg.map((c, i) => new Player(i, c.ci, c.skin));
     this.continues = OPT.conts; this.lag = DP().lag || 0;
     this.baseBit = this.forceBit || DP().bit || 8; this.setBit(this.baseBit);
@@ -5328,7 +5345,7 @@ const World = {
           }
         }
         for (const pr of this.projs) if (pr.def.deflect && boxHit(b, pr)) { pr.remove = true; FX.spark(pr.x, pr.z, pr.y); Sound.play('block'); }
-        if (this.friendly && p.atkBox === b) for (const q of this.players) {
+        if (this.ffOn() && p.atkBox === b) for (const q of this.players) {
           if (q === p || !q.hurtable()) continue;
           const k2 = 'pp' + key; if (q.lastPKey === k2) continue;
           if (boxHit(b, q)) { q.lastPKey = k2; q.hurt(kind === 'special' ? 2 : 1, p.x, knock); }
@@ -6103,7 +6120,7 @@ Scenes.title = {
     const K0 = KINDS.find(k => k.id === Game.kind) || KINDS[0], solo = SOLO_KINDS.includes(Game.kind);
     const r = [
       { label: mt('kind') + ': ' + tn(K0.n), toggle: d => { const i = KINDS.indexOf(K0); Game.kind = KINDS[(i + (d || 1) + KINDS.length) % KINDS.length].id; OPT.kind = Game.kind; saveOpt(); }, hint: tn(K0.h), kind: true },
-      { label: t('m1p'), start: '1P' }, { label: t('m2pa'), start: '2A', hint: solo ? mt('only1p') : t('h2pa'), off: solo }, { label: t('m2pb'), start: '2B', hint: solo ? mt('only1p') : t('h2pb'), off: solo },
+      { label: t('mPlay'), start: '1P', hint: solo ? mt('only1p') : t('hJoin') },
       { label: t('modeCred') + ': ' + MODE_PICK.find(m => m.id === OPT.credits).name + (OPT.credits === 'coins' ? ' · ' + Coins.n : ''), go: 'mode', hint: t({ free: 'hFree', coins: 'hCoins', classic: 'hClassic' }[OPT.credits]) },
       { label: t('modeTime') + ': ' + (OPT.rule === 'rhythm' ? t('ruleRhythm') : t('ruleFree')), toggle: () => { OPT.rule = OPT.rule === 'rhythm' ? 'free' : 'rhythm'; saveOpt(); }, hint: OPT.rule === 'rhythm' ? t('hRhythm') : '' },
       { label: '♪ ' + mt('album'), go: 'album' },
@@ -6136,7 +6153,6 @@ Scenes.title = {
       if (r.toggle) { r.toggle(1); Sound.play('sel'); return; }
       Sound.play('ok');
       if (r.go) { go(r.go, 'title'); return; }
-      if (r.off) { Sound.play('back'); toast(mt('only1p'), 90); return; }
       Game.mode = r.start; World.debugStart = null; World.kind = Game.kind;
       startGameFlow();
     }
@@ -6176,6 +6192,7 @@ Scenes.options = {
       { k: t('oLives'), d: 'dLives', v: () => OPT.lives, ch: d => { OPT.lives = cyc([3, 5, 7], OPT.lives, d); } },
       { k: t('oConts'), d: 'dConts', v: () => OPT.conts, ch: d => { OPT.conts = cyc([3, 5, 7], OPT.conts, d); } },
       { k: t('oDiff'), d: 'dDiff', v: () => tn(DIFF[OPT.diff].name), ch: d => { OPT.diff = (OPT.diff + d + maxD) % maxD; } },
+      { k: ot('oFF'), d: 'dFF', v: () => yn(OPT.friendly), ch: () => { OPT.friendly = !OPT.friendly; } },
       { k: t('oLang'), d: 'dLang', v: () => OPT.lang === 'en' ? 'ENGLISH' : 'ESPAÑOL', ch: () => { OPT.lang = OPT.lang === 'en' ? 'es' : 'en'; } },
     ];
     else if (cat === 'screen') R = [
@@ -6636,6 +6653,10 @@ Scenes.select = {
     this.t++;
     if (Input.keyEdge('Escape') || (!this.ok[0] && Input.pressed(0, 'spc'))) { Sound.play('back'); if (this.change) this.leaveChange(false); else go('title'); return; }
     for (let s = 0; s < 2; s++) this.okT[s]++;
+    if (!this.change && this.n === 1 && !SOLO_KINDS.includes(Game.kind) && Input.joinPressed()) {
+      this.n = 2; Input.solo = false; Game.mode = '2P'; this.ok[1] = false; this.okT[1] = 0;
+      this.cur[1] = this.cur[0]; this.move(1, 1); Sound.play('oneup'); return;
+    }
     for (let s = 0; s < this.n; s++) {
       if (this.ok[s]) { if (Input.pressed(s, 'spc')) { this.ok[s] = false; Sound.play('back'); } continue; }
       if (Input.pressed(s, 'left')) this.move(s, -1);
@@ -6755,7 +6776,8 @@ Scenes.select = {
     }
     chromeText(t('selHero'), W / 2, 156, 2, 3);
     if (this.change) text(tt_('askSub'), W / 2, 191, K.gold, { align: 'center' });
-    else text(t({ '1P': 'sm1p', '2A': 'sm2a', '2B': 'sm2b' }[Game.mode]), W / 2, 191, K.lav, { align: 'center' });
+    else if (this.n === 1 && !SOLO_KINDS.includes(Game.kind)) { if (GT % 60 < 44) text(t('selJoin'), W / 2, 191, K.cyan, { align: 'center' }); }
+    else text(t(this.n === 2 ? (OPT.friendly ? 'sm2ff' : 'sm2') : 'sm1p'), W / 2, 191, K.lav, { align: 'center' });
     text(t('selHint'), W / 2, 201, K.dgray, { align: 'center' });
     const cl = OPT.credits === 'free' ? 'FREEPLAY' : OPT.credits === 'coins' ? t('coins') + ' ' + Coins.n : t('credits') + ' ' + OPT.conts;
     text(cl, 8, 213, K.white, { shadow: K.indigo }); text(cl, W - 8, 213, K.white, { align: 'right', shadow: K.indigo });
@@ -6859,6 +6881,7 @@ function drawLoader(kind, tt) {
 Scenes.play = {
   enter() { Input.solo = Game.mode === '1P'; for (const p of World.players) p.pad.consume(); },
   update() {
+    if (Input.joinPressed() && World.joinP2()) { toast(t('p2Joined'), 90); return; }
     for (const p of World.players) {
       if (Input.pressed(p.slot, 'start') && p.onField() && p.hp > 0) { Sound.play('pause'); Music.pause(true); go('pause'); return; }
     }
@@ -8678,6 +8701,7 @@ const OPT_CATS = ['game', 'screen', 'sound', 'ctrl', 'help'];
 const OPT_TXT = {
   es: {
     cat_game: 'JUEGO', cat_screen: 'PANTALLA', cat_sound: 'SONIDO', cat_ctrl: 'CONTROLES', cat_help: 'AYUDAS',
+    oFF: 'DAÑO ENTRE JUGADORES', dFF: 'SI ESTÁ ACTIVADO, CON 2 JUGADORES LOS GOLPES TAMBIÉN LASTIMAN A TU COMPAÑERO.',
     oAspect: 'FORMATO', asp_retro: 'RETRO 4:3', asp_hd: 'HD 16:9', asp_ultra: 'ULTRA 21:9',
     dAspect: 'RETRO: PANTALLA CUADRADA COMO LOS ARCADES. HD Y ULTRA: PANORÁMICA. NO CAMBIA DURANTE LA PARTIDA.',
     oTut: 'TUTORIALES', oHints: 'PISTAS Y AYUDAS', oProl: 'PRÓLOGO AL EMPEZAR', oAsk: 'PREGUNTAR CAMBIO DE HÉROE',
@@ -8694,6 +8718,7 @@ const OPT_TXT = {
   },
   en: {
     cat_game: 'GAME', cat_screen: 'DISPLAY', cat_sound: 'SOUND', cat_ctrl: 'CONTROLS', cat_help: 'ASSIST',
+    oFF: 'FRIENDLY FIRE', dFF: 'WHEN ON, WITH 2 PLAYERS YOUR HITS ALSO HURT YOUR PARTNER.',
     oAspect: 'ASPECT', asp_retro: 'RETRO 4:3', asp_hd: 'HD 16:9', asp_ultra: 'ULTRA 21:9',
     dAspect: 'RETRO: SQUARE SCREEN LIKE THE ARCADES. HD AND ULTRA: WIDESCREEN. IT NEVER CHANGES MID-GAME.',
     oTut: 'TUTORIALS', oHints: 'HINTS AND HELP', oProl: 'PROLOGUE AT START', oAsk: 'ASK TO SWITCH HERO',
