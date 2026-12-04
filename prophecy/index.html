@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.17</title>
+<title>PROPHECY — prototipo v0.18</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -429,21 +429,36 @@ const Gfx = {
     d.restore();
     this.scanlines(d, 0.2);
   },
-  // DATAMOSH: los bloques se quedan pegados y se arrastran con el movimiento; cada tanto "entra un cuadro clave" y se limpia
+  // DATAMOSH (como al borrar los cuadros clave de un video): lo quieto queda congelado con la imagen vieja,
+  // lo que se mueve arrastra los píxeles viejos en la dirección del movimiento y "florece"; cada 4 beats (un compás) entra un cuadro limpio
   mosh(d, DW, DH) {
     const F = this.frame, k = this.k;
-    if (!this.moshC) { this.moshC = document.createElement('canvas'); this.moshX = this.moshC.getContext('2d'); this.moshKey = 0; }
-    const M = this.moshC, X = this.moshX;
-    if (M.width !== DW || M.height !== DH) { M.width = DW; M.height = DH; this.moshKey = 0; }
-    const bs = 16 * k, cols = Math.ceil(DW / bs), rows = Math.ceil(DH / bs);
-    if (GT >= this.moshKey) { X.drawImage(F, 0, 0); this.moshKey = GT + 90 + Math.floor(Math.random() * 150); this.moshSeed = Math.random() * 1000; }
+    if (!this.moshC) { this.moshC = document.createElement('canvas'); this.moshX = this.moshC.getContext('2d'); this.moshS = document.createElement('canvas'); this.moshSX = this.moshS.getContext('2d', { willReadFrequently: true }); this.moshKey = 0; }
+    const M = this.moshC, X = this.moshX, bs = 8 * k, cols = Math.ceil(DW / bs), rows = Math.ceil(DH / bs);
+    if (M.width !== DW || M.height !== DH) { M.width = DW; M.height = DH; this.moshKey = 0; this.moshPrev = null; }
+    const S = this.moshS; if (S.width !== cols || S.height !== rows) { S.width = cols; S.height = rows; this.moshPrev = null; }
+    this.moshSX.imageSmoothingEnabled = true; this.moshSX.drawImage(F, 0, 0, cols, rows);
+    let cur; try { cur = this.moshSX.getImageData(0, 0, cols, rows).data; } catch (e) { d.drawImage(F, 0, 0); return; }
+    const prev = this.moshPrev; this.moshPrev = cur;
+    const inGame = typeof World !== 'undefined' && World.cam && scene && scene.id === 'play';
+    const camX = inGame ? World.cam.x : 0, camDx = this.moshCam != null ? camX - this.moshCam : 0; this.moshCam = camX;
+    const beatKey = inGame && World.beatEdge && World.beatN % 4 === 0;
+    if (!prev || GT >= this.moshKey || beatKey) { X.drawImage(F, 0, 0); this.moshKey = GT + 300 + Math.floor(Math.random() * 200); }
     else {
-      const ph = GT * 0.02;
+      const mvx = -Math.round(camDx * DW / W), hud = DH * 40 / 224;
       for (let by = 0; by < rows; by++) for (let bx = 0; bx < cols; bx++) {
-        const h = Math.sin((bx * 12.9898 + by * 78.233 + this.moshSeed)) * 43758.5453 % 1, x = bx * bs, y = by * bs;
-        if (Math.abs(h) < 0.45 || y < DH * 40 / 224) X.drawImage(F, x, y, bs, bs, x, y, bs, bs);   // este bloque se actualiza
-        else { const dx = Math.round(Math.sin(ph + by * 0.7) * k), dy = Math.round(Math.cos(ph + bx * 0.5) * k * 0.5); if (x + dx < 0 || y + dy < 0 || x + dx + bs > DW || y + dy + bs > DH) { X.drawImage(F, x, y, bs, bs, x, y, bs, bs); continue; } X.drawImage(M, x, y, bs, bs, x + dx, y + dy, bs, bs); }   // este se arrastra
+        const x = bx * bs, y = by * bs, i = (by * cols + bx) * 4;
+        const diff = Math.abs(cur[i] - prev[i]) + Math.abs(cur[i + 1] - prev[i + 1]) + Math.abs(cur[i + 2] - prev[i + 2]);
+        if (y < hud) { X.drawImage(F, x, y, bs, bs, x, y, bs, bs); continue; }   // el HUD siempre se lee
+        if (diff > 36) {   // algo se mueve acá: arrastra los píxeles viejos (vector de movimiento) en vez de mostrar los nuevos
+          if (Math.random() < 0.3) { X.drawImage(F, x, y, bs, bs, x, y, bs, bs); continue; }
+          const dx = mvx + Math.round(Math.sin(GT * 0.07 + by * 0.9) * k * 2), dy = Math.round(Math.cos(GT * 0.05 + bx * 0.6) * k * 1.5);
+          if (x + dx < 0 || y + dy < 0 || x + dx + bs > DW || y + dy + bs > DH) continue;
+          X.drawImage(M, x, y, bs, bs, x + dx, y + dy, bs, bs);
+        } else if (Math.random() < 0.015) X.drawImage(F, x, y, bs, bs, x, y, bs, bs);   // lo quieto se actualiza muy de a poco
       }
+      // cada tanto, una franja de bloques "rotos" que repite una fila
+      if (Math.random() < 0.06) { const ry = Math.floor(Math.random() * rows) * bs; X.drawImage(M, 0, ry, DW, bs, Math.round((Math.random() * 2 - 1) * 6 * k), ry + bs, DW, bs * 2); }
     }
     d.fillStyle = '#000'; d.fillRect(0, 0, DW, DH); d.drawImage(M, 0, 0);
   },
@@ -1203,7 +1218,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.17', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.18', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'MODO', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1249,7 +1264,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.17', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.18', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'MODE', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -4991,15 +5006,29 @@ class Boss {
     const cx = World.cam.x;
     this.x = clamp(this.x, cx + 12, cx + W - 12); this.z = clamp(this.z, World.zMin, World.zMax);
   }
+  // rayo grande: se carga una esfera en la mano y el rayo sale de ahí, bajando en cono hasta el carril donde pega
+  drawBeam(sx) {
+    const f = this.facing, jet = this.pat === 'jet', c = jet ? K.aqua : K.magenta, len = jet ? 120 : 999;
+    const hx = sx + f * (this.w + 5), hy = this.z - this.y - this.h * 0.56, ly = this.z - 12;
+    if (this.state === 'beam_w') {
+      const k = Math.min(1, this.t / 30), r = 2 + k * 5 + Math.sin(GT * 0.8) * 0.8;
+      if (GT & 2) { const x1 = f > 0 ? hx : Math.max(0, hx - len), x2 = f > 0 ? Math.min(W, hx + len) : hx; rect(x1, ly, x2 - x1, 1, K.white); }   // aviso en el carril
+      const orb = () => { circ(hx, hy, r, c); circ(hx, hy, r * 0.55, K.white); };
+      if (Q >= 3) glow(c, 10, orb); else orb();
+      for (let i = 0; i < 5; i++) { const a = GT * 0.3 + i * 1.256, d = 14 * (1 - ((GT + i * 4) % 20) / 20); rect(hx + Math.cos(a) * d, hy + Math.sin(a) * d, 1.5, 1.5, i % 2 ? K.white : c); }   // energía que entra a la mano
+      return;
+    }
+    const xEnd = f > 0 ? Math.min(W + 4, hx + len) : Math.max(-4, hx - len), bend = hx + f * 26, wob = Math.sin(GT * 0.9) * 1;
+    const b = () => {
+      poly(GT & 2 ? c : K.white, hx, hy - 3, hx, hy + 3, bend, ly + 4 + wob, xEnd, ly + 4 + wob, xEnd, ly - 4 - wob, bend, ly - 4 - wob);
+      poly(K.white, hx, hy - 1.5, hx, hy + 1.5, bend, ly + 2, xEnd, ly + 2, xEnd, ly - 2, bend, ly - 2);
+      circ(hx, hy, 5 + (GT & 1), K.white);   // fogonazo en la mano
+    };
+    if (Q >= 3) glow(c, 14, b); else b();
+    for (let i = 0; i < 4; i++) { const q = ((GT * 3 + i * 23) % 60) / 60, x = bend + (xEnd - bend) * q; rect(x, ly - 6 + ((i * 7) % 12), 2, 1, K.white); }   // chispas
+  }
   draw(cx) {
     const d = this.def, sx = this.x - cx, sy = this.z - this.y;
-    if (this.state === 'beam_w' && (GT & 2)) { const len = this.pat === 'jet' ? 120 : 999; const x1 = this.facing > 0 ? sx : Math.max(0, sx - len), x2 = this.facing > 0 ? Math.min(W, sx + len) : sx; rect(x1, this.z - 12, x2 - x1, 1, K.white); }
-    if (this.state === 'beam') {
-      const len = this.pat === 'jet' ? 120 : 999, c = this.pat === 'jet' ? K.aqua : K.magenta;
-      const x1 = this.facing > 0 ? sx : Math.max(0, sx - len), x2 = this.facing > 0 ? Math.min(W, sx + len) : sx;
-      const b = () => { rect(x1, this.z - 16, x2 - x1, 8, GT & 2 ? c : K.white); rect(x1, this.z - 14, x2 - x1, 4, K.white); };
-      if (Q >= 3) glow(c, 14, b); else b();
-    }
     if (this.marks) for (const m of this.marks) if (GT & 4) ring(m.x - cx, m.z, 14, 4, K.aqua, 1);
     if (this.state === 'morph_w' && (GT & 4)) ring(sx, sy, 30, 8, K.gold, 2);
     if (this.morphR > 0) { const b = () => ring(sx, this.z, this.morphR, Math.max(1, this.morphR * 0.2), GT & 2 ? K.magenta : K.gold, 4); if (Q >= 3) glow(K.magenta, 12, b); else b(); }
@@ -5063,6 +5092,7 @@ class Boss {
       if (d.shape === 'brain') Object.assign(o, { brain: true, c: K.pink, d: K.violet, belt: K.violet });
       drawSprite(sx, sy, this.facing, o, shpHumanoid, { rot, lift, glow: glowC });
     }
+    if (this.state === 'beam_w' || this.state === 'beam') this.drawBeam(sx);
     if (this.pat === 'cart' && (this.state === 'charge' || this.state === 'charge_w')) {
       const fx = sx + this.facing * (this.w + 10);
       rect(fx - 9, sy - 18, 18, 12, K.lgray); for (let i = 0; i < 4; i++) rect(fx - 8 + i * 4.5, sy - 18, 1, 12, K.dgray);
