@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.13</title>
+<title>PROPHECY — prototipo v0.14</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -1149,7 +1149,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.13', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.14', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'MODO', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1195,7 +1195,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.13', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.14', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'MODE', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -1597,7 +1597,7 @@ const SPR = {
 };
 
 // estado del jugador → [animación, cuadro]
-const SP_TIME = { kangaroo: [8, 30, 40], drill: [6, 46, 52], tornado: [4, 44, 50], somersault: [4, 48, 52] };
+const SP_TIME = { trash: [10, 40, 60], claws: [6, 28, 34], tornado: [4, 44, 50], scare: [4, 40, 44] };
 function playerSpriteFrame(p) {
   const t = p.t, st = p.state;
   if (p.veh && !['knock', 'down', 'getup'].includes(st)) {
@@ -1628,7 +1628,11 @@ function playerSpriteFrame(p) {
     case 'down': return ['knock', p.hp <= 0 ? (t > 40 ? 7 : 6) : 2];
     case 'toss': return ['grab', t < 6 ? 0 : t < 14 ? 3 : t < 22 ? 4 : 1];
     case 'special': {
-      const T = SP_TIME[p.ch.special] || [6, 40, 46];
+      const sp = p.ch.special;
+      if (sp === 'trash') return t < 10 ? ['special', t < 5 ? 0 : 1] : t < 40 ? ['attack', ((t - 10) / 6 | 0) % 2 ? 3 : 1] : ['idle', 0];
+      if (sp === 'claws') return t < 6 ? ['special', 0] : t < 28 ? ['attack', 5] : ['special', 7];
+      if (sp === 'scare') return t < 14 ? ['special', 0] : t < 40 ? ['attack', (t >> 2) % 2 ? 5 : 3] : ['idle', 0];
+      const T = SP_TIME[sp] || [6, 40, 46];
       if (t < T[0]) return ['special', t < T[0] / 2 ? 0 : 1];
       if (t >= T[1]) return ['special', 7];
       return ['special', 2 + Math.floor((t - T[0]) / (T[1] - T[0]) * 6)];
@@ -1668,10 +1672,10 @@ const COIN_EVERY = 100000, COIN_MIN = 3, COIN_MAX = 1637;
 
 // ---------- PERSONAJES ----------
 const CHARS = [
-  { id: 'tacho', names: ['TACHO', 'TACHA'], sex: ['♂', '♀'], col: K.lav, dark: K.indigo, acc: K.gold, w: 9, h: 30, reach: 16, special: 'kangaroo', spName: { es: 'PATADA CANGURO', en: 'KANGAROO KICK' }, spDmg: 11, desc: { es: 'ALCANCE CORTO\nESPECIAL MÁS FUERTE', en: 'SHORT REACH\nSTRONGEST SPECIAL' } },
-  { id: 'gato', names: ['GATO', 'GATA'], sex: ['♂', '♀'], col: K.blue2, dark: K.navy, acc: K.lime, w: 8, h: 30, reach: 16, special: 'drill', spName: { es: 'TALADRO FELINO', en: 'FELINE DRILL' }, spDmg: 7, desc: { es: 'ALCANCE CORTO\nESPECIAL MÁS RÁPIDO', en: 'SHORT REACH\nFASTEST SPECIAL' } },
-  { id: 'humano', names: ['HUMANA', 'HUMANO'], sex: ['♀', '♂'], col: K.red, dark: K.dred, acc: K.lgray, w: 8, h: 34, reach: 24, special: 'tornado', spName: { es: 'TORNADO', en: 'TORNADO' }, spDmg: 8, desc: { es: 'EQUILIBRADO\nIDEAL PARA EMPEZAR', en: 'BALANCED\nGREAT FOR BEGINNERS' } },
-  { id: 'palmera', names: ['PALMERA', 'PALMERO'], sex: ['♀', '♂'], col: K.lgreen, dark: K.dgreen, acc: K.ochre, w: 8, h: 38, reach: 34, special: 'somersault', spName: { es: 'RUEDA DE PALMA', en: 'PALM WHEEL' }, spDmg: 9, desc: { es: 'ALCANCE LARGO\nESPECIAL GIRATORIO', en: 'LONG REACH\nSPINNING SPECIAL' } },
+  { id: 'tacho', names: ['TACHO', 'TACHA'], sex: ['♂', '♀'], col: K.lav, dark: K.indigo, acc: K.gold, w: 9, h: 30, reach: 16, special: 'trash', spName: { es: 'LLUVIA DE BASURA', en: 'TRASH STORM' }, spDmg: 11, desc: { es: 'ALCANCE CORTO\nBASURA QUE ENVENENA', en: 'SHORT REACH\nPOISON TRASH' } },
+  { id: 'gato', names: ['GATO', 'GATA'], sex: ['♂', '♀'], col: K.blue2, dark: K.navy, acc: K.lime, w: 8, h: 30, reach: 16, special: 'claws', spName: { es: 'ZARPAZO FELINO', en: 'FELINE SLASH' }, spDmg: 7, desc: { es: 'ALCANCE CORTO\nGARRAS QUE PARALIZAN', en: 'SHORT REACH\nSTUNNING CLAWS' } },
+  { id: 'humano', names: ['HUMANA', 'HUMANO'], sex: ['♀', '♂'], col: K.red, dark: K.dred, acc: K.lgray, w: 8, h: 34, reach: 24, special: 'tornado', spName: { es: 'TORNADO DE FUEGO', en: 'FIRE TORNADO' }, spDmg: 8, desc: { es: 'EQUILIBRADO\nGIRO DE FUEGO', en: 'BALANCED\nFIRE SPIN' } },
+  { id: 'palmera', names: ['PALMERA', 'PALMERO'], sex: ['♀', '♂'], col: K.lgreen, dark: K.dgreen, acc: K.ochre, w: 8, h: 38, reach: 34, special: 'scare', spName: { es: 'SUSTO TROPICAL', en: 'TROPICAL SCARE' }, spDmg: 9, desc: { es: 'ALCANCE LARGO\nESPANTA A LOS ALIENS', en: 'LONG REACH\nSCARES ALIENS AWAY' } },
 ];
 
 // ---------- ENEMIGOS (aliens clásicos: cabezón, ojos negros) ----------
@@ -1714,7 +1718,7 @@ const BOSS_DEFS = {
   ratagigante: { name: { es: 'RATA GIGANTE', en: 'GIANT RAT' }, hp: 160, shape: 'rat', w: 20, h: 24, spd: 1.3, dmg: 2, pats: ['bite', 'leap', 'summon', 'charge'], summon: 'rat' },
   plomero: { name: { es: 'EL PLOMERO', en: 'THE PLUMBER' }, hp: 384, look: 'plumber', w: 14, h: 42, spd: 1.0, dmg: 2, pats: ['combo', 'sweep', 'jet', 'guard', 'charge'] },
   capataz: { name: { es: 'EL CAPATAZ', en: 'THE FOREMAN' }, hp: 384, look: 'foreman', w: 14, h: 44, spd: 1.1, dmg: 2, pats: ['combo', 'leap', 'charge', 'rain'], rain: 'beam' },
-  profeta: { name: { es: 'EL PROFETA', en: 'THE PROPHET' }, hp: 512, look: 'prophet', w: 12, h: 44, spd: 1.2, dmg: 3, pats: ['combo', 'teleport', 'beam', 'spread', 'rain'], proj: 'orb', rain: 'bolt' },
+  profeta: { name: { es: 'EL IT GUY', en: 'THE IT GUY' }, noSpr: true, hp: 512, look: 'itguy', w: 12, h: 44, spd: 1.2, dmg: 3, pats: ['combo', 'teleport', 'beam', 'spread', 'rain'], proj: 'orb', rain: 'bolt' },
   antenista: { name: { es: 'EL ANTENISTA', en: 'THE INSTALLER' }, hp: 416, look: 'installer', w: 14, h: 42, spd: 1.0, dmg: 2, pats: ['combo', 'beam', 'guard', 'leap', 'shock'] },
   ratagigante2: { name: { es: 'RATA GIGANTE II', en: 'GIANT RAT II' }, hp: 224, shape: 'rat', w: 20, h: 24, spd: 1.4, dmg: 2, pats: ['bite', 'leap', 'shoot', 'summon', 'charge'], proj: 'fire', summon: 'rat' },
   cerebro: { name: { es: 'CEREBRO ALIEN', en: 'ALIEN BRAIN' }, hp: 768, phases: [256, 320, 192], shape: 'brain', w: 14, h: 46, spd: 0.9, dmg: 2, pats: ['combo', 'shoot', 'shock', 'summon', 'spread'], proj: 'laser', summon: 'drone', noUfo: true },
@@ -1894,6 +1898,12 @@ function parseWaves(list) {
 function parseItems(s) {
   if (!s) return [];
   return s.split(',').map(t => { const [k, x] = t.trim().split(/\s+/); return { kind: k, x: parseInt(x, 10) }; });
+}
+// v0.14: los tramos en vehículo (moto de agua, ovni) duran el doble: se repiten las oleadas en la segunda mitad
+for (const S of STAGES) for (const A of S.areas) if (A.vehicle && !A.x2) {
+  const L = A.len; A.x2 = true; A.len = L * 2;
+  A.waves = A.waves.concat(A.waves.map(w => typeof w === 'string' ? w.replace(/^\s*(\d+)/, (m, n) => String(+n + L)) : w));
+  if (A.mines) A.mines *= 2;
 }
 
 // =====================================================================
@@ -2399,6 +2409,7 @@ function weaponDraw(k, x, y, len, c) {
     case 'wrench': rect(x, y - 1, len, 2, K.lgray); rect(x + len, y - 3, 4, 6, K.lgray); rect(x + len + 1, y - 1, 3, 2, K.black); break;
     case 'hammer': rect(x, y - 1, len, 2, K.ochre); rect(x + len - 2, y - 5, 6, 10, K.dgray); break;
     case 'staff': rect(x, y - 1, len + 4, 2, K.gold); if (Q >= 3) glow(K.magenta, 8, () => circ(x + len + 5, y, 2.5, K.magenta)); else circ(x + len + 5, y, 2.5, K.magenta); break;
+    case 'keyboard': rect(x, y - 1, len * 0.4, 2, K.dbrown); rect(x + len * 0.4, y - 3, 14, 5, K.pale); for (let k = 0; k < 6; k++) rect(x + len * 0.4 + 1 + k * 2.2, y - 2, 1.4, 1, K.dgray); rect(x + len * 0.4 + 2, y, 9, 1, K.dgray); break;   // teclado de oficina
     case 'none': default: rect(x, y - 2, Math.max(3, len), 5, c); break;
   }
 }
@@ -2454,6 +2465,7 @@ function shpHumanoid(o) {
     rect(-hs / 2, hy, hs, hs, HD);
     if (Q >= 2) { rect(-hs / 2, hy, hs * 0.3, hs, dark(HD, 0.2)); rect(hs / 2 - 1, hy + 1, 1, hs * 0.4, light(HD, 0.3)); }
     if (o.ears) { poly(HD, -hs / 2, hy + 1, -hs / 2 + 2, hy - 5, -hs / 2 + 5, hy + 1); poly(HD, hs / 2 - 5, hy + 1, hs / 2 - 2, hy - 5, hs / 2, hy + 1); rect(hs / 2 - 4, hy - 2, 1, 2, K.pink); }
+    if (o.puff != null) { oval(-1, hy - 1.5, hs * 0.7, hs * 0.38, o.puff); rect(-hs / 2 - 1, hy - 1, 3, hs * 0.35, o.puff); }   // pelo con raya, mucho volumen
     if (o.hair != null) { rect(-hs / 2 - 1, hy - 1, hs + 2, 3, o.hair); if (o.long) rect(-hs / 2 - 2, hy, 3, hs + 6, o.hair); }
     if (o.beard != null) { rect(-hs / 2 + 1, hy + hs * 0.6, hs, hs * 0.55, o.beard); }
     if (o.bow) poly(K.hot, -hs / 2, hy - 1, -hs / 2 - 4, hy - 4, -hs / 2 - 4, hy + 2);
@@ -2462,6 +2474,7 @@ function shpHumanoid(o) {
     if (o.nose != null) rect(hs / 2 - 1, hy + hs * 0.6, 1.5, 1, o.nose);
     if (o.hood) poly(F ? K.white : o.hood, -hs / 2 - 2, hy + hs, -hs / 2 - 2, hy - 1, hs / 2 + 1, hy - 3, hs / 2 + 2, hy + 1, 0, hy + 1);
     rect(hs / 2 - 3, hy + hs * 0.35, 2, 2, o.eye != null ? o.eye : K.black);
+    if (o.glasses) { rect(hs / 2 - 6, hy + hs * 0.26, 8, 4.5, K.black); rect(hs / 2 - 5, hy + hs * 0.26 + 1, 6, 2.5, (GT >> 5) % 6 ? K.ice : K.white); rect(hs / 2 - 3, hy + hs * 0.26 + 1.5, 1.5, 1.5, K.black); rect(-hs / 2, hy + hs * 0.36, hs / 2, 1, K.black); }   // anteojos de marco grueso
     if (o.hat === 'cap') { rect(-hs / 2 - 1, hy - 3, hs + 2, 4, o.hatC); rect(hs / 2 - 1, hy, 5, 1.5, o.brimC || dark(o.hatC, 0.4)); if (o.badge) rect(1, hy - 2, 2, 2, K.gold); }
     if (o.hat === 'beanie') { rect(-hs / 2 - 1, hy - 3, hs + 2, 5, o.hatC); circ(0, hy - 4, 1.5, K.white); }
     if (o.hat === 'hardhat') { oval(0, hy, hs * 0.65, 3.5, o.hatC); rect(-hs / 2 - 2, hy, hs + 4, 1.5, o.hatC); }
@@ -2695,6 +2708,7 @@ const BOSS_LOOKS = {
   hobo: { c: K.ochre, d: K.dbrown, hd: K.skin, beard: K.lgray, hat: 'beanie', hatC: K.crimson, belt: K.dbrown, weap: 'bottle', emb: 'patch', a: K.green2 },
   plumber: { c: K.tang, d: K.tang, hd: K.skin, hat: 'cap', hatC: K.gray, belt: K.dgray, weap: 'wrench', emb: 'tools', a: K.lgray },
   foreman: { c: K.red, d: K.blue2, hd: K.skin, hat: 'hardhat', hatC: K.gold, belt: K.dbrown, weap: 'hammer', emb: 'plaid', a: K.dgray },
+  itguy: { c: K.ice, d: 0x6a4a30, hd: 0x7a4e30, puff: K.black, glasses: true, belt: 0x4a3020, weap: 'keyboard', emb: 'tie', a: K.lgray, eye: K.white },   // el informático: camisa clara, corbata, pantalón marrón
   prophet: { c: K.purple, d: K.purple, hd: K.skin, hood: K.indigo, robe: true, belt: K.gold, weap: 'staff', emb: 'eye', a: K.magenta, eye: K.magenta },
   installer: { c: K.blue2, d: K.navy, hd: K.skin, hat: 'helmet', hatC: K.white, belt: K.ochre, weap: 'pole', emb: 'tools', a: K.lgray },
   superprophet: { c: K.magenta, d: K.purple, hd: K.skin, hood: K.gold, robe: true, belt: K.gold, weap: 'staff', emb: 'eye', a: K.gold, eye: K.gold },
@@ -2766,7 +2780,7 @@ function drawPropShape(kind, sx, sy, t, flash, hpR) {
       rect(sx - 13, sy - 11, 26, 5, sh(K.white)); for (let k = 0; k < 5; k++) poly(K.red, sx - 13 + k * 6, sy - 6, sx - 10 + k * 6, sy - 11, sx - 7 + k * 6, sy - 11, sx - 10 + k * 6, sy - 6);
       if ((t >> 4) & 1) { const l = () => circ(sx - 10, sy - 13, 1.5, K.gold); if (Q >= 3) glow(K.gold, 6, l); else l(); } break;
     }
-    case 'newsbox': rect(sx - 7, sy - 18, 14, 18, sh(K.blue2)); rect(sx - 5, sy - 15, 10, 6, K.ice); rect(sx - 4, sy - 14, 8, 1, K.dgray); rect(sx - 4, sy - 12, 6, 1, K.dgray); rect(sx - 6, sy - 6, 12, 1, K.navy); text('NEWS', sx - 7, sy - 22, K.white); break;
+    case 'newsbox': rect(sx - 7, sy - 18, 14, 18, sh(K.blue2)); rect(sx - 5, sy - 15, 10, 6, K.ice); rect(sx - 4, sy - 14, 8, 1, K.dgray); rect(sx - 4, sy - 12, 6, 1, K.dgray); rect(sx - 6, sy - 6, 12, 1, K.navy); rect(sx - 7, sy - 18, 14, 2, K.red); break;
     case 'lampstand': {  // farolito chino
       rect(sx - 0.5, sy - 22, 1.5, 22, K.black); rect(sx - 5, sy - 1, 10, 1.5, K.black);
       const l = () => { oval(sx, sy - 22, 5, 6, sh(K.red)); rect(sx - 4, sy - 28, 8, 1.5, K.gold); rect(sx - 4, sy - 17, 8, 1.5, K.gold); };
@@ -3163,7 +3177,7 @@ DET2.floor.docks = (cx, ft, zb, t) => {
     else if (k === 2) { ring(x, y, 6, 2.5, K.black, 2.5); ring(x, y, 3, 1.2, K.dgray, 1); }   // neumático
     else if (k === 3) { for (let c = 0; c < 6; c++) ring(x + c * 3, y + Math.sin(c) * 1, 1.6, 1, K.gray, 1); }   // cadena
     else if (k === 4) puddleRefl(x, y, 10, K.hot, t);
-    else text('MUELLE 7', x, y - 3, dark(K.ochre, 0.35));
+    else { rect(x - 5, y - 7, 10, 7, K.brown || 0x6a4a2a); frame(x - 5, y - 7, 10, 7, dark(K.ochre, 0.4)); seg(x - 5, y - 7, x + 5, y, dark(K.ochre, 0.4), 1); }   // cajón
   });
 };
 DET2.front.docks = (cx, t) => {
@@ -3228,7 +3242,7 @@ DET2.back.ship = (cx, hz, ft, t) => {
   });
   // casco: número, franja de peligro, escotillas y caños
   cells(cx, 0.7, 320, (x, i, h) => {
-    text('VV-0' + (1 + (i & 7)), x, hz + 8, K.white);
+    rect(x - 2, hz + 6, 30, 10, K.navy); frame(x - 2, hz + 6, 30, 10, K.white); text('VV-0' + (1 + (i & 7)), x + 1, hz + 8, K.white);   // chapa con el número
     rect(x + 60, hz + 4, 14, 20, K.dgray); frame(x + 60, hz + 4, 14, 20, K.gray); circ(x + 67, hz + 14, 3, K.gray); rect(x + 66, hz + 10, 2, 8, K.lgray);   // escotilla
     rect(x + 90, hz + 26, 120, 3, K.gray); circ(x + 140, hz + 27, 4, K.red); rect(x + 139, hz + 21, 2, 6, K.red);   // caño con volante
     if (h > 0.5) { rect(x + 160, hz + 6, 34, 10, K.white); rect(x + 160, hz + 13, 34, 3, K.hot); text('SOS', x + 177, hz + 7, K.hot, { align: 'center' }); }   // bote salvavidas
@@ -3323,7 +3337,7 @@ DET2.floor.china = (cx, ft, zb, t) => {
     else if (k === 1) { poly(K.white, x, y, x + 8, y, x + 7, y - 7, x + 1, y - 7); rect(x + 2, y - 5, 4, 2, K.red); seg(x + 2, y - 7, x + 4, y - 10, K.lgray); }   // cajita de comida
     else if (k === 2) { oval(x, y, 7, 2.5, K.dgray); ring(x, y, 7, 2.5, K.gray, 1); steam(x, y, t + i * 9, 3, K.lgray); }   // alcantarilla humeante
     else if (k === 3) { rect(x, y - 3, 6, 4, K.red); rect(x + 2, y - 2, 2, 2, K.gold); }   // sobre rojo
-    else { for (let s = 0; s < 3; s++) { frame(x + s * 7, y, 7, 5, K.white); text(String(s + 1), x + s * 7 + 2, y - 1, K.white); } }   // rayuela
+    else { for (let s = 0; s < 3; s++) { frame(x + s * 7, y, 7, 5, K.white); } }   // rayuela
   });
 };
 DET2.front.china = (cx, t) => {
@@ -3357,7 +3371,7 @@ DET2.back.subway = (cx, hz, ft, t) => {
   const sx = px2(cx, 60, 0.8, 500, 30), a = Math.sin(t * 0.02) * 0.6; rect(sx, hz + 2, 2, 6, K.dgray); G.save(); G.translate(sx + 1, hz + 8); G.rotate(a); rect(-2, 0, 10, 4, K.lgray); G.restore(); blink(sx + 6, hz + 10, K.red, t, 30, 0, 0.8);
 };
 DET2.floor.subway = (cx, ft, zb, t) => {
-  cells(cx, 1, 300, (x) => text('CUIDADO CON EL ESCALÓN', x, ft + 12, K.gold));
+  rect(0, ft + 4, W, 3, K.gold); for (let x = -((cx | 0) % 6); x < W; x += 6) rect(x, ft + 5, 2, 1, dark(K.gold, 0.4));   // borde del andén
   cells(cx, 1, 110, (x, i, h) => {
     const y = ft + 14 + hash(i * 5) * (zb - ft - 26), k = (h * 5) | 0;
     if (k === 0) { circ(x, y, 1.5, K.dgray); circ(x + 5, y + 3, 1, K.dgray); }   // chicles
@@ -3700,6 +3714,13 @@ class Player {
 
     const mx = (P.down('right') ? 1 : 0) - (P.down('left') ? 1 : 0);
     const mz = (P.down('down') ? 1 : 0) - (P.down('up') ? 1 : 0);
+    // doble toque hacia adelante = correr (mientras se mantenga la dirección)
+    for (const [k, d] of [['right', 1], ['left', -1]]) if (P.cur[k] && !P.prev[k]) {
+      if (this.tapDir === d && this.t2 - this.tapT < 14 && !this.veh) { this.running = true; this.runDir = d; }
+      this.tapDir = d; this.tapT = this.t2;
+    }
+    this.t2 = (this.t2 || 0) + 1;
+    if (this.running && (mx !== this.runDir || !['idle', 'walk'].includes(this.state))) this.running = false;
 
     if (this.state === 'dance' && (mx || mz || P.pressed('atk') || P.pressed('jmp') || P.pressed('spc') || P.pressed('dance'))) {
       const again = P.pressed('dance'); this.set('idle'); if (again) P.latch.dance = false;
@@ -3724,8 +3745,9 @@ class Player {
       case 'idle': case 'walk':
         if (this.veh) this.vehMove(mx, mz, 1);
         else {
-          this.vx = mx * PSPD_X * spd; this.vz = mz * PSPD_Z * spd;
+          this.vx = mx * PSPD_X * spd * (this.running ? 1.9 : 1); this.vz = mz * PSPD_Z * spd;
           if (mx) this.facing = mx;
+          if (this.running && this.t2 % 6 === 0) FX.dust(this.x - mx * 6, this.z);
           this.state = (mx || mz) ? 'walk' : 'idle';
         }
         break;
@@ -3849,31 +3871,58 @@ class Player {
       this.vx = f * (t < 30 ? 5.5 : 2); this.setAtk(aroundBox(this, 8, 0, this.h, 10), dmg, 'special', true);
       if (t % 3 === 0) FX.dust(this.x - f * 12, this.z);
       if (t >= 36) this.endSpecial();
-    } else if (sp === 'kangaroo') {
-      if (t < 8) this.vx = 0;
-      else if (t < 30) { this.vx = f * 1.7; this.y = Math.sin((t - 8) / 22 * Math.PI) * 12; this.setAtk(aroundBox(this, 24, 0, 26, 10), dmg, 'special', true); }
-      else { this.vx = 0; this.y = 0; }
-      if (t >= 40) this.endSpecial();
-    } else if (sp === 'drill') {
+    } else if (sp === 'trash') {
+      // TACHO: mete la mano por la boca del tacho y revolea basura que envenena
+      this.vx = 0;
+      if (t === 1) this.junk = [];
+      if (t >= 10 && t <= 34 && (t - 10) % 6 === 0) {
+        const k = (t - 10) / 6;
+        this.junk.push({ k, x: this.x + f * 6, z: this.z + rnd(-3, 3), y: this.h * 0.72, vx: f * rnd(2.6, 3.4), vy: rnd(1.5, 2.3), on: true, r: 0 });
+        Sound.play('swing');
+      }
+      this.updJunk(Math.ceil(dmg / 3));
+      if (t >= 70 || (t > 36 && !this.junk.some(j => j.on))) this.endSpecial();
+    } else if (sp === 'claws') {
+      // GATO: embestida veloz con las garras por delante (paraliza)
       if (t < 6) this.vx = 0;
-      else if (t < 46) {
-        this.vx = f * 4.6; this.y = 8; this.setAtk(aroundBox(this, 10, -6, 26, 10), dmg, 'special', true);
+      else if (t < 28) {
+        this.vx = f * 5.2; this.setAtk(frontBox(this, 16, 2, this.h - 4, 10), dmg, 'special', false);
+        if (t % 3 === 0) FX.dust(this.x - f * 8, this.z);
         const cx = World.cam.x; if ((f > 0 && this.x >= cx + W - 14) || (f < 0 && this.x <= cx + 14)) this.vx = 0;
-      } else { this.vx = 0; this.y = Math.max(0, this.y - 2); }
-      if (t >= 52) this.endSpecial();
+      } else this.vx = 0;
+      if (t >= 34) this.endSpecial();
     } else if (sp === 'tornado') {
+      // HUMANO: giro de fuego (quema)
       if (t < 4) this.vx = 0;
-      else if (t < 44) { this.vx = f * 1.3; this.setAtk(aroundBox(this, 24, 0, 36, 10), dmg, 'special', true); }
-      else this.vx = 0;
+      else if (t < 44) { this.vx = f * 1.3; this.y = Math.abs(Math.sin(t * 0.4)) * 2; this.setAtk(aroundBox(this, 24, 0, 36, 10), dmg, 'special', true); if (t % 4 === 0) FX.add({ k: 'spark', x: this.x + rnd(-20, 20), z: this.z, y: rnd(4, 30), life: 10 }); }
+      else { this.vx = 0; this.y = 0; }
       if (t >= 50) this.endSpecial();
     } else {
-      if (t < 4) this.vx = 0;
-      else if (t < 48) { this.vx = f * 2.1; this.y = Math.abs(Math.sin((t - 4) / 22 * Math.PI)) * 22; this.setAtk(aroundBox(this, 20, 0, 36, 10), dmg, 'special', true); }
-      else { this.vx = 0; this.y = 0; }
-      if (t >= 52) this.endSpecial();
+      // PALMERA: se agranda, sacude las hojas y espanta a los aliens
+      this.vx = 0;
+      if (t === 16) {
+        World.shake = Math.max(World.shake, 6); Sound.play('boom'); FX.ring(this.x, this.z, 70, K.lime); FX.ring(this.x, this.z, 40, K.gold);
+        FX.pts(this.x, this.z, this.h + 16, OPT.lang === 'en' ? 'BOOO!' : '¡BUUU!', K.lime);
+        for (const e of World.enemies) if (e.hittable && e.hittable() && Math.abs(e.x - this.x) < 96 && Math.abs(e.z - this.z) < 34) {
+          e.takeHit(dmg, this, 'special', true, sign(e.x - this.x) || f); if (e.applySp) e.applySp('fear', this);
+        }
+      }
+      if (t >= 44) this.endSpecial();
     }
   }
-  endSpecial() { this.y = 0; if (!this.veh) this.vx = 0; this.set('idle'); }
+  updJunk(dmg) {
+    for (const j of this.junk || []) {
+      if (!j.on) { j.puddle = (j.puddle || 40) - 1; continue; }
+      j.x += j.vx; j.y += j.vy; j.vy -= 0.16; j.r += 0.35 * Math.sign(j.vx);
+      for (const e of World.enemies) {
+        if (!e.hittable || !e.hittable() || Math.abs(e.x - j.x) > e.w + 5 || Math.abs(e.z - j.z) > 9 || j.y > e.y + e.h || j.y + 6 < e.y) continue;
+        e.takeHit(dmg, this, 'special', j.k % 2 === 0, sign(j.vx)); if (e.applySp) e.applySp('poison', this);
+        FX.spark(j.x, j.z, j.y); j.on = false; break;
+      }
+      if (j.on && j.y <= 0) { j.y = 0; j.on = false; FX.dust(j.x, j.z); }
+    }
+  }
+  endSpecial() { this.junk = null; this.y = 0; if (!this.veh) this.vx = 0; this.set('idle'); }
 
   hurt(dmg, srcX, knock = false, opts = {}) {
     if (!this.hurtable() || World.kind === 'disco') return false;
@@ -3969,7 +4018,7 @@ class Player {
     };
     let rot = 0, lift = 0, pivot = 0, f = this.facing, t = this.t;
     switch (this.state) {
-      case 'walk': o.pose = 'walk'; break;
+      case 'walk': o.pose = 'walk'; if (this.running) { o.t = World.beatPos * 17; rot = f * 0.12; } break;
       case 'dance': o.pose = 'dance'; if (this.ch.id === 'gato' || this.ch.id === 'humano') f = World.beatN % 4 < 2 ? 1 : -1; break;
       case 'attack': o.pose = 'atk'; o.prog = t < 3 ? t / 3 * 0.4 : t <= 7 ? 1 : Math.max(0, 1 - (t - 7) / 6); if (this.chain === 2) o.reach += 3; break;
       case 'jump': o.pose = this.kicked ? 'kick' : 'jump'; break;
@@ -3982,10 +4031,10 @@ class Player {
       case 'drop': o.pose = 'jump'; break;
       case 'special': {
         const sp = this.veh ? 'turbo' : this.ch.special;
-        if (sp === 'kangaroo' && t >= 8 && t < 30) { rot = Math.PI; lift = this.h; o.pose = 'kick'; }
-        else if (sp === 'drill' && t >= 6 && t < 46) { rot = Math.PI / 2; lift = this.h * 0.45; o.pose = 'air'; }
-        else if (sp === 'tornado' && t >= 4 && t < 44) { f = (t >> 2) % 2 ? 1 : -1; o.pose = 'atk'; o.prog = 1; }
-        else if (sp === 'somersault' && t >= 4 && t < 48) { pivot = this.h / 2; rot = (t - 4) / 22 * Math.PI * 2; o.pose = 'air'; }
+        if (sp === 'trash' && t >= 10 && t < 40) { o.pose = 'atk'; o.prog = (t - 10) % 6 < 3 ? 1 : 0.3; }
+        else if (sp === 'claws' && t >= 6 && t < 28) { o.pose = 'atk'; o.prog = 1; rot = f * 0.3; o.reach += 4; }
+        else if (sp === 'tornado' && t >= 4 && t < 44) { f = (t >> 1) % 2 ? 1 : -1; o.pose = 'atk'; o.prog = 1; rot = (t >> 1) % 2 ? 0.12 : -0.12; }
+        else if (sp === 'scare' && t >= 4 && t < 40) { o.pose = t < 14 ? 'crouch' : 'atk'; o.prog = 1; rot = t >= 14 ? Math.sin(t * 1.3) * 0.18 : 0; }
         else if (sp === 'turbo') o.pose = 'atk';
         else o.pose = 'crouch';
         break;
@@ -3994,39 +4043,40 @@ class Player {
     const shape = PLAYER_SHAPES[this.ch.id];
     // sprites de Magnific (si cargaron): sin rotaciones, los cuadros ya traen la pose
     const sid = SPR.idFor(this.ch, this.isFem());
+    const jx = this.state === 'grabbed' ? (GT % 4 < 2 ? 1 : -1) : (this.state === 'special' && this.ch.special === 'scare' && !this.veh && t >= 10 && t < 40) ? (GT % 4 < 2 ? 2 : -2) : 0;
     if (H3D.draw(this, sx, sy, o, { rot, lift, pivot })) { /* héroe 3D (32-BIT) */ }
     else if (sid && SPR.atlas(sid)) {
       const [an, fi] = playerSpriteFrame(this), so = { flash: o.flash, tint: star ? o.c : null, glow: star ? K.gold : (this.state === 'special' ? this.ch.col : null) };
-      const jx = this.state === 'grabbed' ? (GT % 4 < 2 ? 1 : -1) : 0;
       if (this.veh === 'jetski' && !['knock', 'down'].includes(this.state)) {
-        drawSprite(sx, sy, f, { c: this.ch.col, t: GT }, shpJetski);
-        SPR.draw(sid, an, fi, sx - f * 3, sy - 7, f, so);
+        const vb = vehFx(this, sx, sy);
+        drawSprite(sx, sy + vb.by, f, { c: this.ch.col, t: GT }, shpJetski, { rot: vb.tilt });
+        SPR.draw(sid, an, fi, sx - f * 3, sy - 7 + vb.by, f, so);
       } else if (this.veh === 'ufo' && !['knock', 'down'].includes(this.state)) {
-        const by = Math.sin(GT * 0.12) * 1.2, vo = { c: this.ch.col, t: GT };
-        sprBegin(sx, sy + by, f); shpUfoBack(vo); sprEnd();
+        const vb = vehFx(this, sx, sy), by = vb.by, vo = { c: this.ch.col, t: GT };
+        sprBegin(sx, sy + by, f, vb.tilt); shpUfoBack(vo); sprEnd();
         SPR.draw(sid, an, fi, sx, sy + by - 5, f, so);
-        drawSprite(sx, sy + by, f, vo, shpUfoFront);
+        drawSprite(sx, sy + by, f, vo, shpUfoFront, { rot: vb.tilt });
       } else SPR.draw(sid, an, fi, sx + jx, sy, f, so);
     } else if (this.veh === 'jetski' && !['knock', 'down'].includes(this.state)) {
-      const vo = { c: this.ch.col, t: GT };
-      drawSprite(sx, sy, f, vo, shpJetski);
+      const vo = { c: this.ch.col, t: GT }, vb = vehFx(this, sx, sy);
+      drawSprite(sx, sy + vb.by, f, vo, shpJetski, { rot: vb.tilt });
       if (o.pose === 'walk' || o.pose === 'idle') o.pose = 'crouch';
-      drawSprite(sx - f * 2, sy - 7, f, o, shape, { rot, lift, pivot, glow: star ? K.gold : null });
+      drawSprite(sx - f * 2, sy - 7 + vb.by, f, o, shape, { rot: rot + vb.tilt * 1.5, lift, pivot, glow: star ? K.gold : null });
     } else if (this.veh === 'ufo' && !['knock', 'down'].includes(this.state)) {
-      const by = Math.sin(GT * 0.12) * 1.2, vo = { c: this.ch.col, t: GT };
-      sprBegin(sx, sy + by, f); shpUfoBack(vo); sprEnd();
+      const vo = { c: this.ch.col, t: GT }, vb = vehFx(this, sx, sy), by = vb.by;
+      sprBegin(sx, sy + by, f, vb.tilt); shpUfoBack(vo); sprEnd();
       if (o.pose === 'walk' || o.pose === 'idle') o.pose = 'crouch';
-      drawSprite(sx, sy + by - 6, f, o, shape, { rot, lift, pivot, sc: 0.8, noOutline: true });
-      drawSprite(sx, sy + by, f, vo, shpUfoFront);
+      drawSprite(sx, sy + by - 6, f, o, shape, { rot: rot + vb.tilt, lift, pivot, sc: 0.8, noOutline: true });
+      drawSprite(sx, sy + by, f, vo, shpUfoFront, { rot: vb.tilt });
     } else {
-      drawSprite(sx, sy, f, o, shape, { rot, lift, pivot, glow: star ? K.gold : (this.state === 'special' ? this.ch.col : null) });
+      drawSprite(sx + jx, sy, f, o, shape, { rot, lift, pivot, glow: star ? K.gold : (this.state === 'special' ? this.ch.col : null) });
     }
     if (this.state === 'special') {
       const sp = this.veh ? 'turbo' : this.ch.special;
-      if (sp === 'tornado' && t >= 4 && t < 44) ring(sx, sy - this.h * 0.5, this.w + 22, 8, t % 4 < 2 ? K.white : this.ch.col, 2);
-      if (sp === 'drill' && t >= 6 && t < 46) for (let k = 0; k < 4; k++) rect(sx - this.facing * (14 + k * 8), sy - 6 - (k * 5) % 14, 8, 1, k % 2 ? K.white : this.ch.acc);
-      if (sp === 'kangaroo' && t >= 10 && t < 30) { rect(sx - 26, sy - 14, 6, 2, K.white); rect(sx + 20, sy - 14, 6, 2, K.white); }
-      if (sp === 'somersault' && t >= 4 && t < 48) ring(sx, sy - this.h / 2, this.h * 0.6, this.h * 0.6, K.lime, 1);
+      if (sp === 'tornado' && t >= 4 && t < 44) drawFireSpin(sx, sy, this, t);
+      if (sp === 'claws' && t >= 6 && t < 28) drawClaws(sx, sy, this, t);
+      if (sp === 'trash') { if (t < 10) { const ey = sy - this.h * 0.72; rect(sx + (this.facing > 0 ? 0 : -6), ey, 6, 2, this.ch.dark); } drawJunk(this.junk, cx); }
+      if (sp === 'scare' && t >= 10 && t < 40) drawScare(sx, sy, this, t);
       if (sp === 'turbo') for (let k = 0; k < 5; k++) rect(sx - this.facing * (18 + k * 7), sy - 4 - k * 2, 6, 1, K.white);
     }
     if (this.pw.glove > 0 && (GT & 8)) text('x2', sx, sy - this.h - 12, K.red, { align: 'center', shadow: true });
@@ -4035,6 +4085,74 @@ class Player {
   }
 }
 function t_(k) { return t(k); }
+
+// ---- vehículos: bamboleo, inclinación, estela de espuma / haz del ovni ----
+function vehFx(p, sx, sy) {
+  const f = p.facing, sp = Math.abs(p.vx) + (World.A && World.A.auto || 0), moving = sp > 0.3;
+  p.vtilt = (p.vtilt || 0) * 0.85 + clamp(p.vz * 0.12 - (p.vx * f) * 0.03, -0.2, 0.2) * 0.15;
+  if (p.veh === 'jetski') {
+    const by = Math.round(Math.sin(GT * 0.22 + p.slot * 2) * 1.2 + (p.state === 'jump' ? 0 : Math.sin(GT * 0.53) * 0.5));
+    for (let k = 0; k < 5; k++) {   // estela
+      const x = sx - f * (14 + k * 8 + (GT % 8)), a = 0.55 - k * 0.1;
+      withAlpha(a, () => { oval(x, sy + 1, 4 + k * 1.5, 1.4 + k * 0.2, K.white); oval(x - f * 3, sy + 2, 2 + k, 1, K.ice); });
+    }
+    if (moving) for (let k = 0; k < 4; k++) { const q = ((GT * 2 + k * 7) % 16) / 16; withAlpha(1 - q, () => circ(sx + f * (6 - q * 10) - f * 12, sy - 2 - Math.sin(q * Math.PI) * 9, 1.1, K.white)); }   // rocío
+    return { by, tilt: p.vtilt - (p.state === 'jump' ? f * 0.15 : 0) };
+  }
+  const by = Math.sin(GT * 0.12 + p.slot) * 1.6;
+  const ground = p.z;
+  withAlpha(0.18 + 0.08 * Math.sin(GT * 0.3), () => poly(K.lime, sx - 4, sy + by + 3, sx + 4, sy + by + 3, sx + 10, ground + 2, sx - 10, ground + 2));   // haz tractor
+  for (let k = 0; k < 3; k++) { const q = ((GT + k * 5) % 15) / 15; withAlpha(1 - q, () => rect(sx - f * (12 + q * 14), sy + by - 2 + k, 3 - q * 2, 1, k % 2 ? K.cyan : K.white)); }   // propulsor
+  return { by, tilt: p.vtilt };
+}
+
+// ---- efectos de los especiales ----
+function spStatusFx(sx, sy, e) {
+  const top = sy - e.h - 4;
+  if (e.poison > 0) for (let k = 0; k < 3; k++) { const q = ((GT + k * 9) % 27) / 27; withAlpha(1 - q, () => circ(sx - 4 + k * 4, top - q * 10, 1.4, K.lime)); }
+  if (e.stun > 0) for (let k = 0; k < 3; k++) { const a = GT * 0.15 + k * 2.1; text('*', sx + Math.cos(a) * 8 - 2, top - 4 + Math.sin(a) * 2, K.gold); }
+  if (e.burn > 0) for (let k = 0; k < 3; k++) { const x = sx - 5 + k * 5, h = 4 + ((GT + k * 5) % 6); poly((GT >> 2) % 2 ? K.tang : K.red, x - 2, sy - 2, x, sy - 2 - h, x + 2, sy - 2); }
+  if (e.fear > 0) { text('!', sx + 4, top - 6, K.ice); if ((GT >> 3) % 2) rect(sx - 6, top + 4, 1, 3, K.ice); }
+}
+function drawJunk(list, cx) {
+  for (const j of list || []) {
+    const x = j.x - cx, y = j.z - j.y;
+    if (!j.on) { if (j.puddle > 0) withAlpha(Math.min(1, j.puddle / 20) * 0.7, () => { oval(x, j.z, 7, 2, K.lime); oval(x + 2, j.z, 3, 1, K.mint); }); continue; }
+    G.save(); G.translate(Math.round(x), Math.round(y - 3)); G.rotate(j.r);
+    switch (j.k % 5) {
+      case 0: rect(-2, -3, 4, 6, K.lgray); rect(-2, -1, 4, 2, K.red); rect(-2, -4, 4, 1, K.white); break;   // lata abierta
+      case 1: seg(-5, 0, 4, 0, K.white, 1); for (let r = -3; r <= 2; r += 2) seg(r, -2, r, 2, K.white, 0.8); poly(K.white, 4, -2, 7, 0, 4, 2); poly(K.white, -5, 0, -8, -2, -8, 2); break;   // espina de pescado
+      case 2: oval(0, 2, 4, 2, 0x6a4020); oval(0, 0, 3, 1.6, 0x7a4a26); oval(0, -2, 2, 1.3, 0x8a5430); break;   // caquita
+      case 3: rect(-3, -4, 3, 6, 0x5a3418); rect(-3, 1, 7, 2, 0x5a3418); rect(1, 3, 3, 1, K.black); break;   // bota rota
+      default: rect(-2, -2, 4, 6, K.green2); rect(-1, -5, 2, 3, K.green2); poly(K.mint, -2, -2, -1, -4, 0, -2, 1, -4, 2, -2); break;   // botella rota
+    }
+    G.restore();
+  }
+}
+function drawClaws(sx, sy, p, t) {
+  const f = p.facing, x0 = sx + f * (p.w + 4);
+  for (let k = 0; k < 3; k++) { const yy = sy - p.h * 0.55 + k * 5; seg(x0, yy - 4, x0 + f * 12, yy + 4, (t >> 1) % 2 ? K.white : p.ch.acc, 1.5); }
+  for (let k = 1; k < 4; k++) withAlpha(0.25 / k, () => rect(sx - f * k * 10 - 4, sy - p.h, 8, p.h - 2, p.ch.col));   // estela
+}
+function drawFireSpin(sx, sy, p, t) {
+  const cy = sy - p.h * 0.5, R = p.w + 20;
+  withAlpha(0.35, () => ring(sx, cy, R, 7, K.tang, 2));
+  for (let k = 0; k < 8; k++) {
+    const a = t * 0.45 + k * Math.PI / 4, x = sx + Math.cos(a) * R, y = cy + Math.sin(a) * 6 + (k % 2) * 6 - 4, back = Math.sin(a) < 0;
+    if (back && Q >= 2) continue;
+    const h = 6 + ((t + k * 3) % 5), c = [K.red, K.tang, K.gold][(k + (t >> 2)) % 3];
+    const fl = () => { poly(c, x - 3, y + 2, x, y - h, x + 3, y + 2); poly(K.gold, x - 1.5, y + 2, x, y - h * 0.5, x + 1.5, y + 2); };
+    if (Q >= 3) glow(K.tang, 6, fl); else fl();
+  }
+}
+function drawScare(sx, sy, p, t) {
+  const cy = sy - p.h * 0.62, k = Math.min(1, (t - 10) / 6);
+  if (t >= 14) withAlpha(0.5 * k, () => { for (let r = 0; r < 3; r++) ring(sx, sy - p.h * 0.5, 20 + ((t * 3 + r * 14) % 50), 10 + ((t * 3 + r * 14) % 50) * 0.3, K.lime, 1); });
+  // cara de miedo en el tronco: ojos rojos y boca dentada
+  const e = () => { rect(sx - 4, cy - 2, 3, 2, K.red); rect(sx + 2, cy - 2, 3, 2, K.red); };
+  if (Q >= 3) glow(K.red, 6, e); else e();
+  rect(sx - 4, cy + 3, 9, 3, K.black); for (let i = 0; i < 3; i++) poly(K.white, sx - 4 + i * 3, cy + 3, sx - 2.5 + i * 3, cy + 5, sx - 1 + i * 3, cy + 3);
+}
 
 // =====================================================================
 // ENEMIGOS (aliens)
@@ -4102,7 +4220,7 @@ class Enemy {
       if (src && src.addScore) { const pts = KILL_PTS[kind] || 600; src.addScore(pts); FX.pts(this.x, this.z, this.h, String(pts), K.white); }
       return true;
     }
-    if (knock || this.def.light) { this.set('knock'); this.vy = 2.6; this.vx = dir * 1.8; }
+    if (knock || this.def.light || (this.y > 1 && this.grounded())) { this.set('knock'); this.vy = Math.max(this.vy, 2.2); this.vx = dir * 1.8; }
     else if (this.def.armor && (this.state === 'wind' || this.state === 'strike')) { /* súper armadura */ }
     else { this.set('hurt'); this.vx = dir * 1.2; }
     return true;
@@ -4116,12 +4234,29 @@ class Enemy {
     this.strike({ x1: this.x - 16, x2: this.x + 16, y1: 0, y2: this.y + 16, z: this.z, zt: 10 }, 2, true);
     this.dead = true; this.remove = true;
   }
+  // estados de los especiales: veneno (tacho), parálisis (gato), quemadura (humano), miedo (palmera)
+  applySp(k, src) {
+    if (this.dead || this.isBoss) return;
+    this.spSrc = src;
+    if (k === 'poison') this.poison = 240; else if (k === 'burn') this.burn = 180;
+    else if (k === 'stun') this.stun = 80; else if (k === 'fear') { this.fear = 220; this.release(); }
+  }
+  dot() {
+    if (this.dead || this.remove) return;
+    if (this.hp > 1) { this.hp--; this.flash = 6; } else this.takeHit(1, this.spSrc, 'dot', false, 0);
+  }
+  grounded() { return !this.def.flying && GROUND_AI.has(this.ai); }
   rides() { return World.A && World.A.auto && (this.ai === 'jetalien' || this.ai === 'hover' || this.def.flying); }
   update() {
     if (World.kind === 'disco' && Disco.enemy(this)) return;
     this.t++; if (this.flash > 0) this.flash--;
     if (!this.wasOn && this.onScreen(8)) this.wasOn = true;
     if (this.rides() && !this.dead) this.x += World.camDx || 0;
+    // red de seguridad: un enemigo de a pie nunca queda flotando (golpeado en pleno salto, etc.)
+    if (this.y > 0 && !AIR_ST.has(this.state) && this.grounded()) { this.set('fall'); if (this.vy > 0) this.vy = 0; }
+    if (this.poison > 0 && --this.poison % 40 === 0) { this.dot(); FX.add({ k: 'spark', x: this.x, z: this.z, y: this.h, life: 8 }); }
+    if (this.burn > 0 && --this.burn % 30 === 0) this.dot();
+    if (this.remove) return;
     switch (this.state) {
       case 'knock':
         this.x += this.vx; this.y += this.vy; this.vy -= GRAV;
@@ -4136,6 +4271,12 @@ class Enemy {
         this.y += this.vy; this.vy -= GRAV;
         if (this.y <= 0) { this.y = 0; this.vy = 0; FX.dust(this.x, this.z); this.set('stalk'); this.cool = 20; }
         return;
+    }
+    if (this.stun > 0 && !this.dead) { this.stun--; this.vx = this.vz = 0; return; }
+    if (this.fear > 0 && !this.dead) {
+      this.fear--;
+      const p = World.players.filter(q => q.onField()).sort((a, b) => Math.abs(a.x - this.x) - Math.abs(b.x - this.x))[0];
+      if (p) { const d = sign(this.x - p.x) || 1; this.facing = d; this.vx = d * (this.def.spd || 1) * 1.3; this.vz = sign(this.z - p.z) * 0.3; if (this.state !== 'stalk') this.set('stalk'); this.x += this.vx; this.z += this.vz; this.bound(); return; }
     }
     (AI[this.ai] || AI.melee)(this);
     this.x += this.vx; this.z += this.vz;
@@ -4163,6 +4304,7 @@ class Enemy {
     const d = this.def, sx = this.x - cx, sy = this.z - this.y;
     if (this.state === 'dying' && (this.t & 2)) return;
     if (this.ai !== 'mine' && !(World.th && World.th.air)) shadow(sx, this.z, this.w, this.y > 20 ? 0.3 : 0.45);
+    if (this.poison > 0 || this.stun > 0 || this.burn > 0 || this.fear > 0) spStatusFx(sx, sy, this);
     const o = { c: d.col, a: d.acc, skin: d.skin, w: this.w, h: this.h, t: World.beatPos * 9 + this.zoff, flash: this.flash > 0 && (this.flash & 2), pose: this.pose(), prog: 1, reach: d.reach || 12 };
     let rot = 0, lift = 0;
     if (this.state === 'knock') { rot = -0.9; lift = 4; }
@@ -4230,6 +4372,7 @@ class Enemy {
 }
 
 // ---------- IA ----------
+const GROUND_AI = new Set(['melee', 'ranged', 'carrier', 'roller', 'zapper']), AIR_ST = new Set(['knock', 'fall', 'jkick', 'dodge', 'tossed', 'down', 'dying', 'party']);
 function aiMelee(e) {
   const d = e.def, spd = d.spd || 0.9;
   const p = e.getTarget();
@@ -4825,7 +4968,7 @@ class Boss {
     const bid = 'b_' + this.key, moving = Math.abs(this.vx) + Math.abs(this.vz) > 0.05;
     SPR.track(this, moving && o.pose === 'walk');
     let headY = sy - (d.shape === 'rat' ? 26 : this.h);
-    if (SPR.ready(bid)) {
+    if (SPR.ready(bid) && !d.noSpr) {
       // sprites de Magnific: 0 quieto · 1-2 caminar · 3 carga · 4 ataque · 5 salto · 6 dolor · 7 derrotado
       const st = this.state; let fi = 0, ff = this.facing;
       if (st === 'groove') { fi = [0, 3, 0, 4][World.beatN & 3]; ff = (World.beatN >> 1) & 1 ? 1 : -1; }
@@ -5338,6 +5481,7 @@ const World = {
           if (this.kind === 'disco' && !e.isProp) { if (e.lastKey !== key) { e.lastKey = key; Disco.hit(e, p); } continue; }
           const dir = sign(e.x - p.x) || p.facing;
           const ok = e.takeHit(dmg, p, kind, knock, dir);
+          if (ok && kind === 'special' && !p.veh && e.applySp) { const st = { claws: 'stun', tornado: 'burn' }[p.ch.special]; if (st) e.applySp(st, p); }
           if (kind === 'special' && !key.startsWith('star')) p.spHit.add(e); else e.lastKey = key;
           if (ok && !e.isProp) {
             this.hitstop = Math.max(this.hitstop, knock ? 4 : 2);
