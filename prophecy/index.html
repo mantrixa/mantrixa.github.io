@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.21</title>
+<title>PROPHECY — prototipo v0.22</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -145,6 +145,21 @@ function makeQuantizer(pal) {
     }
   };
 }
+function quant555(d) {   // 16-BIT prerender: color de Super Nintendo (15 bits)
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
+    d[i] = (d[i] & 0xf8) | (d[i] >> 5); d[i + 1] = (d[i + 1] & 0xf8) | (d[i + 1] >> 5); d[i + 2] = (d[i + 2] & 0xf8) | (d[i + 2] >> 5); d[i + 3] = 255;
+  }
+}
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function dither555(d, w) {   // 32-BIT PS1: 15 bits con el tramado ordenado típico de la PlayStation
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
+    const x = p % w, y = (p / w) | 0, o = (BAYER4[(y & 3) * 4 + (x & 3)] - 7.5) * 0.55;
+    for (let k = 0; k < 3; k++) { const v = Math.max(0, Math.min(255, d[i + k] + o)) | 0; d[i + k] = (v & 0xf8) | (v >> 5); }
+    d[i + 3] = 255;
+  }
+}
 function quant333(d) {
   for (let i = 0; i < d.length; i += 4) {
     if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
@@ -156,6 +171,13 @@ function quant333(d) {
 //  Q0 4-bit: 128x112, 16 colores · Q1 8-bit: 256x224, paleta NES, plano
 //  Q2 16-bit: 512x448, 512 colores, degradés, sombreado y contornos
 //  Q3 32-bit: 1024x896, color completo, brillos, luces, sombras suaves
+// variantes según los BITS ALTERNATIVOS de opciones
+function modeVariant(m) {
+  const M = Object.assign({}, MODES[m]);
+  if (m === 16 && OPT.alt16 !== 'comic') M.quant = quant555;                                             // prerender (Donkey Kong Country)
+  if (m === 32 && OPT.alt32 !== 'flash') Object.assign(M, { ws: 1.25, quant: dither555, smooth: false });   // PS1: 320x280, píxeles grandes y tramado
+  return M;
+}
 const MODES = {
   4: { name: '4-BIT', ws: 0.5, q: 0, quant: makeQuantizer(PAL4), fps: 15 },
   8: { name: '8-BIT', ws: 1, q: 1, quant: makeQuantizer(NES_PAL), fps: 30 },
@@ -163,6 +185,7 @@ const MODES = {
   32: { name: '32-BIT', ws: 4, q: 3, quant: null, smooth: true, fps: 60 },
 };
 let Q = 1;          // calidad actual
+let COMIC = false, FLASH = false, PS1 = false, NEWLOOK = false;   // variantes: 16 COMIC (Comic Zone) · 32 FLASH (luces y brillos) · 32 PS1 (polígonos de primera PlayStation)
 let SIL = null;     // color de silueta (para contornos)
 let PFX = 0;        // estilo de relleno: 0 plano · 2 cómic (Comic Zone) · 3 prerender (Donkey Kong Country)
 let INSPR = false;  // true mientras se dibuja un personaje/objeto (el fondo tiene su propio tratamiento)
@@ -193,7 +216,9 @@ const Gfx = {
     else if (fx && prev && m < prev) { this.crushT = this.crushMax = 34; this.crushK = m === 8 ? 0.7 : 0.4; this.upT = 0; if (typeof Sound !== 'undefined') Sound.play('bitdown'); }
     else if (fx && prev && m > prev) { this.upT = this.upMax = 40; this.upFrom = prev; this.crushT = 0; if (typeof Sound !== 'undefined') Sound.play('bitup'); }
     if (typeof Sound !== 'undefined' && Sound.setCrush) Sound.setCrush(m === 4);
-    const M = MODES[m]; this.mode = m; Q = M.q;
+    const M = this.M = modeVariant(m); this.mode = m; Q = M.q;
+    COMIC = Q === 2 && OPT.alt16 === 'comic'; FLASH = Q === 3 && OPT.alt32 === 'flash'; PS1 = Q === 3 && !FLASH; NEWLOOK = Q >= 2 && !COMIC && !FLASH;
+    if (window.Stage3D && Stage3D.setStyle) Stage3D.setStyle(PS1 ? 'ps1' : 'flash');
     const nw = aspectW(m), wchg = nw !== W; W = nw;
     if (window.Stage3D && Stage3D.setW) Stage3D.setW(W);
     this.ws = M.ws; this.us = Math.max(1, M.ws);
@@ -242,7 +267,7 @@ const Gfx = {
     return this.htPat;
   },
   beginWorld() {
-    PFX = Q >= 2 ? Q : 0; INSPR = false;
+    PFX = Q >= 2 ? (COMIC ? 2 : 3) : 0; INSPR = false;
     G = this.wctx; G.setTransform(1, 0, 0, 1, 0, 0); G.globalAlpha = 1; G.globalCompositeOperation = 'source-over';
     G.fillStyle = '#000'; G.fillRect(0, 0, this.wbuf.width, this.wbuf.height);
     G.setTransform(this.ws, 0, 0, this.ws, 0, 0); G.imageSmoothingEnabled = false;
@@ -270,14 +295,15 @@ const Gfx = {
     }
     return this.pats[name];
   },
+  restyle() { if (this.mode) this.setMode(this.mode); },
   present() {
-    const M = MODES[this.mode];
+    const M = this.M || MODES[this.mode];
     if (M.quant) {
       for (const [c, cv] of [[this.wctx, this.wbuf], [this.uctx, this.ubuf]]) {
         try {
           // zonas protegidas (las portadas de la selección): no pasan por la paleta de 8/4 bits
           const us = cv === this.ubuf ? this.us : 0, keep = us ? this.keep.map(r => { const x = Math.max(0, Math.round(r.x * us)), y = Math.max(0, Math.round(r.y * us)), w = Math.min(cv.width - x, Math.round(r.w * us)), h = Math.min(cv.height - y, Math.round(r.h * us)); return w > 0 && h > 0 ? [x, y, c.getImageData(x, y, w, h)] : null; }).filter(Boolean) : [];
-          const img = c.getImageData(0, 0, cv.width, cv.height); M.quant(img.data); c.putImageData(img, 0, 0);
+          const img = c.getImageData(0, 0, cv.width, cv.height); M.quant(img.data, cv.width); c.putImageData(img, 0, 0);
           for (const [x, y, d] of keep) c.putImageData(d, x, y);
         } catch (e) { /* canvas contaminado: sin paleta, pero el juego sigue */ }
       }
@@ -549,7 +575,7 @@ function ring(x, y, rx, ry, c, w = 1) { G.strokeStyle = col(SIL != null ? SIL : 
 function withAlpha(a, fn) { const o = G.globalAlpha; G.globalAlpha = o * a; fn(); G.globalAlpha = o; }
 // brillo (solo 32-bit)
 function glow(c, b, fn) {
-  if (Q < 3 || SIL != null) { fn(); return; }
+  if (Q < 3 || PS1 || SIL != null) { fn(); return; }
   G.save(); G.shadowColor = col(c); G.shadowBlur = b * Gfx.ws; fn(); G.restore();
 }
 // degradé vertical según calidad: bandas planas (8-bit), bandas finas (16), suave (32)
@@ -1218,7 +1244,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.21', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.22', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'CRÉDITOS', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1264,7 +1290,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.21', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.22', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'CREDITS', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -1649,7 +1675,7 @@ const SPR = {
     if (o.rot) { const pv = F.ay / 2; G.translate(0, -pv); G.rotate(o.rot); dy += pv; }
     G.imageSmoothingEnabled = (k >= 4 && Gfx.ws >= 4) || !!o.rot || (o.sc > 1 && k < 4 && Gfx.ws >= 4);
     const blit = (src, ox = 0, oy = 0) => G.drawImage(src, r[0], r[1], r[2], r[3], dx + ox, dy + oy, w, h);
-    if (Q === 2) { const ink = this.tinted(A.url, A.im, 0x000000); for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) blit(ink, ox, oy); }   // tinta de cómic
+    if (COMIC) { const ink = this.tinted(A.url, A.im, 0x000000); for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) blit(ink, ox, oy); }   // tinta de cómic
     if (Q === 3) { blit(this.tinted(A.url, A.im, 0x140a28), 0.5, 0.5); withAlpha(0.7, () => blit(this.tinted(A.url, A.im, 0xfff0d0), -0.5, -0.5)); }   // borde oscuro + luz de contorno
     const base = o.gray ? this.grayed(A.url, A.im) : A.im;
     if (o.glow && Q >= 3) glow(o.glow, 10, () => blit(base)); else blit(base);
@@ -1689,6 +1715,7 @@ function playerSpriteFrame(p) {
       return ['jump', p.vy < -2.5 ? 1 : p.vy < 0 ? 2 : 3];
     case 'drop': return ['jump', 3];
     case 'land': return ['jump', 4];
+    case 'stoop': return ['jump', p.t < 4 || p.t >= 13 ? 0 : 4];
     case 'getup': return ['knock', t < 6 ? 3 : t < 12 ? 4 : 5];
     case 'hurt': return ['grab', t < 5 ? 6 : 7];
     case 'frozen': return ['grab', 6];
@@ -1715,6 +1742,7 @@ const OPT = Object.assign({
   stage: 1, lives: 3, conts: 3, diff: 1, bossBar: true, tv: 0, rumble: true, real3d: true, hero3d: true,
   sfxVol: 8, musVol: 8, tv: 3, lang: 'es', credits: 'free', rule: 'free', touch: 'auto',
   tutorial: true, hints: true, prologue: true, charAsk: true, aspect: 'retro', friendly: false, bit4: false,
+  alt16: 'dkc', alt32: 'ps1', mouse: true, menuBits: 16,
 }, Store.get('prophecy_opt', {}));
 if (!OPT.v || OPT.v < 3) { OPT.tv = 3; OPT.v = 3; Store.set('prophecy_opt', OPT); }   // v0.3: VHS por defecto
 if (OPT.v < 5) { OPT.v = 5; Store.set('prophecy_opt', OPT); try { localStorage.removeItem('prophecy_defbpm'); } catch (e) { /* */ } }   // v0.5: BPM del disco fijos
@@ -2006,23 +2034,23 @@ function drawBackground(th, cx, t) {
   if (Q >= 2) drawHaze(th, cx, top, Math.min(hz, ft), t);
   if (th.sun) drawSun(th.sun, hz);
   if (th.far) (FAR[th.far.k] || noop)(th.far, cx * (th.far.p != null ? th.far.p : 0.25), hz, t);
-  if (Q >= 3) dofBlur(top, Math.min(th.back ? hz + 4 : ft, H), 1.3);           // 32-BIT: profundidad de campo en lo lejano
-  if (Q === 2) comicSky(top, Math.min(hz, ft));                                   // 16-BIT: trama de cómic en el cielo
+  if (Q >= 3 && !PS1) dofBlur(top, Math.min(th.back ? hz + 4 : ft, H), 1.3);           // 32-BIT: profundidad de campo en lo lejano
+  if (COMIC) comicSky(top, Math.min(hz, ft));                                   // 16-BIT: trama de cómic en el cielo
   if (DET_SKY[th.id]) DET_SKY[th.id](cx, top, Math.min(hz, ft), t);
   if (DET2.sky[th.id]) DET2.sky[th.id](cx, top, Math.min(hz, ft), t);
   if (th.back) (BACK[th.back.k] || noop)(th.back, cx * (th.back.p != null ? th.back.p : 0.5), hz, ft, t);
   if (Q >= 3 && th.back && ft > hz) airHaze(th, hz - 10, ft);
   if (DET_BACK[th.id] && ft > hz) DET_BACK[th.id](cx, hz, ft, t);
   if (DET2.back[th.id] && ft > hz) DET2.back[th.id](cx, hz, ft, t);
-  if (Q === 2) { rect(0, Math.min(hz, ft) - 0.5, W, 1, K.black); }
+  if (COMIC) { rect(0, Math.min(hz, ft) - 0.5, W, 1, K.black); }
   }
   const pf = PRE.floor(th);
   if (pf) drawPreFloor(th, pf, cx, ft); else (FLOOR[th.floor.k] || FLOOR.plain)(th.floor, cx, ft, t, th);
-  if (Q === 2 && !th.air) { G.fillStyle = Gfx.halftone(); G.fillRect(0, ft, W, 10); rect(0, ft - 1, W, 1.5, K.black); }
+  if (COMIC && !th.air) { G.fillStyle = Gfx.halftone(); G.fillRect(0, ft, W, 10); rect(0, ft - 1, W, 1.5, K.black); }
   if (DET_FLOOR[th.id] && !th.air && !pf) DET_FLOOR[th.id](cx, ft, th.zMax, t);
-  if (DET2.floor[th.id]) DET2.floor[th.id](cx, ft, th.zMax, t);
+  if (DET2.floor[th.id] && !(pf && NEWLOOK)) DET2.floor[th.id](cx, ft, th.zMax, t);
   if (!th.air) ao(0, ft, W, Q >= 2 ? 16 : 5, 0.55);
-  if (th.mid && PRE.fg(th)) (MID[th.mid.k] || noop)(th.mid, cx * (th.mid.p != null ? th.mid.p : 1), ft, t);
+  if (th.mid && PRE.fg(th) && !(NEWLOOK && PRE.on(th))) (MID[th.mid.k] || noop)(th.mid, cx * (th.mid.p != null ? th.mid.p : 1), ft, t);
 }
 // 32-BIT: desenfoque de capas lejanas (como los fondos prerenderizados de Donkey Kong Country)
 function halfBuf(w, h) {
@@ -2454,7 +2482,7 @@ function drawSprite(sx, sy, f, o, fn, tf = {}) {
   const go = (dx, dy) => { sprBegin(sx + dx, sy + dy, f, tf.rot || 0, tf.lift || 0, tf.sc || 1, tf.pivot || 0); fn(o); sprEnd(); };
   if (Q >= 2 && !tf.noOutline) {
     SIL = Q === 3 ? 0x140a28 : 0x000000;
-    for (const [dx, dy] of Q === 2 ? OUT16 : OUT32) go(dx, dy);
+    for (const [dx, dy] of COMIC ? OUT16 : OUT32) go(dx, dy);
     if (Q === 3) { SIL = 0xfff0d0; withAlpha(0.55, () => go(-0.5, -0.5)); }
     SIL = null;
   }
@@ -2467,7 +2495,7 @@ function drawStyled(fn, outline = true) {
   if (Q >= 2 && outline) {
     const tr = (dx, dy) => { G.save(); G.translate(dx, dy); fn(); G.restore(); };
     SIL = Q === 3 ? 0x140a28 : 0x000000;
-    for (const [dx, dy] of Q === 2 ? OUT16 : OUT32) tr(dx, dy);
+    for (const [dx, dy] of COMIC ? OUT16 : OUT32) tr(dx, dy);
     if (Q === 3) { SIL = 0xfff0d0; withAlpha(0.55, () => tr(-0.5, -0.5)); }
     SIL = null;
   }
@@ -2903,7 +2931,7 @@ function drawWeaponShape(k) {   // horizontal, apuntando a +x, centrado en el or
   G.restore();
 }
 function drawItemShape(kind, sx, sy, t) {
-  if (WEAPONS[kind]) { G.save(); G.translate(Math.round(sx), Math.round(sy - 2 - Math.abs(Math.sin(t * 0.08)) * 1.5)); G.rotate(-0.35); drawWeaponShape(kind); G.restore(); return; }
+  if (WEAPONS[kind]) { G.save(); G.translate(Math.round(sx), Math.round(sy - 1.5)); G.rotate(0.06); drawWeaponShape(kind); G.restore(); if ((t >> 3) % 6 === 0) rect(sx + 4, sy - 4, 1, 1, K.white); return; }   // apoyada en el piso
   const b = Math.sin(t * 0.1) * 1.5, y = sy + b;
   const sparkle = () => { if ((t >> 3) % 4 === 0) rect(sx + 5, y - 16, 1, 1, K.white); };
   switch (kind) {
@@ -3734,8 +3762,8 @@ function drawPre(th, cx, t, top, ft) {
   const fh = Math.max(ft - top + 2, W * 1.3 * far.naturalHeight / far.naturalWidth);
   preLayer(far, cx, d.far, ft + 2 + fh * (d.fy || 0), fh);
   if (d.tint) fillCss(0, top, W, ft - top, d.tint);
-  if (Q >= 3) dofBlur(top, ft, 1.1);
-  if (DET2.sky[th.id]) DET2.sky[th.id](cx, top, Math.min(th.hz, ft), t);   // lo que se mueve en el cielo (aves, parapente...)
+  if (Q >= 2 && !COMIC && !PS1) dofBlur(top, ft, Q === 2 ? 0.8 : 1.1);   // lo lejano apenas desenfocado
+  if (DET2.sky[th.id] && !NEWLOOK) DET2.sky[th.id](cx, top, Math.min(th.hz, ft), t);   // (8 bits) lo que se mueve en el cielo (aves, parapente...)
   if (mid) preLayer(mid, cx, d.mid, ft + 3, (ft - top) * d.ms * mid.naturalHeight / 439);
 }
 
@@ -3753,7 +3781,7 @@ function drawPreFloor(th, im, cx, ft) {
 function fillCss(x, y, w, h, css) { G.fillStyle = css; G.fillRect(x, y, w, h); }
 
 // ===== PANTALLAS: título y menús con el mismo sistema de capas =====
-function preScreens() { return Q >= 1 && OPT.prerender !== false; }
+function preScreens() { return Q >= 2 && OPT.prerender !== false; }   // menú 16 bits (en 8 queda la grilla de siempre)
 // panorama lejano de un tema (o del título), oscurecido para que el texto se lea
 function prePanorama(id, cx, y0, h, dark) {
   if (!preScreens()) return false;
@@ -3783,6 +3811,52 @@ function titlePre(tt) {
   return true;
 }
 PRE.img('title', 'far'); PRE.img('title', 'mid');
+
+// ===== imágenes sueltas (rompibles y primer plano) =====
+const PIMG = {};
+function preImg(path) {
+  let im = PIMG[path];
+  if (!im) { im = PIMG[path] = new Image(); im.src = 'bg/' + PRE.ver + '/' + path + '.webp'; im.onerror = () => { im.bad = true; }; }
+  return im.complete && im.naturalWidth && !im.bad ? im : null;
+}
+const hsh = n => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+// rompibles prerenderizados (16 prerender y 32 polígonos): misma caja de golpe, dibujo de Magnific
+function drawPropPre(o, sx, flash) {
+  if (!NEWLOOK) return false;
+  const im = preImg('props/' + o.kind); if (!im) return false;
+  const h = o.def.h * 1.3, w = im.naturalWidth * h / im.naturalHeight;
+  const y = o.z - o.y + (o.def.float ? Math.sin(o.t * 0.08 + o.x) * 1.2 - 2 : 0), shake = flash ? (GT & 2 ? 1 : -1) : 0;
+  G.imageSmoothingEnabled = !PS1;
+  if (flash && FILTER_OK) G.filter = 'brightness(2.2)';
+  G.drawImage(im, Math.round(sx - w / 2 + shake), Math.round(y - h), Math.round(w), Math.round(h));
+  if (flash && FILTER_OK) G.filter = 'none';
+  return true;
+}
+// primer plano: objetos que pasan por delante de la cámara (más rápido que el juego), solo 16 y 32
+const FG_N = { sea: 5, city: 6, under: 6, ind: 6, scifi: 6 };
+const FG_TH = { beach: 'sea', docks: 'sea', surf: 'sea', ship: 'sea', bridge: 'city', china: 'city', roofs: 'city', subway: 'under', sewer: 'under', sewer2: 'under', factory: 'ind', core: 'ind', space: 'scifi', command: 'scifi', dome: 'scifi' };
+function drawPreFront(th, cx) {
+  const g = FG_TH[th.id]; if (!g || !NEWLOOK) return false;
+  const seed = th.id.length * 97 + th.id.charCodeAt(0);
+  // dos capas: objetos chicos (parallax 1.2) y grandes (parallax 1.55, cortados por abajo, oscuros)
+  for (const L of [{ p: 1.2, span: 300, prob: 0.5, big: false }, { p: 1.55, span: 640, prob: 0.32, big: true }]) {
+    const x0 = cx * L.p, i0 = Math.floor((x0 - 200) / L.span), i1 = Math.floor((x0 + W + 200) / L.span);
+    for (let i = i0; i <= i1; i++) {
+      const r = k => hsh(i * 131 + k * 17 + seed + (L.big ? 999 : 0));
+      if (r(1) > L.prob) continue;
+      const im = preImg('fg/' + g + '_' + Math.floor(r(2) * FG_N[g])); if (!im) continue;
+      let h = L.big ? H * (0.55 + r(3) * 0.2) : 42 + r(3) * 20, w = im.naturalWidth * h / im.naturalHeight;
+      const mw = L.big ? 64 : 48; if (w > mw) { h *= mw / w; w = mw; }   // que no tapen la pelea
+      const sx = i * L.span + r(4) * (L.span - w) - x0, y = H + (L.big ? 22 : 8);
+      if (sx > W || sx + w < 0) continue;
+      G.imageSmoothingEnabled = !PS1;
+      if (FILTER_OK) G.filter = L.big ? 'brightness(0.5) saturate(0.75)' + (Q === 2 ? ' blur(0.6px)' : '') : 'brightness(0.72)';
+      G.drawImage(im, Math.round(sx), Math.round(y - h), Math.round(w), Math.round(h));
+      if (FILTER_OK) G.filter = 'none';
+    }
+  }
+  return true;
+}
 
 // =====================================================================
 // ENTIDADES: jugador, enemigos, villanos, proyectiles, ítems, objetos, tráfico
@@ -3820,7 +3894,7 @@ const FX = {
   note(x, z, y, c) { this.add({ k: 'note', x, z, y, life: 40, c, dx: rnd(-0.4, 0.4) }); },
   // 16-BIT cómic: onomatopeyas en los golpes fuertes
   onoma(x, z, y, big) {
-    if (Q !== 2) return;
+    if (!COMIC) return;
     if (World.fx.some(f => f.k === 'ono' && f.t < 10)) return;
     this.add({ k: 'ono', x: x + rnd(-6, 6), z, y: y + 10, life: 28, str: pick(big ? ['KRAK!', 'WHAM!', 'BOOM!', 'SMASH!', 'KA-POW!'] : ['POW!', 'BAM!', 'THUD!', 'WHAP!', 'ZOK!', 'BIFF!']), c: pick([K.gold, K.lime, K.cyan, K.hot, K.tang]), rot: rnd(-0.25, 0.25) });
   },
@@ -3915,6 +3989,12 @@ class Player {
     this.atkBox = null;
     if (this.state === 'out') { this.updOut(); P.consume(); return; }
     if (this.state === 'pick') { this.updPick(); P.consume(); return; }
+    if (this.state === 'stoop') {   // agachado juntando un arma
+      this.vx = this.vz = 0; P.consume();
+      if (this.t === 8) { const it = this.stoopIt; if (it && !it.remove) { it.remove = true; it.apply(this); } this.stoopIt = null; }
+      if (this.t >= 16) this.set('idle');
+      return;
+    }
 
     const mx = (P.down('right') ? 1 : 0) - (P.down('left') ? 1 : 0);
     const mz = (P.down('down') ? 1 : 0) - (P.down('up') ? 1 : 0);
@@ -4237,7 +4317,7 @@ class Player {
       case 'dance': o.pose = 'dance'; if (this.ch.id === 'gato' || this.ch.id === 'humano') f = World.beatN % 4 < 2 ? 1 : -1; break;
       case 'attack': o.pose = 'atk'; o.prog = t < 3 ? t / 3 * 0.4 : t <= 7 ? 1 : Math.max(0, 1 - (t - 7) / 6); if (this.chain === 2) o.reach += 3; break;
       case 'jump': o.pose = this.kicked ? 'kick' : 'jump'; break;
-      case 'land': case 'getup': o.pose = 'crouch'; break;
+      case 'land': case 'getup': case 'stoop': o.pose = 'crouch'; break;
       case 'hurt': rot = -0.25; break;
       case 'knock': rot = -0.9; lift = 4; o.pose = 'air'; break;
       case 'down': rot = -Math.PI / 2; lift = this.w * 0.8; o.pose = 'air'; break;
@@ -4295,7 +4375,7 @@ class Player {
       if (sp === 'scare' && t >= 10 && t < 40 && !art) drawScare(sx, sy, this, t);
       if (sp === 'turbo') for (let k = 0; k < 5; k++) rect(sx - this.facing * (18 + k * 7), sy - 4 - k * 2, 6, 1, K.white);
     }
-    if (this.weap && !this.veh && !['knock', 'down', 'out', 'special', 'drop'].includes(this.state)) drawHeldWeap(this, sx, sy);
+    if (this.weap && !this.veh && !['knock', 'down', 'out', 'special', 'drop'].includes(this.state)) { const sd = SPRITE_DATA[SPR.idFor(this.ch, this.isFem())]; drawHeldWeap({ facing: this.facing, w: this.w, h: this.h, vh: sd ? sd.h : this.h, state: this.state, t: this.t, weap: this.weap }, sx, sy); }
     if (this.tagT > 0) { this.tagT--; if (this.tagT > 30 || (GT & 4)) { const lb = 'PLAYER ' + (this.slot + 1), c = [K.hot, K.cyan, K.gold, K.lime][this.slot % 4]; text(lb, sx, sy - this.h - 22, c, { align: 'center', shadow: K.black }); poly(c, sx - 3, sy - this.h - 13, sx + 3, sy - this.h - 13, sx, sy - this.h - 9); } }
     if (this.pw.glove > 0 && (GT & 8)) text('x2', sx, sy - this.h - 12, K.red, { align: 'center', shadow: true });
     if (this.state === 'frozen') withAlpha(0.6, () => { rect(sx - this.w - 3, sy - this.h - 3, this.w * 2 + 6, this.h + 4, K.ice); });
@@ -4326,9 +4406,17 @@ function vehFx(p, sx, sy) {
 
 // ---- armas en la mano ----
 function drawHeldWeap(o, sx, sy) {
-  const f = o.facing, atk = o.state === 'attack' || o.state === 'strike' || o.state === 'atk';
-  const ang = atk ? -1.5 + Math.min(1, o.t / 5) * 1.9 : -0.9 + Math.sin(GT * 0.08) * 0.05;
-  G.save(); G.translate(Math.round(sx + f * o.w * 0.55), Math.round(sy - o.h * 0.5)); G.scale(f, 1); G.rotate(ang); G.translate(6, 0);
+  // el arma va en la mano: el brazo sale del hombro y barre un arco según la acción (así no queda flotando al lado del cuerpo)
+  const f = o.facing, vh = o.vh || o.h, st = o.state, t = o.t;
+  let arm, rel;   // arm: ángulo del brazo (0 = adelante, +: hacia abajo) · rel: ángulo del arma respecto del brazo
+  if (st === 'attack' || st === 'strike' || st === 'atk') { arm = t < 3 ? -2.0 : t < 8 ? -2.0 + (t - 3) / 5 * 2.6 : 0.6; rel = -0.6; }
+  else if (st === 'wthrowW') { arm = t < 12 ? -2.3 : 0.15; rel = t < 12 ? -0.7 : -0.4; }
+  else if (st === 'wind' || st === 'throwWind') { arm = -2.2; rel = -0.7; }
+  else if (st === 'jump' || st === 'fall' || st === 'dodge') { arm = -0.5; rel = -0.9; }
+  else if (st === 'stoop' || st === 'pick') { arm = 1.45; rel = -1.5; }
+  else { arm = 1.1 + Math.sin(GT * 0.08 + (o.ph || 0)) * 0.05; rel = -1.55; }
+  const L = vh * 0.33, hx = sx + f * (o.w * 0.12 + Math.cos(arm) * L), hy = sy - vh * 0.74 + Math.sin(arm) * L;
+  G.save(); G.translate(Math.round(hx), Math.round(hy)); G.scale(f, 1); G.rotate(arm + rel); G.translate(8, 0);   // el mango queda en el puño
   drawWeaponShape(o.weap.k || o.weap); G.restore();
 }
 
@@ -4504,7 +4592,19 @@ class Enemy {
     if (this.stun > 0 && !this.dead) { this.stun--; this.vx = this.vz = 0; return; }
     // con arma en la mano, de lejos a veces la revolea
     if (this.weap && this.state === 'stalk' && this.target && Math.abs(this.target.x - this.x) > 50 && Math.abs(this.target.z - this.z) < 10 && chance(0.012)) {
-      this.facing = sign(this.target.x - this.x) || 1; const pr = World.fire('wthrow', this, 16); if (pr) pr.wk = this.weap; this.weap = null;
+      this.facing = sign(this.target.x - this.x) || 1; this.set('wthrowW'); this.vx = this.vz = 0;
+    }
+    if (this.state === 'wthrowW') {   // levanta el arma por encima de la cabeza y recién ahí la revolea
+      this.vx = this.vz = 0;
+      if (this.t === 12 && this.weap) { const pr = World.fire('wthrow', this, 16); if (pr) pr.wk = this.weap; this.weap = null; }
+      if (this.t >= 24) this.set('stalk');
+      return;
+    }
+    if (this.state === 'pick') {   // se agacha a juntar el arma del piso
+      this.vx = this.vz = 0;
+      if (this.t === 8) { const it = this.pickIt; if (it && !it.remove) { this.weap = it.kind; this.wuses = 4; it.remove = true; Sound.play('pickup'); } this.pickIt = null; }
+      if (this.t >= 16) this.set('stalk');
+      return;
     }
     if (this.fear > 0 && !this.dead) {
       this.fear--;
@@ -4524,6 +4624,8 @@ class Enemy {
     switch (this.state) {
       case 'walk': case 'stalk': case 'approach': case 'enter': case 'march': case 'hop': return Math.abs(this.vx) + Math.abs(this.vz) > 0.05 ? 'walk' : 'idle';
       case 'wind': case 'throwWind': return this.t < 14 ? 'wind' : 'strike';
+      case 'wthrowW': return this.t < 12 ? 'wind' : 'strike';
+      case 'pick': return 'pick';
       case 'strike': case 'bite': case 'fire': return 'strike';
       case 'jkick': case 'slide': return 'kick';
       case 'dodge': case 'fall': return 'jump';
@@ -4538,7 +4640,7 @@ class Enemy {
     if (this.state === 'dying' && (this.t & 2)) return;
     if (this.ai !== 'mine' && !(World.th && World.th.air)) shadow(sx, this.z, this.w, this.y > 20 ? 0.3 : 0.45);
     if (this.poison > 0 || this.stun > 0 || this.burn > 0 || this.fear > 0) spStatusFx(sx, sy, this);
-    if (this.weap && !['knock', 'down', 'dying', 'tossed'].includes(this.state)) drawHeldWeap({ facing: this.facing, w: this.w, h: this.h, state: this.state, t: this.t, weap: this.weap }, sx, sy);
+    if (this.weap && !['knock', 'down', 'dying', 'tossed'].includes(this.state)) drawHeldWeap({ facing: this.facing, w: this.w, h: this.h, vh: SPRITE_DATA['e_' + this.type] ? SPR.top('e_' + this.type, 'f', 0) : this.h, state: this.state, t: this.t, weap: this.weap, ph: this.zoff }, sx, sy);
     const o = { c: d.col, a: d.acc, skin: d.skin, w: this.w, h: this.h, t: World.beatPos * 9 + this.zoff, flash: this.flash > 0 && (this.flash & 2), pose: this.pose(), prog: 1, reach: d.reach || 12 };
     let rot = 0, lift = 0;
     if (this.state === 'knock') { rot = -0.9; lift = 4; }
@@ -4582,7 +4684,9 @@ class Enemy {
       else if (st === 'hurt' || st === 'getup') fi = 6;
       else switch (o.pose) {
         case 'walk': fi = SPR.walkFrame(this, eid, [1, 2, 3, 2], 0.14); break;
-        case 'wind': case 'hold': fi = 4; break;
+        case 'wind': fi = this.type === 'carrier' && !this.carry && !this.weap ? 0 : 4; break;   // sin carga: no levanta las manos vacías
+        case 'hold': fi = 4; break;
+        case 'pick': fi = 4; so.rot = f * 0.35; so.lift = -2; break;
         case 'strike': case 'kick': case 'grab': fi = 5; break;
         case 'jump': fi = this.type === 'jumper' ? 4 : 0; break;
         default: fi = 0;
@@ -5342,19 +5446,24 @@ class Item {
     if (this.t > 900 && (this.t & 4)) this.blink = true;
     if (this.t > 1100) { this.remove = true; return; }
     const wpn = !!WEAPONS[this.kind];
+    if (this.claim && this.claim.state !== 'stoop' && this.claim.state !== 'pick') this.claim = null;   // lo interrumpieron: queda libre
     for (const p of World.players) {
       if (!p.targetable() || p.y > 12 || (wpn && (p.weap || p.veh))) continue;
-      if (Math.abs(p.x - this.x) < (p.veh ? 16 : 10) && Math.abs(p.z - this.z) < 8) { this.remove = true; this.apply(p); return; }
+      if (Math.abs(p.x - this.x) < (p.veh ? 16 : 10) && Math.abs(p.z - this.z) < 8) {
+        if (wpn && p.state !== 'jump') { if (this.claim) continue; this.claim = p; p.set('stoop'); p.stoopIt = this; p.vx = p.vz = 0; return; }
+        this.remove = true; this.apply(p); return;
+      }
     }
     if (wpn && this.t > 40 && World.kind !== 'disco') for (const e of World.enemies) {
       if (e.isBoss || e.isProp || e.weap || e.dead || !e.grounded || !e.grounded() || e.state !== 'stalk') continue;
-      if (Math.abs(e.x - this.x) < 10 && Math.abs(e.z - this.z) < 8) { e.weap = this.kind; e.wuses = 4; this.remove = true; Sound.play('pickup'); return; }
+      if (this.claim) break;
+      if (Math.abs(e.x - this.x) < 10 && Math.abs(e.z - this.z) < 8) { e.set('pick'); e.vx = e.vz = 0; e.pickIt = this; this.claim = e; return; }
     }
   }
   apply(p) {
     const k = this.kind, say = (s, c) => FX.pts(this.x, this.z, 10, s, c);
     switch (k) {
-      case 'pipe': case 'bat': case 'bottle': case 'plank': p.weap = { k, uses: this.uses || WEAPONS[k].uses }; Sound.play('pickup'); say(tn(WEAPONS[k].n), K.white); break;
+      case 'pipe': case 'bat': case 'bottle': case 'plank': p.weap = { k, uses: this.uses || WEAPONS[k].uses }; Sound.play('pickup'); break;
       case 'pizza': p.hp = 16; Sound.play('pickup'); say(t('itFull'), K.lime); break;
       case 'soda': p.hp = Math.min(16, p.hp + 6); Sound.play('pickup'); say('+6', K.lime); break;
       case 'chip': if (World.bitUp()) say(MODES[World.bit].name, K.lime); else { p.addScore(500); Sound.play('pickup'); say('500', K.lime); } break;
@@ -5406,7 +5515,7 @@ class Prop {
   draw(cx) {
     const sx = this.x - cx;
     if (!this.def.float) ao(sx - this.w - 2, this.z - 1, this.w * 2 + 4, 3, 0.45);
-    drawStyled(() => drawPropShape(this.kind, sx, this.z, this.t, this.flash > 0 && (this.flash & 2)));
+    if (!drawPropPre(this, sx, this.flash > 0 && (this.flash & 2))) drawStyled(() => drawPropShape(this.kind, sx, this.z, this.t, this.flash > 0 && (this.flash & 2)));
   }
 }
 
@@ -5884,14 +5993,14 @@ const World = {
       if (Q >= 3) glow(K.aqua, 8, b); else b();
     }
     for (const f of this.fx) { if (p3 && f.z != null) persp(f.x, f.z, cx, () => drawFx(f, cx)); else drawFx(f, cx); }
-    if (!p3) drawFront(this.th, cx, this.t);   // v0.12: primer plano con parallax
-    if (Q >= 3 && !this.th.dark && !p3) lightShafts(this.t);
+    if (!(PRE.on(this.th) && drawPreFront(this.th, cx)) && !p3) drawFront(this.th, cx, this.t);   // primer plano con parallax (16/32: objetos de Magnific)
+    if (Q >= 3 && !PS1 && !this.th.dark && !p3) lightShafts(this.t);
     if (this.devBoxes) {
       for (const b of this.dbg) { G.strokeStyle = '#ff0'; G.lineWidth = 1 / Gfx.ws; G.strokeRect(b.x1 - cx, b.z - b.y2, b.x2 - b.x1, b.y2 - b.y1); }
       for (const e of [...this.enemies, ...this.players, ...this.props]) { if (e.onField && !e.onField()) continue; G.strokeStyle = '#0ff'; G.strokeRect(e.x - e.w - cx, e.z - e.y - e.h, e.w * 2, e.h); }
     }
     G.restore();
-    if (Q >= 3 && FILTER_OK) {
+    if (Q >= 3 && !PS1 && FILTER_OK) {
       // bloom: copia desenfocada en modo pantalla (solo 32-bit)
       const B = Gfx.wbuf, w2 = B.width >> 1, h2 = B.height >> 1, d = halfBuf(w2, h2);
       d.clearRect(0, 0, w2, h2); d.imageSmoothingEnabled = true; d.drawImage(B, 0, 0, w2, h2);
@@ -5904,7 +6013,7 @@ const World = {
       G.fillStyle = g; G.fillRect(0, HUD_H, W, H - HUD_H);
     }
     if (this.flashT > 0 && (this.flashT & 2)) withAlpha(0.5, () => rect(0, HUD_H, W, H - HUD_H, K.white));
-    if (Q === 2) comicPanel();
+    if (COMIC) comicPanel();
     const fa = this.exitT > 0 ? 1 - this.exitT / 40 : this.fade > 0 ? this.fade / 20 : 0;
     if (fa > 0) withAlpha(Math.min(1, fa), () => rect(0, HUD_H, W, H - HUD_H, K.black));
   },
@@ -6017,7 +6126,7 @@ const World = {
       if (b.phases.length > 1) text((b.phase + 1) + '/' + b.phases.length, w + 12, HUD_H + 12, K.gold, { shadow: true });
     }
     if (this.godMode) text(t('god'), W - 4, HUD_H + 4, K.hot, { align: 'right', shadow: true });
-    if (this.bannerT > 0 && Q === 2) comicCaption(this.banner, 8, HUD_H + 8, this.bannerT);
+    if (this.bannerT > 0 && COMIC) comicCaption(this.banner, 8, HUD_H + 8, this.bannerT);
     else if (this.bannerT > 0 && (this.bannerT > 30 || (GT & 4))) { if (this.banner.length <= 20) acidText(this.banner, W / 2, HUD_H + 30, { scale: 2, amp: 1.5, melt: 0.5 }); else text(this.banner, W / 2, HUD_H + 34, K.white, { align: 'center', shadow: K.indigo }); }
     drawGoUI();
     this.drawBitMsg();
@@ -6061,7 +6170,7 @@ function acidText(str, x, y, o = {}) {
   const tt = o.t != null ? o.t : GT, amp = o.amp != null ? o.amp : s, melt = o.melt != null ? o.melt : 1;
   const ink = o.ink === undefined ? K.black : o.ink, chroma = o.chroma != null ? o.chroma : 1;
   const pal = o.pal || acidCol, kick = o.kick !== false && World.beatPh < 0.1 ? Math.max(1, s >> 1) : 0;
-  const ow = Math.max(1, Math.round(s * (Q === 2 ? 0.75 : 0.5)));   // 16-BIT cómic: tinta más gruesa
+  const ow = Math.max(1, Math.round(s * (COMIC ? 0.75 : 0.5)));   // 16-BIT cómic: tinta más gruesa
   const P = [];
   for (let i = 0; i < n; i++) {
     const ch = str[i]; if (ch === ' ') continue;
@@ -6299,14 +6408,14 @@ const G3D = {
   want() {
     if (this.state === 'idle') {
       this.state = 'loading';
-      const s = document.createElement('script'); s.src = 'lib/stage3d.v13.js';
-      s.onload = () => { this.state = window.Stage3D && Stage3D.init() ? 'ready' : 'fail'; if (this.state === 'ready' && Stage3D.setW) Stage3D.setW(W); if (this.state === 'ready' && World.players) H3D.preload(World.players.map(p => H3D.id(p))); };
+      const s = document.createElement('script'); s.src = 'lib/stage3d.v14.js';
+      s.onload = () => { this.state = window.Stage3D && Stage3D.init() ? 'ready' : 'fail'; if (this.state === 'ready') { Stage3D.setStyle(PS1 ? 'ps1' : 'flash'); const im = new Image(); im.onload = () => Stage3D.setAtlas(im); im.src = 'bg/v1/ps1tex.webp'; } if (this.state === 'ready' && Stage3D.setW) Stage3D.setW(W); if (this.state === 'ready' && World.players) H3D.preload(World.players.map(p => H3D.id(p))); };
       s.onerror = () => { this.state = 'fail'; };
       document.head.appendChild(s);
     }
     return this.state === 'ready';
   },
-  on() { return Q >= 3 && OPT.real3d !== false && this.state !== 'fail'; },
+  on() { return Q >= 3 && (PS1 || OPT.real3d !== false) && this.state !== 'fail'; },
   // dibuja el fondo 3D; false si no se pudo (se usa el 2D de siempre)
   drawBackground(Wd) {
     if (!this.on() || !this.want()) return false;
@@ -6314,7 +6423,8 @@ const G3D = {
       Stage3D.build(Wd.th, Wd.A, Wd.zMin, Wd.zMax);
       const cv = Stage3D.render(Wd.cam.x, Wd.t, Gfx.ws);
       if (!cv) return false;
-      const sm = G.imageSmoothingEnabled; G.imageSmoothingEnabled = true; G.drawImage(cv, 0, 0, W, H); G.imageSmoothingEnabled = sm;
+      const sm = G.imageSmoothingEnabled; G.imageSmoothingEnabled = !PS1; if (PS1 && FILTER_OK) G.filter = 'saturate(0.7) brightness(0.8) contrast(1.06)';   // PS1: tono sobrio y oscuro
+      G.drawImage(cv, 0, 0, W, H); G.imageSmoothingEnabled = sm; if (PS1 && FILTER_OK) G.filter = 'none';
       return true;
     } catch (e) { console.warn('3D', e); this.state = 'fail'; return false; }
   },
@@ -6367,7 +6477,7 @@ const H3D = {
     G.save(); G.translate(sx + jx, sy);
     if (tf.pivot) { G.translate(0, -tf.pivot); G.rotate(rot * f); G.translate(0, tf.pivot); }
     else if (rot) { G.translate(0, -(tf.lift || 0)); G.rotate(rot * f); }
-    const sm = G.imageSmoothingEnabled; G.imageSmoothingEnabled = true;
+    const sm = G.imageSmoothingEnabled; G.imageSmoothingEnabled = !PS1;
     const go = () => G.drawImage(r.cv, -r.fx, -r.fy, r.w, r.h);
     if (star) glow(K.gold, 10, go); else go();
     G.imageSmoothingEnabled = sm; G.restore();
@@ -6403,7 +6513,7 @@ const E3D = {
     const rot = e.state === 'hurt' ? 0 : (tf.rot || 0), f = e.facing;
     G.save(); G.translate(sx, sy);
     if (rot) { G.translate(0, -(tf.lift || 0)); G.rotate(rot * f); }
-    const sm = G.imageSmoothingEnabled; G.imageSmoothingEnabled = true;
+    const sm = G.imageSmoothingEnabled; G.imageSmoothingEnabled = !PS1;
     G.drawImage(r.cv, -r.fx, -r.fy, r.w, r.h);
     G.imageSmoothingEnabled = sm; G.restore();
     return true;
@@ -6453,7 +6563,17 @@ function menuBG() {
   const o = (GT * 0.5) % 16;
   for (let x = -16; x < W; x += 16) rect(x + o, 0, 1, H, c);
 }
-function box(x, y, w, h, c = K.violet) { rect(x, y, w, h, K.black); frame(x, y, w, h, c); frame(x + 2, y + 2, w - 4, h - 4, K.indigo); }
+function box(x, y, w, h, c = K.violet) {
+  if (Q >= 2 && scene && MENU_BIT_SCENES.has(scene.id)) {   // 16 bits: panel prerenderizado (bisel, degradé y sombra)
+    G.fillStyle = 'rgba(0,0,0,0.45)'; G.fillRect(x + 3, y + 3, w, h);
+    const g = G.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(46,22,84,0.94)'); g.addColorStop(0.5, 'rgba(14,6,34,0.94)'); g.addColorStop(1, 'rgba(26,10,52,0.94)');
+    G.fillStyle = g; G.fillRect(x, y, w, h);
+    G.fillStyle = col(c); G.fillRect(x, y, w, 1); G.fillRect(x, y, 1, h); G.fillStyle = 'rgba(255,255,255,0.35)'; G.fillRect(x + 1, y + 1, w - 2, 1);
+    G.fillStyle = 'rgba(0,0,0,0.6)'; G.fillRect(x, y + h - 1, w, 1); G.fillRect(x + w - 1, y, 1, h);
+    return;
+  }
+  rect(x, y, w, h, K.black); frame(x, y, w, h, c); frame(x + 2, y + 2, w - 4, h - 4, K.indigo);
+}
 function menuNav(n, sel) {
   if (Input.m('up')) { Sound.play('sel'); return (sel + n - 1) % n; }
   if (Input.m('down')) { Sound.play('sel'); return (sel + 1) % n; }
@@ -6585,7 +6705,6 @@ Scenes.title = {
       { label: ot('kindsRow').replace('{n}', KINDS.length), go: 'kinds', hint: ot('kindsHint'), kind: true },
       { label: t('modeCred') + ': ' + MODE_PICK.find(m => m.id === OPT.credits).name + (OPT.credits === 'coins' ? ' · ' + Coins.n : ''), go: 'mode', hint: t({ free: 'hFree', coins: 'hCoins', classic: 'hClassic' }[OPT.credits]) },
       { label: '♪ ' + mt('album'), go: 'album' },
-      { label: mt('vizWall') + ': ' + yn(Juke.wall), toggle: () => Juke.setWall(!Juke.wall), hint: Juke.wall ? mt('miniHint') : '' },
       { label: t('mOpt'), go: 'options' },
     ];
     if (DEBUG_UNLOCKED) r.push({ label: 'DEBUG', go: 'debug' });
@@ -6643,6 +6762,7 @@ Scenes.title = {
     const hint = R[this.sel] && R[this.sel].hint;
     if (hint) text(hint, W / 2, y0 + R.length * rh + 14, K.lav, { align: 'center', shadow: true });
     text(t('startHint'), W / 2, 212, K.white, { align: 'center', shadow: true });
+    text(ot('menuBits').replace('{b}', OPT.menuBits === 8 ? 16 : 8), W / 2, 202, K.lav, { align: 'center', shadow: true });
     if (World.tenLives) text('10 UP', 4, 4, K.lime, { shadow: true });
     if (DEV.on) text('DEV', W - 4, 4, K.hot, { align: 'right', shadow: true });
     if (this.msgT > 0) { box(40, 76, 176, 20, K.gold); text(this.msg, W / 2, 83, K.gold, { align: 'center' }); }
@@ -6667,7 +6787,8 @@ Scenes.options = {
     else if (cat === 'screen') R = [
       { k: ot('oAspect'), d: 'dAspect', v: () => ot('asp_' + (ASPECT_W[OPT.aspect] ? OPT.aspect : 'retro')), ch: d => { OPT.aspect = cyc(['retro', 'hd', 'ultra'], ASPECT_W[OPT.aspect] ? OPT.aspect : 'retro', d); Gfx.reaspect(); } },
       { k: t('oTv'), d: 'dTv', v: () => t('tv' + OPT.tv), ch: d => { OPT.tv = (OPT.tv + d + 10) % 10; } },
-      { k: t('o3d'), d: 'd3d', v: () => yn(OPT.real3d !== false), ch: () => { OPT.real3d = OPT.real3d === false; } },
+      { k: ot('oAlt16'), d: 'dAlt16', v: () => ot('alt_' + (OPT.alt16 === 'comic' ? 'comic' : 'dkc')), ch: () => { OPT.alt16 = OPT.alt16 === 'comic' ? 'dkc' : 'comic'; Gfx.restyle(); } },
+      { k: ot('oAlt32'), d: 'dAlt32', v: () => ot('alt_' + (OPT.alt32 === 'flash' ? 'flash' : 'ps1')), ch: () => { OPT.alt32 = OPT.alt32 === 'flash' ? 'ps1' : 'flash'; Gfx.restyle(); } },
       { k: t('oH3d'), d: 'dH3d', v: () => yn(OPT.hero3d !== false), ch: () => { OPT.hero3d = OPT.hero3d === false; } },
       { k: t('oBoss'), d: 'dBoss', v: () => yn(OPT.bossBar), ch: () => { OPT.bossBar = !OPT.bossBar; } },
     ];
@@ -6678,6 +6799,7 @@ Scenes.options = {
     else if (cat === 'ctrl') R = [
       { k: t('oCtrl'), d: 'dCtrl', go: 'controls' },
       { k: t('oRumble'), d: 'dRumble', v: () => yn(OPT.rumble), ch: () => { OPT.rumble = !OPT.rumble; } },
+      { k: ot('oMouse'), d: 'dMouse', v: () => yn(OPT.mouse !== false), ch: () => { OPT.mouse = OPT.mouse === false; } },
       { k: t('oTouch'), d: 'dTouch', v: () => ({ auto: t('auto'), on: t('yes'), off: t('no') })[OPT.touch || 'auto'], ch: d => { OPT.touch = cyc(['auto', 'on', 'off'], OPT.touch || 'auto', d); Touch.show(Touch.wanted()); if (Touch.locked()) toast(ot('touchKeep'), 200); } },
     ];
     else if (cat === 'help') R = [
@@ -7547,8 +7669,15 @@ const DEV = {
 
 // ---------- bucle principal ----------
 let acc = 0, last = 0, fpsN = 0, fpsT = 0, fps = 60, lastSlot = -1;
+// menús en 8 o 16 bits: B (teclado) o SELECT (mando) los alterna
+const MENU_BIT_SCENES = new Set(['boot', 'mode', 'title', 'options', 'controls', 'album', 'kinds', 'debug']);
+function menuBitsMode() { const m = OPT.menuBits === 8 ? 8 : 16; if (scene && MENU_BIT_SCENES.has(scene.id) && Gfx.mode !== m) Gfx.setMode(m); }
 function step() {
   Input.poll();
+  if (scene && MENU_BIT_SCENES.has(scene.id)) {
+    if ((Input.keyEdge('KeyB') && !Input.capture) || padEdgeAny(8)) { OPT.menuBits = OPT.menuBits === 8 ? 16 : 8; saveOpt(); Sound.play('sel'); toast((OPT.menuBits) + ' BITS', 60); }
+    menuBitsMode();
+  }
   if (Input.mute > 0) Input.mute--;
   if (Input.devKey) { Input.devKey = false; DEV.on = !DEV.on; toast(DEV.on ? t('devOn') : t('devOff'), 90); }
   scene.update();
@@ -7604,7 +7733,7 @@ const MT = {
   es: {
     kind: 'MODO', vizWall: 'VISUALES DE FONDO', vizFull: 'VISUALES A PANTALLA COMPLETA', album: 'EL DISCO',
     only1p: 'ESTE MODO ES PARA 1 JUGADOR', vizHint: 'L1/Q ◄ TEMA ► R1/E · A: PAUSA · B: SALIR',
-    vizHint2: '↑↓ VISUAL · C/Y PERSONAJES · F PANTALLA',
+    vizHint2: '↑↓ VISUAL · TECLA C / BOTÓN Y: PERSONAJES · F',
     miniHint: 'Q/E O LT/RT: CAMBIAR TEMA',
     discoHud: 'MODO DISCO', discoTip: '¡BAILÁ CERCA DE ELLOS! (U / Y)', groove: '¡GROOVE!', converted: '¡SE SUMÓ AL BAILE!',
     gedeSigns: ['¡OJO!', '¡ALIEN MOLESTO!', '¡CUIDADO!', '¡ATENTI!', '¡NO PARA NUNCA!', '¡OTRO MÁS!'],
@@ -7627,7 +7756,7 @@ const MT = {
   en: {
     kind: 'MODE', vizWall: 'BACKGROUND VISUALS', vizFull: 'FULLSCREEN VISUALS', album: 'THE ALBUM',
     only1p: 'THIS MODE IS 1 PLAYER ONLY', vizHint: 'L1/Q ◄ TRACK ► R1/E · A: PAUSE · B: EXIT',
-    vizHint2: '↑↓ VISUAL · C/Y CHARACTERS · F FULL',
+    vizHint2: '↑↓ VISUAL · KEY C / BUTTON Y: CHARACTERS · F',
     miniHint: 'Q/E OR LT/RT: CHANGE TRACK',
     discoHud: 'DISCO MODE', discoTip: 'DANCE NEXT TO THEM! (U / Y)', groove: 'GROOVE!', converted: 'JOINED THE DANCE!',
     gedeSigns: ['WATCH OUT!', 'ANNOYING ALIEN!', 'CAREFUL!', 'HEADS UP!', 'IT NEVER STOPS!', 'ANOTHER ONE!'],
@@ -7674,8 +7803,9 @@ const Ptr = {
     if (this.ok || !Gfx.disp) return; this.ok = true;
     const el = Gfx.disp;
     const pos = e => { const r = el.getBoundingClientRect(); this.x = clamp((e.clientX - r.left) / r.width * W, 0, W - 1); this.y = clamp((e.clientY - r.top) / r.height * H, 0, H - 1); };
-    el.addEventListener('pointermove', e => { pos(e); this.moved = GT; });
-    el.addEventListener('pointerdown', e => { pos(e); this.moved = GT; if (e.button === 2) this.rdown = true; else { this.down = true; this.click = true; this.touch = e.pointerType === 'touch'; } });
+    const off = e => e.pointerType === 'mouse' && OPT.mouse === false;   // opción MOUSE apagada: se ignora el mouse (el dedo sigue andando)
+    el.addEventListener('pointermove', e => { if (off(e)) return; pos(e); this.moved = GT; });
+    el.addEventListener('pointerdown', e => { if (off(e)) return; pos(e); this.moved = GT; if (e.button === 2) this.rdown = true; else { this.down = true; this.click = true; this.touch = e.pointerType === 'touch'; } });
     addEventListener('pointerup', e => { if (e.button === 2) this.rdown = false; else this.down = false; });
     el.addEventListener('contextmenu', e => e.preventDefault());
   },
@@ -7720,11 +7850,11 @@ const Juke = {
     if (prev) { this.next(-1); Sound.play('sel'); }
     if (next) { this.next(1); Sound.play('sel'); }
     // clic en el mini reproductor: mitad izquierda tema anterior, derecha siguiente
-    if (Ptr.click && Ptr.x >= MINI.x && Ptr.y <= MINI.y + MINI.h + 1) { Ptr.click = false; this.next(Ptr.x < MINI.x + MINI.w / 2 ? -1 : 1); Sound.play('sel'); }
+    if (Ptr.click && Ptr.x >= MINI.x && Ptr.y >= MINI.y - 1) { Ptr.click = false; this.next(Ptr.x < MINI.x + MINI.w / 2 ? -1 : 1); Sound.play('sel'); }
   },
 };
 const MENU_SCENES = ['boot', 'mode', 'title', 'options', 'controls', 'album', 'debug', 'viz'];
-const MINI = { x: W - 78, y: 1, w: 76, h: 12 };
+const MINI = { get x() { return W - 78; }, get y() { return H - 14; }, w: 76, h: 12 };   // abajo a la derecha: arriba tapaba otras cosas
 { const mp = Music.play; Music.play = function (key, restart) { if (Juke.on && !Juke.own) return; return mp.call(this, key, restart); }; }
 
 function drawMiniPlayer() {
@@ -8005,7 +8135,8 @@ Scenes.viz = {
     // ↑ ↓ (o W/S): cambiar visual · C (o Y / X del mando): personajes
     const su = Input.m('up') || padEdgeAny(12), sd = Input.m('down') || padEdgeAny(13);
     if (su || sd) { OPT.vizStyle = vizStep(OPT.vizStyle, sd ? 1 : -1); saveOpt(); Sound.play('sel'); this.say(vizStyleName(OPT.vizStyle)); }
-    if (Input.keyEdge('KeyC') || padEdgeAny(3) || padEdgeAny(2)) { OPT.vizCast = CAST_MODES[(CAST_MODES.indexOf(OPT.vizCast) + 1) % CAST_MODES.length]; saveOpt(); Sound.play('sel'); this.say((CAST_TXT[OPT.lang] || CAST_TXT.es)[OPT.vizCast]); }
+    if (Input.keyEdge('KeyX') || Input.keyEdge('Delete')) { OPT.vizCast = OPT.vizCast === 'none' ? 'one' : 'none'; saveOpt(); Sound.play('sel'); this.say((CAST_TXT[OPT.lang] || CAST_TXT.es)[OPT.vizCast]); }
+    if (Input.keyEdge('KeyC') || Input.keyEdge('KeyV') || padEdgeAny(3) || padEdgeAny(2)) { OPT.vizCast = CAST_MODES[(CAST_MODES.indexOf(OPT.vizCast) + 1) % CAST_MODES.length]; saveOpt(); Sound.play('sel'); this.say((CAST_TXT[OPT.lang] || CAST_TXT.es)[OPT.vizCast]); }
     if (Input.keyEdge('KeyF')) { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* */ } any(); }
     if (Input.keyEdge('Space') || Input.keyEdge('Enter') || padEdgeAny(0)) { Music.pause(Music.playing()); any(); }
     if (Ptr.take()) {   // dedo / mouse: izquierda anterior · derecha siguiente · arriba cambia visual · centro muestra datos
@@ -9187,6 +9318,11 @@ const OPT_TXT = {
     cat_game: 'JUEGO', cat_screen: 'PANTALLA', cat_sound: 'SONIDO', cat_ctrl: 'CONTROLES', cat_help: 'AYUDAS',
     kindsRow: 'MODOS DE JUEGO ({n})', kindsHint: 'NORMAL, TRACK, INSOPORTABLE, DISCO, INVESTIGACIÓN Y PISTOLAS', kindsTitle: 'MODOS DE JUEGO',
     bitFix: 'FIJO', o4bit: 'SIEMPRE 4 BITS', d4bit: 'TODA LA PARTIDA EN 4 BITS, EN CUALQUIER DIFICULTAD. LAS FICHAS DE BITS NO LA MEJORAN.',
+    oAlt16: '16 BITS', oAlt32: '32 BITS', alt_dkc: 'PRERENDER', alt_comic: 'COMIC', alt_ps1: 'POLÍGONOS', alt_flash: 'FLASH',
+    dAlt16: 'BITS ALTERNATIVOS. PRERENDER: FONDOS EN CAPAS COMO DONKEY KONG COUNTRY. COMIC: LA VERSIÓN ANTERIOR CON TRAMA DE HISTORIETA.',
+    dAlt32: 'BITS ALTERNATIVOS. POLÍGONOS: 3D DE PRIMERA PLAYSTATION, PÍXELES GRANDES. FLASH: LA VERSIÓN ANTERIOR CON LUCES Y BRILLOS.',
+    oMouse: 'MOUSE', dMouse: 'USAR EL MOUSE (O EL TOUCHPAD) EN LOS MENÚS Y EN LAS VISUALES.',
+    menuBits: 'B / SELECT: MENÚ {b} BITS',
     oFF: 'DAÑO ENTRE JUGADORES', dFF: 'SI ESTÁ ACTIVADO, CON 2 JUGADORES LOS GOLPES TAMBIÉN LASTIMAN A TU COMPAÑERO.',
     oAspect: 'FORMATO', asp_retro: 'RETRO 4:3', asp_hd: 'HD 16:9', asp_ultra: 'ULTRA 21:9',
     dAspect: 'RETRO: PANTALLA CUADRADA COMO LOS ARCADES. HD Y ULTRA: PANORÁMICA. NO CAMBIA DURANTE LA PARTIDA.',
@@ -9206,6 +9342,11 @@ const OPT_TXT = {
     cat_game: 'GAME', cat_screen: 'DISPLAY', cat_sound: 'SOUND', cat_ctrl: 'CONTROLS', cat_help: 'ASSIST',
     kindsRow: 'GAME MODES ({n})', kindsHint: 'NORMAL, TRACK, UNBEARABLE, DISCO, INVESTIGATION AND GUNS', kindsTitle: 'GAME MODES',
     bitFix: 'FIXED', o4bit: 'ALWAYS 4-BIT', d4bit: 'THE WHOLE GAME IN 4-BIT, ON ANY DIFFICULTY. BIT CHIPS WON\'T UPGRADE IT.',
+    oAlt16: '16 BITS', oAlt32: '32 BITS', alt_dkc: 'PRERENDER', alt_comic: 'COMIC', alt_ps1: 'POLYGONS', alt_flash: 'FLASH',
+    dAlt16: 'ALTERNATE BITS. PRERENDER: LAYERED BACKGROUNDS LIKE DONKEY KONG COUNTRY. COMIC: THE PREVIOUS COMIC-BOOK VERSION.',
+    dAlt32: 'ALTERNATE BITS. POLYGONS: FIRST PLAYSTATION 3D, BIG PIXELS. FLASH: THE PREVIOUS VERSION WITH LIGHTS AND GLOW.',
+    oMouse: 'MOUSE', dMouse: 'USE THE MOUSE (OR TOUCHPAD) IN MENUS AND VISUALS.',
+    menuBits: 'B / SELECT: {b}-BIT MENU',
     oFF: 'FRIENDLY FIRE', dFF: 'WHEN ON, WITH 2 PLAYERS YOUR HITS ALSO HURT YOUR PARTNER.',
     oAspect: 'ASPECT', asp_retro: 'RETRO 4:3', asp_hd: 'HD 16:9', asp_ultra: 'ULTRA 21:9',
     dAspect: 'RETRO: SQUARE SCREEN LIKE THE ARCADES. HD AND ULTRA: WIDESCREEN. IT NEVER CHANGES MID-GAME.',
