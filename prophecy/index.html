@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.20</title>
+<title>PROPHECY — prototipo v0.21</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -1218,7 +1218,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.20', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.21', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'CRÉDITOS', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1264,7 +1264,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.20', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.21', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'CREDITS', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -1998,6 +1998,8 @@ function repeatX(cxp, sp, fn) {
 function drawBackground(th, cx, t) {
   const top = HUD_H, hz = th.hz, ft = th.zMin - 10;
   const skyB = Math.min(hz, H);
+  if (PRE.on(th)) drawPre(th, cx, t, top, ft);   // fondo prerenderizado en capas
+  else {
   vgrad(0, top, W, skyB - top, th.sky);
   if (!th.back && ft > hz) rect(0, hz, W, ft - hz, th.sky[th.sky.length - 1]);
   if (th.stars) drawStars(cx * 0.05, top, Math.min(hz, ft), t);
@@ -2013,12 +2015,14 @@ function drawBackground(th, cx, t) {
   if (DET_BACK[th.id] && ft > hz) DET_BACK[th.id](cx, hz, ft, t);
   if (DET2.back[th.id] && ft > hz) DET2.back[th.id](cx, hz, ft, t);
   if (Q === 2) { rect(0, Math.min(hz, ft) - 0.5, W, 1, K.black); }
-  (FLOOR[th.floor.k] || FLOOR.plain)(th.floor, cx, ft, t, th);
+  }
+  const pf = PRE.floor(th);
+  if (pf) drawPreFloor(th, pf, cx, ft); else (FLOOR[th.floor.k] || FLOOR.plain)(th.floor, cx, ft, t, th);
   if (Q === 2 && !th.air) { G.fillStyle = Gfx.halftone(); G.fillRect(0, ft, W, 10); rect(0, ft - 1, W, 1.5, K.black); }
-  if (DET_FLOOR[th.id] && !th.air) DET_FLOOR[th.id](cx, ft, th.zMax, t);
+  if (DET_FLOOR[th.id] && !th.air && !pf) DET_FLOOR[th.id](cx, ft, th.zMax, t);
   if (DET2.floor[th.id]) DET2.floor[th.id](cx, ft, th.zMax, t);
   if (!th.air) ao(0, ft, W, Q >= 2 ? 16 : 5, 0.55);
-  if (th.mid) (MID[th.mid.k] || noop)(th.mid, cx * (th.mid.p != null ? th.mid.p : 1), ft, t);
+  if (th.mid && PRE.fg(th)) (MID[th.mid.k] || noop)(th.mid, cx * (th.mid.p != null ? th.mid.p : 1), ft, t);
 }
 // 32-BIT: desenfoque de capas lejanas (como los fondos prerenderizados de Donkey Kong Country)
 function halfBuf(w, h) {
@@ -3679,6 +3683,106 @@ function drawFront(th, cx, t) {
   const f = DET2.front[th.id]; if (!f) return;
   f(cx, t);
 }
+
+// ===== FONDOS PRERENDERIZADOS (Magnific · Seedream 5 Pro) =====
+// Capas como en Donkey Kong Country / Sonic 3: un fondo lejano opaco y una capa media recortada, cada una con su parallax.
+// Si la imagen todavía no cargó (o en 4 bits), se dibuja el fondo hecho por código de siempre.
+const PRE = {
+  ver: 'v1', imgs: {},
+  // far: velocidad del fondo lejano · mid: velocidad de la capa media · ms: escala de la capa media (1 = el cuadro original ocupa todo el cielo)
+  // fy: cuánto se baja el fondo lejano (fracción de su alto) para mostrar más cielo o más suelo
+  defs: {
+    beach:    { far: 0.08, mid: 0.40, ms: 1.12 },
+    docks:    { far: 0.08, mid: 0.40, ms: 1.1 },
+    surf:     { far: 0.07, mid: 0.38, ms: 1.1, nofloor: true },
+    ship:     { far: 0.08, mid: 0.40, ms: 1.1 },
+    bridge:   { far: 0.07, mid: 0.42, ms: 1.15, fg: false },
+    china:    { far: 0.08, mid: 0.40, ms: 1.15 },
+    subway:   { far: 0.10, mid: 0.45, ms: 1.15, fg: false },
+    sewer:    { far: 0.10, mid: 0.45, ms: 1.1, fg: false },
+    sewer2:   { far: 0.10, mid: 0.45, ms: 1.1, fg: false, img: 'sewer', tint: 'rgba(120,40,160,0.18)' },
+    factory:  { far: 0.08, mid: 0.42, ms: 1.1 },
+    core:     { far: 0.08, mid: 0.42, ms: 1.1, fg: false },
+    platform: { far: 0.05, mid: 0.30, ms: 1.1, nofloor: true },
+    roofs:    { far: 0.06, mid: 0.40, ms: 1.1 },
+    space:    { far: 0.08, mid: 0.42, ms: 1.1 },
+    command:  { far: 0.08, mid: 0.42, ms: 1.1 },
+    dome:     { far: 0.06, mid: 0.40, ms: 1.1 },
+  },
+  img(id, k) {
+    const key = id + '_' + k; let im = this.imgs[key];
+    if (!im) { im = this.imgs[key] = new Image(); im.src = 'bg/' + this.ver + '/' + key + '.webp'; im.onerror = () => { im.bad = true; }; }
+    return im.complete && im.naturalWidth && !im.bad ? im : null;
+  },
+  src(id) { const d = this.defs[id]; return d && (d.img || id); },
+  on(th) { return Q >= 1 && OPT.prerender !== false && !!this.defs[th.id] && !!this.img(this.src(th.id), 'far'); },
+  preload(id) { if (this.defs[id]) { const s = this.src(id); this.img(s, 'far'); this.img(s, 'mid'); if (!this.defs[id].nofloor) this.img(s, 'floor'); } },
+  floor(th) { const d = this.defs[th.id]; return d && !d.nofloor && this.on(th) ? this.img(this.src(th.id), 'floor') : null; },
+  fg(th) { const d = this.defs[th.id]; return !(d && d.fg === false && this.on(th)); },
+};
+// una capa que se repite en horizontal, apoyada por abajo en yBot
+function preLayer(im, cx, p, yBot, h, minW) {
+  let ih = h, iw = im.naturalWidth * ih / im.naturalHeight;
+  if (minW && iw < minW) { iw = minW; ih = iw * im.naturalHeight / im.naturalWidth; }
+  const y = yBot - ih;
+  let x = -((cx * p) % iw); if (x > 0) x -= iw;
+  G.imageSmoothingEnabled = Q >= 2;
+  for (; x < W; x += iw) G.drawImage(im, Math.floor(x), y, Math.ceil(iw) + 1, ih);
+}
+function drawPre(th, cx, t, top, ft) {
+  const d = PRE.defs[th.id], s = PRE.src(th.id), far = PRE.img(s, 'far'), mid = PRE.img(s, 'mid');
+  const fh = Math.max(ft - top + 2, W * 1.3 * far.naturalHeight / far.naturalWidth);
+  preLayer(far, cx, d.far, ft + 2 + fh * (d.fy || 0), fh);
+  if (d.tint) fillCss(0, top, W, ft - top, d.tint);
+  if (Q >= 3) dofBlur(top, ft, 1.1);
+  if (DET2.sky[th.id]) DET2.sky[th.id](cx, top, Math.min(th.hz, ft), t);   // lo que se mueve en el cielo (aves, parapente...)
+  if (mid) preLayer(mid, cx, d.mid, ft + 3, (ft - top) * d.ms * mid.naturalHeight / 439);
+}
+
+// suelo prerenderizado: textura vista desde arriba, aplastada en perspectiva caballera y con sombra hacia el fondo
+function drawPreFloor(th, im, cx, ft) {
+  const d = PRE.defs[th.id], h = (H - ft) * (d.fs || 1.15), iw = im.naturalWidth * h / im.naturalHeight * (d.fw || 1.6);
+  let x = -(cx % iw); if (x > 0) x -= iw;
+  G.imageSmoothingEnabled = Q >= 2;
+  for (; x < W; x += iw) G.drawImage(im, Math.floor(x), ft, Math.ceil(iw) + 1, h);
+  if (d.tint) fillCss(0, ft, W, H - ft, d.tint);
+  const g = G.createLinearGradient(0, ft, 0, H);   // lo lejano más oscuro, lo cercano con más luz
+  g.addColorStop(0, 'rgba(8,0,24,0.55)'); g.addColorStop(0.35, 'rgba(8,0,24,0.12)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  G.fillStyle = g; G.fillRect(0, ft, W, H - ft);
+}
+function fillCss(x, y, w, h, css) { G.fillStyle = css; G.fillRect(x, y, w, h); }
+
+// ===== PANTALLAS: título y menús con el mismo sistema de capas =====
+function preScreens() { return Q >= 1 && OPT.prerender !== false; }
+// panorama lejano de un tema (o del título), oscurecido para que el texto se lea
+function prePanorama(id, cx, y0, h, dark) {
+  if (!preScreens()) return false;
+  const im = PRE.img(id, 'far'); if (!im) return false;
+  const ih = Math.max(h, W * 1.02 * im.naturalHeight / im.naturalWidth);
+  G.save(); G.beginPath(); G.rect(0, y0, W, h); G.clip();
+  preLayer(im, cx, 1, y0 + h / 2 + ih / 2, ih);
+  if (dark) fillCss(0, y0, W, h, dark);
+  G.restore(); return true;
+}
+// título: atardecer sobre el mar (lejos) + grilla de neón sobre el agua + palmeras y auto (cerca)
+function titlePre(tt) {
+  const far = PRE.img('title', 'far'); if (!preScreens() || !far) return false;
+  const hz = 120, fh = Math.max(180, W * 1.04 * far.naturalHeight / far.naturalWidth), y0 = hz - fh * 0.72;
+  rect(0, 0, W, H, K.black);
+  preLayer(far, tt * 0.12, 1, y0 + fh, fh);
+  const g = G.createLinearGradient(0, hz, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.55, 'rgba(6,0,18,0.7)'); g.addColorStop(1, 'rgba(6,0,18,0.95)');
+  G.fillStyle = g; G.fillRect(0, hz, W, H - hz);
+  const gc = World.beatPh < 0.15 ? K.pink : K.magenta;
+  withAlpha(0.55, () => {
+    const n = Math.ceil(W / 2 / 60) + 6; for (let k = -n; k <= n; k++) seg(W / 2 + k * 8, hz + 4, W / 2 + k * 60, H, gc, Q >= 2 ? 0.6 : 1);
+    const off = (World.beatPos * 0.5) % 1;
+    for (let i = 0; i < 10; i++) { const p = (i + off) / 10; rect(0, hz + 4 + Math.pow(p, 2.2) * (H - hz - 4), W, Q >= 2 ? 0.6 : 1, gc); }
+  });
+  const mid = PRE.img('title', 'mid');
+  if (mid) preLayer(mid, tt * 0.7, 1, H + 1, mid.naturalHeight * fh / far.naturalHeight * 1.05);
+  return true;
+}
+PRE.img('title', 'far'); PRE.img('title', 'mid');
 
 // =====================================================================
 // ENTIDADES: jugador, enemigos, villanos, proyectiles, ítems, objetos, tráfico
@@ -5538,6 +5642,7 @@ const World = {
     for (const it of parseItems(A.items)) this.items.push(new Item(it.kind, it.x, (this.zMin + this.zMax) / 2 + rnd(-12, 12)));
     if (A.mines && this.kind !== 'disco') for (let i = 0; i < A.mines; i++) { const e = new Enemy('mine', 300 + (A.len - 420) * (i + rnd(0.1, 0.9)) / A.mines, rnd(this.zMin + 6, this.zMax - 6)); e.wave = -2; this.enemies.push(e); }
     if (!A.vehicle && this.kind !== 'disco' && !SOLO_KINDS.includes(this.kind)) for (let x = 260; x < A.len - 200; x += rnd(420, 640)) this.items.push(new Item(pick(WEAPON_KEYS), x, rnd(this.zMin + 8, this.zMax - 8)));
+    PRE.preload(A.theme); const nx = ALL_AREAS[ALL_AREAS.findIndex(q => STAGES[q.s].areas[q.a] === A) + 1]; if (nx) PRE.preload(STAGES[nx.s].areas[nx.a].theme);
     const pk = THEME_PROP[A.theme];
     if (pk) {
       // variedad: nunca el mismo dos veces seguidas; a veces vienen en grupitos
@@ -6321,6 +6426,7 @@ const bar10 = v => '█'.repeat(v) + '·'.repeat(10 - v);
 const WIDE_UI = new Set(['play', 'gun', 'invest']);   // escenas que dibujan su interfaz a todo el ancho
 function titleBG(tt) {
   if (Juke.on && Juke.wall) { Viz.draw(true); return; }
+  if (titlePre(tt)) return;
   const hz = 120;
   vgrad(0, 0, W, hz, [K.navy, K.indigo, K.purple, K.magenta, K.hot, K.tang]);
   drawStars(tt * 0.2, 0, 70, tt);
@@ -6341,7 +6447,7 @@ function titleBG(tt) {
 }
 function menuBG() {
   if (Juke.on && Juke.wall) { Viz.draw(true); return; }
-  rect(0, 0, W, H, K.black);
+  if (!prePanorama('title', GT * 0.1, 0, H, 'rgba(4,0,14,0.62)')) rect(0, 0, W, H, K.black);
   const c = World.beatPh < 0.12 ? K.indigo : K.navy;
   for (let y = 0; y < H; y += 8) rect(0, y, W, 1, c);
   const o = (GT * 0.5) % 16;
@@ -7044,7 +7150,7 @@ Scenes.select = {
   // diseño: boceto de Mike (art/select_mockup_v1.png) — nombres originales del juego
   drawWorld() { narrowUI(() => this.drawWorldN()); },
   drawWorldN() {
-    rect(0, 0, W, H, K.black);
+    if (!prePanorama('title', GT * 0.1, 0, H, 'rgba(4,0,14,0.66)')) rect(0, 0, W, H, K.black);
     for (let i = 0; i < 4; i++) {
       const x = SEL_X(i), sk = this.skinOf(i), sid = 's_' + SEL_IDS[i][sk];
       rect(x + 2, 37, 55, 74, SEL_BG[i]);
@@ -7207,6 +7313,8 @@ Scenes.card = {
   },
   drawWorld() {
     const th = THEMES[STAGES[World.stage].areas[0].theme];
+    PRE.preload(th.id);
+    if (prePanorama(PRE.src(th.id) || th.id, GT * 0.35, 0, H, 'rgba(4,0,14,0.35)')) return;   // la escena del nivel, de fondo y en movimiento
     rect(0, 0, W, H, K.black);
     th.sky.forEach((c, i) => rect(0, 150 + i * 4, W, 2, c));
     th.sky.forEach((c, i) => rect(0, 60 - i * 4, W, 2, c));
