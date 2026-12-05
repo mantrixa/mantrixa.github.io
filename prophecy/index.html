@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.24</title>
+<title>PROPHECY — prototipo v0.25</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -1245,7 +1245,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.24', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.25', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'CRÉDITOS', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1291,7 +1291,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.24', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.25', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'CREDITS', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -6526,7 +6526,7 @@ const G3D = {
   want() {
     if (this.state === 'idle') {
       this.state = 'loading';
-      const s = document.createElement('script'); s.src = 'lib/stage3d.v15.js';
+      const s = document.createElement('script'); s.src = 'lib/stage3d.v16.js';
       s.onload = () => { this.state = window.Stage3D && Stage3D.init() ? 'ready' : 'fail'; if (this.state === 'ready') { Stage3D.setStyle(PS1 ? 'ps1' : 'flash'); const im = new Image(); im.onload = () => Stage3D.setAtlas(im); im.src = 'bg/v1/ps1tex.webp'; } if (this.state === 'ready' && Stage3D.setW) Stage3D.setW(W); if (this.state === 'ready' && World.players) H3D.preload(World.players.map(p => H3D.id(p))); };
       s.onerror = () => { this.state = 'fail'; };
       document.head.appendChild(s);
@@ -6699,6 +6699,21 @@ function selBar(x, y, w, h) {
   G.drawImage(im, 0, 0, cap, ih, x, y, dc, h); G.drawImage(im, cap, 0, iw - cap * 2, ih, x + dc, y, w - dc * 2, h); G.drawImage(im, iw - cap, 0, cap, ih, x + w - dc, y, dc, h);
   return true;
 }
+// 16 bits: renglón destacado sin elegir (MODOS DE JUEGO / JUGAR) con volumen prerenderizado, no un rectángulo plano de 8 bits
+function rowBar16(x, y, w, h, c, a = 0.6) {
+  const r = Math.min(h / 2, 5);
+  G.save(); G.globalAlpha *= a;
+  G.beginPath(); if (G.roundRect) G.roundRect(x, y, w, h, r); else G.rect(x, y, w, h); G.clip();
+  const g = G.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, col(light(c, 0.25))); g.addColorStop(0.45, col(c)); g.addColorStop(1, col(dark(c, 0.55)));
+  G.fillStyle = g; G.fillRect(x, y, w, h);
+  const s = G.createLinearGradient(x, 0, x + w, 0);   // brillo que se apaga hacia la derecha
+  s.addColorStop(0, 'rgba(255,255,255,0.22)'); s.addColorStop(0.6, 'rgba(255,255,255,0.05)'); s.addColorStop(1, 'rgba(255,255,255,0)');
+  G.fillStyle = s; G.fillRect(x, y, w, Math.max(1, h * 0.45));
+  G.fillStyle = 'rgba(255,255,255,0.35)'; G.fillRect(x + r, y, w - r * 2, 1);
+  G.fillStyle = 'rgba(0,0,0,0.45)'; G.fillRect(x + r, y + h - 1, w - r * 2, 1);
+  G.restore();
+}
 function box(x, y, w, h, c = K.violet) {
   const pim = ui16() && preImg('ui/panel');
   if (pim) { G.fillStyle = 'rgba(0,0,0,0.45)'; G.fillRect(x + 3, y + 3, w, h); slice9(pim, x - 2, y - 2, w + 4, h + 4, 46, 8); return; }
@@ -6820,7 +6835,7 @@ Scenes.kinds = {
       } else withAlpha(on ? 0.94 : 0.78, () => rect(c.x, y, c.w, c.h, K.black));
       if (pim) {} else if (on) { clipRect(c.x, y, c.w, c.h, () => withAlpha(0.4, () => acidChecker(c.x, y, c.w, c.h, GT, dark(col, 0.5), K.black, 6))); acidFrame(c.x - 1, y - 1, c.w + 2, c.h + 2, GT, 3); }
       else frame(c.x, y, c.w, c.h, dark(col, 0.4), 2);
-      rect(c.x + 3, y + 3, c.w - 6, 4, col);
+      if (pim) { if (!on) rowBar16(c.x + 3, y + 3, c.w - 6, 5, col, 0.85); } else rect(c.x + 3, y + 3, c.w - 6, 4, col);
       text(String(i + 1), c.x + 6, y + 11, on ? K.white : K.lgray);
       fitText(tn(k.n), c.x + c.w / 2, y + 24, c.w - 12, on ? K.white : col);
       kindIcon(k.id, c.x + c.w / 2, y + 40, on ? col : dark(col, 0.35));
@@ -6831,7 +6846,7 @@ Scenes.kinds = {
     box(14, 172, W - 28, 28, K[k.c] || K.violet);
     const words = tn(k.d).split(' '); let l1 = '', l2 = '';
     for (const w of words) { if (!l2 && (l1 + ' ' + w).trim().length <= 38) l1 = (l1 + ' ' + w).trim(); else l2 = (l2 + ' ' + w).trim(); }
-    fitText(l1, W / 2, 177, W - 48, K.white); fitText(l2, W / 2, 187, W - 48, K.white);
+    fitText(l1, W / 2, 177, W - 62, K.white); fitText(l2, W / 2, 187, W - 62, K.white);
     if (GT % 60 < 44) text(t('mdHint'), W / 2, 208, K.cyan, { align: 'center', shadow: true });
   },
 };
@@ -6896,8 +6911,8 @@ Scenes.title = {
     R.forEach((r, i) => {
       const on = i === this.sel, y = y0 + 6 + i * rh;
       if (on) selBar(23, y - 3, 210, rh + 1);
-      if (r.kind) { if (!(on && ui16())) rect(23, y - 2, 210, rh - 1, on ? K.purple : K.indigo); if (GT % 40 < 30) text('NEW', 228, y, K.lime, { align: 'right' }); }
-      if (r.play && !(on && ui16())) { if (ui16()) withAlpha(0.5, () => rect(23, y - 2, 210, rh - 1, dark(K.hot, 0.45))); else rect(23, y - 2, 210, rh - 1, on ? K.hot : dark(K.hot, 0.45)); }
+      if (r.kind) { if (ui16()) { if (!on) rowBar16(23, y - 3, 210, rh + 1, K.purple, 0.55); } else rect(23, y - 2, 210, rh - 1, on ? K.purple : K.indigo); if (GT % 40 < 30) text('NEW', 228, y, K.lime, { align: 'right' }); }
+      if (r.play) { if (ui16()) { if (!on) rowBar16(23, y - 3, 210, rh + 1, K.hot, 0.5); } else rect(23, y - 2, 210, rh - 1, on ? K.hot : dark(K.hot, 0.45)); }
       if (on && GT % 30 < 22) text(r.toggle ? '◄' : '►', 26, y, K.gold);
       text(r.label, 36, y, r.off ? K.dgray : on ? K.white : (r.kind ? K.gold : r.play ? K.white : r.toggle ? K.lav : K.lgray));
       if (on && r.toggle && GT % 30 < 22) text('►', 230, y, K.gold, { align: 'right' });
