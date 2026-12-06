@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.25</title>
+<title>PROPHECY — prototipo v0.26</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -1245,7 +1245,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.25', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.26', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'CRÉDITOS', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1291,7 +1291,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.25', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.26', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'CREDITS', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -6714,6 +6714,9 @@ function rowBar16(x, y, w, h, c, a = 0.6) {
   G.fillStyle = 'rgba(0,0,0,0.45)'; G.fillRect(x + r, y + h - 1, w - r * 2, 1);
   G.restore();
 }
+// el mini reproductor (abajo a la derecha) ocupa la última franja: los pies de pantalla suben para no quedar tapados
+function miniOn() { return !!(Juke.on && scene && MENU_SCENES.includes(scene.id) && !MINI_SKIP.has(scene.id)); }
+function FOOT() { return miniOn() ? 10 : 0; }
 function box(x, y, w, h, c = K.violet) {
   const pim = ui16() && preImg('ui/panel');
   if (pim) { G.fillStyle = 'rgba(0,0,0,0.45)'; G.fillRect(x + 3, y + 3, w, h); slice9(pim, x - 2, y - 2, w + 4, h + 4, 46, 8); return; }
@@ -6743,7 +6746,7 @@ Scenes.boot = {
     acidLogo(40, 4);
     text(t('protoSub'), W / 2, 86, K.cyan, { align: 'center', shadow: true });
     if (GT % 60 < 40) text(Touch.on ? t('pressTouch') : t('pressAny'), W / 2, 150, K.white, { align: 'center', shadow: true });
-    text('© VESTIDOR VIOLETA', W / 2, 206, K.lav, { align: 'center', shadow: true });
+    text('© VESTIDOR VIOLETA', W / 2, 206 - FOOT(), K.lav, { align: 'center', shadow: true });
   },
 };
 
@@ -6776,21 +6779,28 @@ Scenes.mode = {
     const pw = 76, ph = 92, gap = 6, x0 = (W - (pw * 3 + gap * 2)) / 2, y0 = 66;
     MODE_PICK.forEach((m, i) => {
       const on = i === this.sel, x = x0 + i * (pw + gap), bump = on && World.beatPh < 0.12 ? -2 : 0, y = y0 + bump;
-      withAlpha(on ? 0.92 : 0.75, () => rect(x, y, pw, ph, K.black));
-      if (on) {
-        clipRect(x, y, pw, ph, () => { withAlpha(0.45, () => acidChecker(x, y, pw, ph, GT, K.purple, K.black, 6)); withAlpha(0.6, () => acidRings(x + pw / 2, y + 34, 70, GT, { gap: 9, w: 4 })); });
-        acidFrame(x - 1, y - 1, pw + 2, ph + 2, GT, 3);
-      } else frame(x, y, pw, ph, K.indigo, 2);
+      const pim = ui16() && preImg('ui/panel');
+      if (pim) {   // 16 bits: mismas tarjetas prerenderizadas que MODOS DE JUEGO
+        G.fillStyle = 'rgba(0,0,0,0.45)'; G.fillRect(x + 2, y + 2, pw, ph); slice9(pim, x, y, pw, ph, 46, 6);
+        if (on) { clipRect(x + 5, y + 5, pw - 10, ph - 10, () => withAlpha(0.35, () => acidRings(x + pw / 2, y + 34, 70, GT, { gap: 9, w: 4 }))); selBar(x + 4, y + 2, pw - 8, 7); }
+      } else {
+        withAlpha(on ? 0.92 : 0.75, () => rect(x, y, pw, ph, K.black));
+        if (on) {
+          clipRect(x, y, pw, ph, () => { withAlpha(0.45, () => acidChecker(x, y, pw, ph, GT, K.purple, K.black, 6)); withAlpha(0.6, () => acidRings(x + pw / 2, y + 34, 70, GT, { gap: 9, w: 4 })); });
+          acidFrame(x - 1, y - 1, pw + 2, ph + 2, GT, 3);
+        } else frame(x, y, pw, ph, K.indigo, 2);
+      }
       m.icon(x + pw / 2, y + 34, GT, m.id === 'coins' ? Coins.n : null);
       if (on) acidText(m.name, x + pw / 2, y + 66, { scale: 1, amp: 1, melt: 0.4 });
       else text(m.name, x + pw / 2, y + 66, K.lgray, { align: 'center' });
-      hazardStripes(x + 2, y + ph - 7, pw - 4, 5, on ? GT : 0, on ? K.gold : K.indigo, K.black);
+      if (pim) rowBar16(x + 6, y + ph - 12, pw - 12, 5, on ? K.gold : K.indigo, on ? 0.9 : 0.6);
+      else hazardStripes(x + 2, y + ph - 7, pw - 4, 5, on ? GT : 0, on ? K.gold : K.indigo, K.black);
     });
-    const m = MODE_PICK[this.sel];
-    box(16, 164, W - 32, 30, K.violet);
-    fitText(t(m.d1), W / 2, 170, W - 40, K.white);
-    fitText(t(m.d2, { n: Coins.n }), W / 2, 181, W - 40, m.id === 'coins' ? K.gold : K.lav);
-    if (GT % 60 < 44) text(t('mdHint'), W / 2, 206, K.cyan, { align: 'center', shadow: true });
+    const m = MODE_PICK[this.sel], u16m = ui16();
+    box(16, 164, W - 32, u16m ? 32 : 30, K.violet);
+    fitText(t(m.d1), W / 2, u16m ? 171 : 170, W - (u16m ? 56 : 40), K.white);
+    fitText(t(m.d2, { n: Coins.n }), W / 2, u16m ? 182 : 181, W - (u16m ? 56 : 40), m.id === 'coins' ? K.gold : K.lav);
+    if (GT % 60 < 44) text(t('mdHint'), W / 2, 206 - FOOT(), K.cyan, { align: 'center', shadow: true });
   },
 };
 
@@ -6836,17 +6846,18 @@ Scenes.kinds = {
       if (pim) {} else if (on) { clipRect(c.x, y, c.w, c.h, () => withAlpha(0.4, () => acidChecker(c.x, y, c.w, c.h, GT, dark(col, 0.5), K.black, 6))); acidFrame(c.x - 1, y - 1, c.w + 2, c.h + 2, GT, 3); }
       else frame(c.x, y, c.w, c.h, dark(col, 0.4), 2);
       if (pim) { if (!on) rowBar16(c.x + 3, y + 3, c.w - 6, 5, col, 0.85); } else rect(c.x + 3, y + 3, c.w - 6, 4, col);
-      text(String(i + 1), c.x + 6, y + 11, on ? K.white : K.lgray);
-      fitText(tn(k.n), c.x + c.w / 2, y + 24, c.w - 12, on ? K.white : col);
+      text(String(i + 1), c.x + (pim ? 8 : 6), y + 11, on ? K.white : K.lgray);
+      fitText(tn(k.n), c.x + c.w / 2, y + 24, c.w - (pim ? 18 : 12), on ? K.white : col);
       kindIcon(k.id, c.x + c.w / 2, y + 40, on ? col : dark(col, 0.35));
-      if (SOLO_KINDS.includes(k.id)) text('1P', c.x + c.w - 5, y + 11, K.lgray, { align: 'right' });
-      if (k.id === 'track') { if (GT % 40 < 30) text('NEW', c.x + c.w - 5, y + 11, K.lime, { align: 'right' }); }
+      if (SOLO_KINDS.includes(k.id)) text('1P', c.x + c.w - (pim ? 8 : 5), y + 11, K.lgray, { align: 'right' });
+      if (k.id === 'track') { if (GT % 40 < 30) text('NEW', c.x + c.w - (pim ? 8 : 5), y + 11, K.lime, { align: 'right' }); }
     });
     const k = KINDS[this.sel];
-    box(14, 172, W - 28, 28, K[k.c] || K.violet);
+    const u16k = ui16(), LW = u16k ? 33 : 38;
+    box(14, u16k ? 170 : 172, W - 28, u16k ? 32 : 28, K[k.c] || K.violet);
     const words = tn(k.d).split(' '); let l1 = '', l2 = '';
-    for (const w of words) { if (!l2 && (l1 + ' ' + w).trim().length <= 38) l1 = (l1 + ' ' + w).trim(); else l2 = (l2 + ' ' + w).trim(); }
-    fitText(l1, W / 2, 177, W - 62, K.white); fitText(l2, W / 2, 187, W - 62, K.white);
+    for (const w of words) { if (!l2 && (l1 + ' ' + w).trim().length <= LW) l1 = (l1 + ' ' + w).trim(); else l2 = (l2 + ' ' + w).trim(); }
+    fitText(l1, W / 2, u16k ? 177 : 177, W - (u16k ? 52 : 62), K.white); fitText(l2, W / 2, u16k ? 187 : 187, W - (u16k ? 52 : 62), K.white);
     if (GT % 60 < 44) text(t('mdHint'), W / 2, 208, K.cyan, { align: 'center', shadow: true });
   },
 };
@@ -6911,16 +6922,17 @@ Scenes.title = {
     R.forEach((r, i) => {
       const on = i === this.sel, y = y0 + 6 + i * rh;
       if (on) selBar(23, y - 3, 210, rh + 1);
-      if (r.kind) { if (ui16()) { if (!on) rowBar16(23, y - 3, 210, rh + 1, K.purple, 0.55); } else rect(23, y - 2, 210, rh - 1, on ? K.purple : K.indigo); if (GT % 40 < 30) text('NEW', 228, y, K.lime, { align: 'right' }); }
-      if (r.play) { if (ui16()) { if (!on) rowBar16(23, y - 3, 210, rh + 1, K.hot, 0.5); } else rect(23, y - 2, 210, rh - 1, on ? K.hot : dark(K.hot, 0.45)); }
+      // 16 bits: sin fondos propios en los renglones; solo la barra de selección prerenderizada
+      if (r.kind) { if (!ui16()) rect(23, y - 2, 210, rh - 1, on ? K.purple : K.indigo); if (GT % 40 < 30) text('NEW', 228, y, K.lime, { align: 'right' }); }
+      if (r.play && !ui16()) rect(23, y - 2, 210, rh - 1, on ? K.hot : dark(K.hot, 0.45));
       if (on && GT % 30 < 22) text(r.toggle ? '◄' : '►', 26, y, K.gold);
       text(r.label, 36, y, r.off ? K.dgray : on ? K.white : (r.kind ? K.gold : r.play ? K.white : r.toggle ? K.lav : K.lgray));
       if (on && r.toggle && GT % 30 < 22) text('►', 230, y, K.gold, { align: 'right' });
     });
     const hint = R[this.sel] && R[this.sel].hint;
     if (hint) text(hint, W / 2, y0 + R.length * rh + 14, K.lav, { align: 'center', shadow: true });
-    text(t('startHint'), W / 2, 212, K.white, { align: 'center', shadow: true });
-    text(ot('menuBits').replace('{b}', OPT.menuBits === 8 ? 16 : 8), W / 2, 202, K.lav, { align: 'center', shadow: true });
+    text(t('startHint'), W / 2, 212 - FOOT(), K.white, { align: 'center', shadow: true });
+    text(ot('menuBits').replace('{b}', OPT.menuBits === 8 ? 16 : 8), W / 2, 202 - FOOT(), K.lav, { align: 'center', shadow: true });
     if (World.tenLives) text('10 UP', 4, 4, K.lime, { shadow: true });
     if (DEV.on) text('DEV', W - 4, 4, K.hot, { align: 'right', shadow: true });
     if (this.msgT > 0) { box(40, 76, 176, 20, K.gold); text(this.msg, W / 2, 83, K.gold, { align: 'center' }); }
@@ -6972,7 +6984,7 @@ Scenes.options = {
     const L = OPT_CATS.map(c => ot('cat_' + c)), ws = L.map(l => textW(l) + 8), tot = ws.reduce((a, b) => a + b, 0) + (L.length - 1) * 2;
     let x = Math.round((W - tot) / 2); return L.map((l, i) => { const r = { x, y: 24, w: ws[i], h: 13, l }; x += ws[i] + 2; return r; });
   },
-  rowY: i => 46 + i * 14,
+  rowY: i => ui16() ? 49 + i * 13 : 46 + i * 14,
   enter(ret) { Input.solo = true; Ptr.init(); if (ret && ret !== 'keep' && ret !== 'options') { this.ret = ret; this.tab = 0; this.sel = -1; } },
   setTab(i) { const n = OPT_CATS.length; this.tab = (i + n) % n; if (this.sel >= 0) this.sel = Math.min(this.sel, this.rows().length - 1); Sound.play('sel'); },
   act(r, d = 1) {
@@ -7025,22 +7037,23 @@ Scenes.options = {
       text(r.l, r.x + r.w / 2 + 0.5, r.y + 3, cur ? K.white : K.lav, { align: 'center' });
     });
     // panel
-    if (ui16()) box(4, 38, W - 8, 104); else { rect(4, 38, W - 8, 104, K.black); frame(4, 38, W - 8, 104, K.purple); }
-    const R = this.rows();
+    const u16 = ui16(), PX = u16 ? 13 : 6;   // 16 bits: el marco prerenderizado es más grueso, todo va más adentro
+    if (u16) box(4, 39, W - 8, 108); else { rect(4, 38, W - 8, 104, K.black); frame(4, 38, W - 8, 104, K.purple); }
+    const R = this.rows(), xR = W - 6 - PX, xK = u16 ? 22 : 19;
     R.forEach((r, i) => {
       const y = this.rowY(i), on = i === this.sel;
-      if (on) { if (!selBar(6, y - 4, W - 12, 15)) rect(6, y - 3, W - 12, 13, K.indigo); if (GT % 30 < 22) text('►', 9, y, K.gold); }
-      text(r.k, 19, y, on ? K.white : r.back ? K.lav : K.lgray);
-      if (r.v) { const v = String(r.v()); text((on && r.ch ? '◄ ' : '') + v + (on && r.ch ? ' ►' : ''), W - 10, y, on ? K.gold : K.lav, { align: 'right', maxW: W - 34 - String(r.k).length * 6 }); }
-      else if (r.go) text('►', W - 10, y, on ? K.gold : K.lav, { align: 'right' });
+      if (on) { if (!selBar(PX, y - 4, W - PX * 2, 15)) rect(6, y - 3, W - 12, 13, K.indigo); if (GT % 30 < 22) text('►', PX + 3, y, K.gold); }
+      text(r.k, xK, y, on ? K.white : r.back ? K.lav : K.lgray);
+      if (r.v) { const v = String(r.v()); text((on && r.ch ? '◄ ' : '') + v + (on && r.ch ? ' ►' : ''), xR, y, on ? K.gold : K.lav, { align: 'right', maxW: xR - xK - textW(String(r.k)) - 10 }); }
+      else if (r.go) text('►', xR, y, on ? K.gold : K.lav, { align: 'right' });
     });
     // descripción de la fila elegida
     const d = this.sel >= 0 ? R[this.sel].d : 'dTab';
-    const L = wrapLines(ot(d), 40).slice(0, 3);
-    box(4, 146, W - 8, 12 + L.length * 9, K.indigo);
-    L.forEach((l, i) => text(l, W / 2, 152 + i * 9, K.white, { align: 'center' }));
-    if (OPT_CATS[this.tab] === 'game' && !UNLOCK4 && !DEV.on) text(t('ultraHint'), W / 2, 192, K.dgray, { align: 'center' });
-    text(ot('optHint'), W / 2, 210, K.lav, { align: 'center' });
+    const L = wrapLines(ot(d), u16 ? 34 : 40).slice(0, 3), by = u16 ? 151 : 146;
+    box(4, by, W - 8, (u16 ? 15 : 12) + L.length * 9, K.indigo);
+    L.forEach((l, i) => fitText(l, W / 2, by + (u16 ? 8 : 6) + i * 9, W - (u16 ? 34 : 16), K.white));
+    if (OPT_CATS[this.tab] === 'game' && !UNLOCK4 && !DEV.on) text(t('ultraHint'), W / 2, u16 ? 194 : 192, K.dgray, { align: 'center' });
+    fitText(ot('optHint'), W / 2, 210 - FOOT() + (u16 && FOOT() ? 2 : 0), W - 8, K.lav);
   },
 };
 
@@ -7103,6 +7116,7 @@ Scenes.controls = {
     text(t('ctrlTitle'), W / 2, 4, K.gold, { align: 'center', shadow: K.rust });
     text(t('ctrlSub'), W / 2, 14, K.lav, { align: 'center' });
     const b = Input.binds[this.pl], rowY = i => 26 + i * 10;
+    if (ui16()) { G.fillStyle = 'rgba(0,0,0,0.4)'; G.fillRect(3, 24, W - 4, 160); const g = G.createLinearGradient(0, 22, 0, 182); g.addColorStop(0, 'rgba(40,18,76,0.88)'); g.addColorStop(1, 'rgba(12,5,30,0.88)'); G.fillStyle = g; G.fillRect(1, 22, W - 2, 160); G.fillStyle = 'rgba(255,255,255,0.25)'; G.fillRect(1, 22, W - 2, 1); G.fillStyle = col(K.purple); G.fillRect(1, 181, W - 2, 1); }
     const val = (i, s, on) => text(s, 150, rowY(i), on ? K.gold : K.lav);
     const lab = (i, s) => { const on = this.row === i; if (on) text('►', 4, rowY(i), K.gold); text(s, 14, rowY(i), on ? K.white : K.lgray); return on; };
     let on = lab(0, t('cPlayer')); val(0, '◄ ' + (this.pl === 'p1' ? '1P' : '2P') + ' ►', on);
@@ -7126,8 +7140,8 @@ Scenes.controls = {
       if (y > 182) break;
     }
     if (!any) text(t('cNoPads'), 4, 172, K.dgray);
-    text(t('cHint'), W / 2, 200, K.lav, { align: 'center' });
-    text(t('cSolo'), W / 2, 211, K.dgray, { align: 'center' });
+    text(t('cHint'), W / 2, 200 - FOOT(), K.lav, { align: 'center' });
+    text(t('cSolo'), W / 2, 211 - FOOT(), K.dgray, { align: 'center' });
     if (Input.capture) {
       box(24, 84, 208, 52, K.gold);
       text(this.dev === 'key' ? t('cPressKey') : t('cPressBtn'), W / 2, 94, K.white, { align: 'center' });
@@ -7198,21 +7212,22 @@ Scenes.album = {
   drawUI() {
     acidText(t('albTitle'), W / 2, 3, { scale: 1, amp: 1, melt: 0.4 });
     text('MANTRIXA · VESTIDOR VIOLETA', W / 2, 13, K.lav, { align: 'center' });
-    const pl = this.playing(), rh = 9;
-    if (ui16()) box(1, 19, W - 2, 170);   // 16 bits: lista sobre el panel prerenderizado
+    const u16 = ui16(), pl = this.playing(), rh = u16 ? 8.6 : 9;
+    const X0 = u16 ? 7 : 0, XR = u16 ? W - 13 : W - 6, Y0 = u16 ? 31 : 23;
+    if (u16) box(1, 23, W - 2, 168);   // 16 bits: lista sobre el panel prerenderizado, con todo adentro del marco
     ALBUM.forEach((k, i) => {
-      const y = 23 + i * rh, on = i === this.sel, isP = i === pl, m = Music.meta[k];
-      if (on) text('►', 4, y, K.gold);
-      text(String(i + 1).padStart(2, '0'), 14, y, isP ? K.hot : K.dgray);
-      text(albumName(k).slice(0, 22), 32, y, isP ? (Music.playing() ? acidCol(GT / 6) : K.gold) : on ? K.white : K.lgray);
-      text(m ? fmtTime(m.dur || 0) : '--:--', W - 6, y, on ? K.gold : K.lav, { align: 'right' });
+      const y = Y0 + i * rh, on = i === this.sel, isP = i === pl, m = Music.meta[k];
+      if (on) text('►', 4 + X0, y, K.gold);
+      text(String(i + 1).padStart(2, '0'), 14 + X0, y, isP ? K.hot : K.dgray);
+      text(albumName(k).slice(0, 22), 32 + X0, y, isP ? (Music.playing() ? acidCol(GT / 6) : K.gold) : on ? K.white : K.lgray);
+      text(m ? fmtTime(m.dur || 0) : '--:--', XR, y, on ? K.gold : K.lav, { align: 'right' });
     });
-    const yb = 23 + ALBUM.length * rh + 3;
+    const yb = Y0 + ALBUM.length * rh + 3;
     this.extras().forEach((e, i) => {
       const on = this.sel === ALBUM.length + i, y = yb + i * rh;
-      if (on) text('►', 4, y, K.gold);
-      text(e.s, 14, y, on ? K.white : K.cyan);
-      if (e.v) text((on ? '◄ ' : '') + e.v + (on ? ' ►' : ''), W - 6, y, on ? K.gold : K.lav, { align: 'right' });
+      if (on) text('►', 4 + X0, y, K.gold);
+      text(e.s, 14 + X0, y, on ? K.white : K.cyan);
+      if (e.v) text((on ? '◄ ' : '') + e.v + (on ? ' ►' : ''), XR, y, on ? K.gold : K.lav, { align: 'right', maxW: XR - 14 - X0 - textW(e.s) - 8 });
     });
     // vista previa del personaje que se está eligiendo
     const cur = this.extras()[this.sel - ALBUM.length];
@@ -7263,8 +7278,8 @@ Scenes.debug = {
       text(r.k, 18, y, on ? K.white : K.lgray);
       if (r.v) text(String(r.v()).slice(0, 28), W - 8, y, on ? K.gold : K.lav, { align: 'right' });
     });
-    text(t('dStart'), W / 2, 196, K.lav, { align: 'center' });
-    text('º / F2: ' + (OPT.lang === 'en' ? 'DEV OVERLAY' : 'PANEL DE DESARROLLO'), W / 2, 208, K.dgray, { align: 'center' });
+    text(t('dStart'), W / 2, 196 - FOOT(), K.lav, { align: 'center' });
+    text('º / F2: ' + (OPT.lang === 'en' ? 'DEV OVERLAY' : 'PANEL DE DESARROLLO'), W / 2, 208 - FOOT(), K.dgray, { align: 'center' });
   },
 };
 // ---------- intro: expedientes clasificados del lore ----------
@@ -7287,7 +7302,7 @@ function wrapLines(str, n) {
 }
 const PAPER = 0xefe6cc, FOLDER = 0xd8b56c, INK = 0x2e2216, INK_RED = 0xa01c1c;
 Scenes.intro = {
-  enter() { Juke.stopForGame(); this.pages = prologuePages(); this.page = 0; this.t = 0; this.scroll = 0; Input.solo = true; this.pages.forEach(p => p.img && LoreImg.get(p.img)); },
+  enter() { Juke.stopForGame(); this.pages = prologuePages(); this.page = 0; this.t = 0; this.scroll = 0; Input.solo = true; this.pages.forEach(p => { if (p.img) LoreImg.get(p.img); if (p.heroes) ['tacho', 'gato', 'humano', 'palmera'].forEach(h => LoreImg.get('hero_' + h)); }); },
   next() { this.page++; this.t = 0; this.scroll = 0; Sound.play('sel'); if (this.page >= this.pages.length) afterPrologue(); },
   lines() { const P = this.pages[Math.min(this.page, this.pages.length - 1)]; return wrapLines(tn(P.x), 35); },
   typed() { return Math.max(0, Math.floor((this.t - 22) * 1.15)); },
@@ -7362,16 +7377,27 @@ Scenes.intro = {
     seg(26, 18, 26, 40, 0x8a8a94, 2); seg(30, 20, 30, 34, 0xb8b8c4, 1.5);
   },
   drawHeroes(U, t0) {
-    const ids = ['s_tacho', 's_gato', 's_humano', 's_palmera'];
+    // v0.26: cuatro fotos de expediente (Magnific, a partir de la selección de personajes), más grandes y desparramadas sobre la hoja
+    const ids = ['tacho', 'gato', 'humano', 'palmera'], PW = 70, PH = 55, IW = 64, IH = 41;
+    const CX = [45, 117], CY = [45, 102], ROT = [-0.045, 0.035, 0.03, -0.04];
     for (let i = 0; i < 4; i++) {
-      const x = 16 + (i % 2) * 70, y = 20 + Math.floor(i / 2) * 56, rot = (i % 2 ? 0.05 : -0.04) * (i > 1 ? -1 : 1);
+      const cx = CX[i % 2] + (i > 1 ? 2 : 0), cy = CY[i >> 1], rot = ROT[i];
       const k = Math.max(0, Math.min(1, (t0 - i * 8) / 10)); if (k <= 0) continue;
-      G.save(); G.translate(x + 31, y + 25); G.rotate(rot);
+      G.save(); G.translate(cx, cy); G.rotate(rot);
       withAlpha(k, () => {
-        rect(-31, -25, 62, 52, 0xfbf7ea); frame(-31, -25, 62, 52, 0xc8bc98);
-        rect(-28, -22, 56, 38, [K.purple, K.navy, K.orange, K.forest][i]);
-        clipRect(-28, -22, 56, 38, () => { if (!SPR.draw(ids[i], 'f', Math.floor(GT / 10) % 4, 0, 18, 1, { sc: 0.52 })) drawSprite(0, 14, 1, { c: CHARS[i].col, d: CHARS[i].dark, a: CHARS[i].acc, w: CHARS[i].w, h: CHARS[i].h, t: GT, pose: 'idle' }, PLAYER_SHAPES[CHARS[i].id], {}); });
-        text(U.realms[i], 0, 18, INK_RED, { align: 'center' });
+        G.fillStyle = 'rgba(40,20,0,0.25)'; G.fillRect(-PW / 2 + 2, -PH / 2 + 2, PW, PH);   // sombra sobre el papel
+        rect(-PW / 2, -PH / 2, PW, PH, 0xfbf7ea); frame(-PW / 2, -PH / 2, PW, PH, 0xc8bc98);
+        const x0 = -IW / 2, y0 = -PH / 2 + 3;
+        rect(x0, y0, IW, IH, [K.purple, K.navy, K.orange, K.forest][i]);
+        const ph = LoreImg.get('hero_' + ids[i]);
+        clipRect(x0, y0, IW, IH, () => {
+          if (ph) {
+            const k2 = Math.max(IW / ph.naturalWidth, IH / ph.naturalHeight), dw = ph.naturalWidth * k2, dh = ph.naturalHeight * k2;
+            G.imageSmoothingEnabled = true; G.drawImage(ph, -dw / 2, y0 + (IH - dh) / 2, dw, dh); G.imageSmoothingEnabled = false;
+            const dev = Math.max(0, 1 - (t0 - i * 8) / 26); if (dev > 0) withAlpha(dev, () => rect(x0, y0, IW, IH, K.white));   // revelado
+          } else if (!SPR.draw('s_' + ids[i], 'f', Math.floor(GT / 10) % 4, 0, y0 + IH - 2, 1, { sc: 0.6 })) drawSprite(0, y0 + IH - 4, 1, { c: CHARS[i].col, d: CHARS[i].dark, a: CHARS[i].acc, w: CHARS[i].w, h: CHARS[i].h, t: GT, pose: 'idle' }, PLAYER_SHAPES[CHARS[i].id], {});
+        });
+        text(U.realms[i], 0, PH / 2 - 9, INK_RED, { align: 'center' });
       });
       G.restore();
     }
@@ -8013,15 +8039,16 @@ const Juke = {
     if (prev) { this.next(-1); Sound.play('sel'); }
     if (next) { this.next(1); Sound.play('sel'); }
     // clic en el mini reproductor: mitad izquierda tema anterior, derecha siguiente
-    if (Ptr.click && Ptr.x >= MINI.x && Ptr.y >= MINI.y - 1) { Ptr.click = false; this.next(Ptr.x < MINI.x + MINI.w / 2 ? -1 : 1); Sound.play('sel'); }
+    if (!MINI_SKIP.has(scene.id) && Ptr.click && Ptr.x >= MINI.x && Ptr.y >= MINI.y - 1) { Ptr.click = false; this.next(Ptr.x < MINI.x + MINI.w / 2 ? -1 : 1); Sound.play('sel'); }
   },
 };
 const MENU_SCENES = ['boot', 'mode', 'title', 'options', 'controls', 'album', 'debug', 'viz'];
 const MINI = { get x() { return W - 78; }, get y() { return H - 14; }, w: 76, h: 12 };   // abajo a la derecha: arriba tapaba otras cosas
 { const mp = Music.play; Music.play = function (key, restart) { if (Juke.on && !Juke.own) return; return mp.call(this, key, restart); }; }
 
+const MINI_SKIP = new Set(['viz', 'album']);   // el disco ya tiene su propio reproductor en pantalla
 function drawMiniPlayer() {
-  if (!Juke.on || !scene || !MENU_SCENES.includes(scene.id) || scene.id === 'viz') return;
+  if (!Juke.on || !scene || !MENU_SCENES.includes(scene.id) || MINI_SKIP.has(scene.id)) return;
   const { x, y, w, h } = MINI, k = ALBUM[Juke.i], m = Music.meta[k], d = (m && m.dur) || 1, tt = Music.time();
   withAlpha(0.86, () => rect(x, y, w, h, K.black)); acidFrame(x, y, w, h, GT, 1);
   // ecualizador mini
