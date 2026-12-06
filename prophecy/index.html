@@ -1147,7 +1147,11 @@ const Music = {
       this.applyNorm();
     } catch (e) { this.node = null; }
   },
-  applyNorm() { if (this.tg) { this.el.volume = 1; this.tg.gain.value = (this.cur && this.meta[this.cur] && this.meta[this.cur].norm) || 1; } else this.el.volume = clamp(OPT.musVol / 10, 0, 1) * ((this.cur && this.meta[this.cur] && this.meta[this.cur].norm) || 1); },
+  applyNorm() {
+    const n = (this.cur && this.meta[this.cur] && this.meta[this.cur].norm) || 1;
+    if (this.tg) { this.el.volume = 1; this.el.muted = false; this.tg.gain.value = this.hold ? 0 : n; }
+    else { this.el.volume = clamp(OPT.musVol / 10, 0, 1) * n; this.el.muted = !!this.hold; }   // sin Web Audio no queda otra que silenciarlo
+  },
   // v0.5: la música es la del disco; se borran temas cargados a mano en versiones anteriores
   async loadAll() {
     try { const db = await IDB.open(); if (db) for (const [k] of await IDB.all()) IDB.del(k); } catch (e) { /* */ }
@@ -1196,7 +1200,7 @@ const Music = {
   },
   play(key, restart = false) {
     if (!this.el) return;
-    this.asked = true; this.el.muted = false;
+    if (this.hold) { this.hold = false; this.el.muted = false; restart = true; }
     // v0.10: el tema completo bajado en memoria (blob) para que no se trabe al arrancar el nivel
     const url = (this.blobs[key] && this.meta[key] && this.meta[key].def) ? this.blobs[key] : this.tracks[key];
     if (this.cur === key && !restart && this.curUrl && !this.el.paused) return;
@@ -1230,17 +1234,15 @@ const Music = {
   unlock() {
     if (this.unlocked || !this.el) return;
     this.unlocked = true; this.attach();
-    // v0.29: si todavía no pidió ningún tema (la intro de Vestidor Violeta / MANTRIXA) se habilita el reproductor en silencio
-    // y se frena al toque: la música del título arranca recién cuando termina MANTRIXA PRESENTA
-    const quiet = !this.cur;
+    // v0.29: si todavía no pidió ningún tema (la intro de Vestidor Violeta / MANTRIXA) el reproductor se habilita igual con el toque,
+    // pero suena con la perilla en cero (sin pausarlo ni silenciarlo: en el iPhone eso apagaba también los sonidos de la intro).
+    // La música se abre recién cuando termina MANTRIXA PRESENTA.
+    if (!this.cur) this.hold = true;
     const k = this.cur || 'title', url = this.tracks[k];
-    if (url && this.curUrl !== url) { this.el.src = url; this.curUrl = url; this.cur = k; this.applyNorm(); }
+    if (url && this.curUrl !== url) { this.el.src = url; this.curUrl = url; this.cur = k; }
+    this.applyNorm();
     if (!this.curUrl) return;
-    if (quiet) this.el.muted = true;
-    const hush = () => { if (!quiet) return; if (this.cur === k && !this.asked) { this.el.pause(); try { this.el.currentTime = 0; } catch (e) {} this.cur = null; } this.el.muted = false; };
-    this.asked = false;
-    const p = this.el.play();
-    if (p && p.then) p.then(hush, () => { this.el.muted = false; this.unlocked = false; }); else hush();
+    const p = this.el.play(); if (p && p.catch) p.catch(() => { this.unlocked = false; });
   },
   playing() { return !!(this.el && this.curUrl && !this.el.paused && this.cur && this.tracks[this.cur]); },
   time() { return this.el ? this.el.currentTime : 0; },
@@ -8045,32 +8047,43 @@ const BootSnd = {
       o.connect(g); g.connect(OUT); g.connect(rv); o.start(tb + i * 0.035); o.stop(tb + 2.7);
     });
   },
-  // MANTRIXA: destello y un coro sintetizado que canta MAN-TRI-XA (vocales por formantes, consonantes con ruido)
+  // MANTRIXA: el golpe del logo de consola de 32 bits: un "dooong" grave y redondo con brillo de campana de vidrio,
+  // un segundo golpe más profundo y una cola larga de sala con chispas que bajan
   mx() {
-    const ac = Sound.ctx; if (!ac) return; const t0 = ac.currentTime + 0.02, [OUT, rv] = this.open(ac);
-    // destello: dos notas brillantes
-    [[1567, 0], [2349, 0.07]].forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.05, t0 + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.35); o.connect(g); g.connect(OUT); g.connect(rv); o.start(t0 + d); o.stop(t0 + d + 0.4); });
-    const FORM = { a: [[800, 1], [1150, 0.6], [2900, 0.25]], i: [[300, 1], [2300, 0.5], [3000, 0.35]] };
-    const noise = (t, dur, f, q, v) => { const s = ac.createBufferSource(); s.buffer = Sound.nbuf; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); s.connect(bp); bp.connect(g); g.connect(OUT); g.connect(rv); s.start(t); s.stop(t + dur + 0.02); };
-    const vowel = (t, dur, f0, v, nasal) => {
-      const out = ac.createGain(); out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(0.5, t + (nasal ? 0.05 : 0.02)); out.gain.setValueAtTime(0.5, t + dur * 0.75); out.gain.linearRampToValueAtTime(0, t + dur);
-      out.connect(OUT); out.connect(rv);
-      const bank = FORM[v].map(([f, a]) => { const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 7; const g = ac.createGain(); g.gain.value = a * 0.9; b.connect(g); g.connect(out); return b; });
-      if (nasal) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(4000, t + 0.07); bank.forEach(b => { b.disconnect(); }); bank.forEach((b, k) => { const g = ac.createGain(); g.gain.value = FORM[v][k][1] * 0.9; b.connect(g); g.connect(lp); }); lp.connect(out); }
-      // coro: tres voces apenas desafinadas y una octava abajo
-      [[0, 0.32], [-9, 0.26], [11, 0.26], [-1200, 0.18]].forEach(([dt, gv]) => {
-        const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f0; o.detune.value = dt;
-        const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 5.5; vg.gain.value = dur > 0.3 ? 9 : 0; vib.connect(vg); vg.connect(o.detune);
-        const g = ac.createGain(); g.gain.value = gv * 0.22; o.connect(g); bank.forEach(b => g.connect(b));
-        o.start(t); o.stop(t + dur + 0.02); vib.start(t); vib.stop(t + dur + 0.02);
+    const ac = Sound.ctx; if (!ac) return; const t0 = ac.currentTime + 0.03, [OUT, rv] = this.open(ac);
+    const hit = (t, f, v, len) => {
+      // cuerpo: FM suave (portadora y moduladora en 1:1.41), el índice de modulación se apaga → de metálico a redondo
+      const car = ac.createOscillator(), mod = ac.createOscillator(), mg = ac.createGain(), g = ac.createGain();
+      car.type = 'sine'; mod.type = 'sine'; car.frequency.value = f; mod.frequency.value = f * 1.41;
+      mg.gain.setValueAtTime(f * 2.2, t); mg.gain.exponentialRampToValueAtTime(f * 0.05, t + len * 0.6);
+      mod.connect(mg); mg.connect(car.frequency);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(v * 0.35, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      car.connect(g); g.connect(OUT); g.connect(rv);
+      car.start(t); mod.start(t); car.stop(t + len + 0.05); mod.stop(t + len + 0.05);
+      // fundamental una octava abajo, pura, para el peso
+      const sub = ac.createOscillator(), sg = ac.createGain(); sub.type = 'sine'; sub.frequency.setValueAtTime(f / 2 * 1.03, t); sub.frequency.exponentialRampToValueAtTime(f / 2, t + 0.25);
+      sg.gain.setValueAtTime(0.0001, t); sg.gain.exponentialRampToValueAtTime(v * 1.3, t + 0.02); sg.gain.exponentialRampToValueAtTime(0.0001, t + len * 0.8);
+      sub.connect(sg); sg.connect(OUT); sub.start(t); sub.stop(t + len);
+      // brillo de vidrio: parciales inarmónicos que se apagan rápido
+      [[f * 5.04, 0.16], [f * 7.9, 0.1], [f * 11.3, 0.06]].forEach(([pf, pv]) => {
+        const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine'; o.frequency.value = pf;
+        og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(v * pf / f * pv * 0.12, t + 0.008); og.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+        o.connect(og); og.connect(OUT); og.connect(rv); o.start(t); o.stop(t + 1.5);
       });
     };
-    const ts = t0 + 0.42;
-    vowel(ts, 0.2, 392, 'a', true);                 // MAN
-    noise(ts + 0.2, 0.035, 4200, 1.2, 0.35);        // t
-    vowel(ts + 0.23, 0.17, 494, 'i');               // TRI
-    noise(ts + 0.4, 0.09, 3800, 0.9, 0.3);          // x (ks)
-    vowel(ts + 0.47, 0.62, 587, 'a');               // XA
+    hit(t0, 233.1, 0.22, 3.2);           // primer golpe (B♭)
+    hit(t0 + 0.42, 155.6, 0.26, 4.2);    // segundo, una quinta abajo (E♭): el que queda sonando
+    // aire: soplido filtrado que se abre con el logo
+    const n = ac.createBufferSource(); n.buffer = Sound.nbuf; n.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.5;
+    bp.frequency.setValueAtTime(500, t0); bp.frequency.exponentialRampToValueAtTime(5200, t0 + 1.6);
+    const ng = ac.createGain(); ng.gain.setValueAtTime(0, t0); ng.gain.linearRampToValueAtTime(0.035, t0 + 0.5); ng.gain.linearRampToValueAtTime(0, t0 + 2.6);
+    n.connect(bp); bp.connect(ng); ng.connect(rv); n.start(t0); n.stop(t0 + 2.7);
+    // chispas: notas finitas que caen de a una mientras pasa el brillo por el logo
+    [3729, 3136, 2793, 2349, 1865, 1568].forEach((f, i) => {
+      const t = t0 + 0.55 + i * 0.13, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03 - i * 0.003, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+      o.connect(g); g.connect(rv); g.connect(OUT); o.start(t); o.stop(t + 0.75);
+    });
   },
 };
 
