@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.33</title>
+<title>PROPHECY — prototipo v0.34</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -475,7 +475,7 @@ const Gfx = {
       for (let by = 0; by < rows; by++) for (let bx = 0; bx < cols; bx++) {
         const x = bx * bs, y = by * bs, i = (by * cols + bx) * 4;
         const diff = Math.abs(cur[i] - prev[i]) + Math.abs(cur[i + 1] - prev[i + 1]) + Math.abs(cur[i + 2] - prev[i + 2]);
-        if (y < hud) { X.drawImage(F, x, y, bs, bs, x, y, bs, bs); continue; }   // el HUD siempre se lee
+        if (inGame && y < hud) { X.drawImage(F, x, y, bs, bs, x, y, bs, bs); continue; }   // el HUD del juego siempre se lee (v0.34: en el álbum y los menús, toda la pantalla)
         if (diff > 36) {   // algo se mueve acá: arrastra los píxeles viejos (vector de movimiento) en vez de mostrar los nuevos
           if (Math.random() < 0.3) { X.drawImage(F, x, y, bs, bs, x, y, bs, bs); continue; }
           const dx = mvx + Math.round(Math.sin(GT * 0.07 + by * 0.9) * k * 2), dy = Math.round(Math.cos(GT * 0.05 + bx * 0.6) * k * 1.5);
@@ -1248,7 +1248,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.33', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.34', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'CRÉDITOS', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1294,7 +1294,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.33', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.34', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'CREDITS', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -1802,7 +1802,7 @@ const WSPR = {
   },
   // columna según la acción · héroes: 0 guardia, 1-2 paso, 3 levanta, 4 golpe · enemigos: 0 parado, 1 paso, 2 levanta, 3 golpe
   hero(p, sid, sx, sy, f, so) {
-    if (!(NEWLOOK || Q === 1) || !p.weap || p.veh || !WEAP_SPR[sid]) return false;   // v0.30: también en 8 bits (el arma en el puño, no flotando)
+    if (!(NEWLOOK || FLASH || Q === 1) || !p.weap || p.veh || !WEAP_SPR[sid]) return false;   // v0.34: también en 32 FLASH   // v0.30: también en 8 bits (el arma en el puño, no flotando)
     const wk = p.weap.k || p.weap, st = p.state, t = p.t, long = wk === 'pipe' || wk === 'bat';
     let col;
     if (st === 'attack') col = t < 5 ? (long ? 3 : 0) : 4;
@@ -1812,7 +1812,7 @@ const WSPR = {
     return this.draw(sid, wk, col, sx, sy, f, so);
   },
   enemy(e, eid, sx, sy, f, so, st) {
-    if (!(NEWLOOK || Q === 1) || !e.weap || !WEAP_SPR[eid]) return false;
+    if (!(NEWLOOK || FLASH || Q === 1) || !e.weap || !WEAP_SPR[eid]) return false;
     let col;
     if (st === 'walk') col = [1, 0][Math.floor((e.walkD || 0) / 9) & 1];
     else if (st === 'wind') col = 2;
@@ -1883,7 +1883,7 @@ const MSPR = {
   },
   hero(p, sid, sx, sy, f, so) {
     const h8 = HOLD8(p);   // v0.31: en 8 bits, con un arma del piso, se usan las animaciones con el arma en el puño
-    if (!(NEWLOOK || h8) || p.veh) return false;
+    if (!(NEWLOOK || h8 || (FLASH && (p.weap || p.state === 'stoop'))) || p.veh) return false;   // v0.34: 32 FLASH, solo con objeto
     const st = p.state, t = p.t, wk = p.weap && (p.weap.k || p.weap);
     if (st === 'walk' && WK3.ok(sid, h8)) { const run = p.running; return WK3.draw(sid, WK3.frame(sid, p.walkD || 0, run), sx, sy, f, so, wk, run); }
     if (!MOVE_SPR[sid]) return false;
@@ -1898,7 +1898,7 @@ const MSPR = {
   },
   enemy(e, eid, sx, sy, f, so, pose, st) {
     const h8 = HOLD8(e);
-    if (!(NEWLOOK || h8)) return false;
+    if (!(NEWLOOK || h8 || (FLASH && (e.weap || st === 'pick')))) return false;
     const wk = e.weap && (e.weap.k || e.weap);
     if (pose === 'walk' && st !== 'pick' && WK3.ok(eid, h8)) return WK3.draw(eid, WK3.frame(eid, e.walkD || 0), sx, sy, f, so, wk);
     if (!MOVE_SPR[eid]) return false;
@@ -4317,7 +4317,7 @@ class Player {
     if (this.state === 'pick') { this.updPick(); P.consume(); return; }
     if (this.state === 'stoop') {   // agachado juntando un arma
       this.vx = this.vz = 0; P.consume();
-      const end = NEWLOOK && MOVE_SPR[SPR.idFor(this.ch, this.isFem())] ? 40 : 18;
+      const end = ((NEWLOOK || FLASH) && MOVE_SPR[SPR.idFor(this.ch, this.isFem())]) || H3D.on() ? 40 : 18;   // v0.34: en 3D también tiene su animación
       if (this.t === 6) { const it = this.stoopIt; if (it && !it.remove) { it.remove = true; this.stoopGot = it; } else this.stoopIt = null; }   // la mano llega al piso: el arma sale del suelo
       if (this.t === end - 4 && this.stoopGot) { this.stoopGot.apply(this); this.stoopGot = null; this.stoopIt = null; }                     // termina de festejar: ya está en la mano
       if (this.t >= end) this.set('idle');
@@ -4668,6 +4668,7 @@ class Player {
     const sid = SPR.idFor(this.ch, this.isFem());
     const jx = this.state === 'grabbed' ? (GT % 4 < 2 ? 1 : -1) : (this.state === 'special' && this.ch.special === 'scare' && !this.veh && t >= 10 && t < 40) ? (GT % 4 < 2 ? 2 : -2) : 0;
     const outl = Outline.begin(this, sx, sy);   // v0.30: reborde del color del jugador
+    this._hang = null;
     const rid = this.veh && sid ? 'ride_' + sid : null;
     if (rid && Q >= 1 && SIMPLE.ok(rid) && !['knock', 'down'].includes(this.state)) {
       // v0.33: héroe PARADO en su moto de agua / ovni (hoja propia de Magnific: 16 pixel, 8 pixelado, 32 prerender 3D)
@@ -4712,7 +4713,9 @@ class Player {
       if (sp === 'scare' && t >= 10 && t < 40 && !art) drawScare(sx, sy, this, t);
       if (sp === 'turbo') for (let k = 0; k < 5; k++) rect(sx - this.facing * (18 + k * 7), sy - 4 - k * 2, 6, 1, K.white);
     }
-    if (this.weap && !this._wspr && !this.veh && !['knock', 'down', 'out', 'special', 'drop'].includes(this.state)) { const sd = SPRITE_DATA[SPR.idFor(this.ch, this.isFem())]; drawHeldWeap({ facing: this.facing, w: this.w, h: this.h, vh: sd ? sd.h : this.h, state: this.state, t: this.t, weap: this.weap, hand: SPR.atlas(SPR.idFor(this.ch, this.isFem())) ? this._hand : null }, sx, sy); }
+    if (this.weap && !this._wspr && !this.veh && !['knock', 'down', 'out', 'special', 'drop'].includes(this.state)) { const sd = SPRITE_DATA[SPR.idFor(this.ch, this.isFem())]; drawHeldWeap({ facing: this.facing, w: this.w, h: this.h, vh: sd ? sd.h : this.h, state: this.state, t: this.t, weap: this.weap, hand: this._hang != null || SPR.atlas(SPR.idFor(this.ch, this.isFem())) ? this._hand : null, hang: this._hang, wrel: this._wrel }, sx, sy); }
+    // v0.34 (32 bits 3D): mientras se levanta del piso, el objeto ya va en el puño
+    else if (this.state === 'stoop' && this.stoopGot && this._hang != null && WEAPONS[this.stoopGot.kind]) drawHeldWeap({ facing: this.facing, w: this.w, h: this.h, state: 'stoop', t: this.t, weap: this.stoopGot.kind, hand: this._hand, hang: this._hang }, sx, sy);
     if (this.tagT > 0) { this.tagT--; if (this.tagT > 30 || (GT & 4)) { const lb = 'PLAYER ' + (this.slot + 1), c = [K.hot, K.cyan, K.gold, K.lime][this.slot % 4]; text(lb, sx, sy - this.h - 22, c, { align: 'center', shadow: K.black }); poly(c, sx - 3, sy - this.h - 13, sx + 3, sy - this.h - 13, sx, sy - this.h - 9); } }
     if (this.pw.glove > 0 && (GT & 8)) text('x2', sx, sy - this.h - 12, K.red, { align: 'center', shadow: true });
     if (this.state === 'frozen') withAlpha(0.6, () => { rect(sx - this.w - 3, sy - this.h - 3, this.w * 2 + 6, this.h + 4, K.ice); });
@@ -4753,6 +4756,12 @@ function drawHeldWeap(o, sx, sy) {
   else if (st === 'stoop' || st === 'pick') { arm = 1.45; rel = -1.5; }
   else { arm = 1.1 + Math.sin(GT * 0.08 + (o.ph || 0)) * 0.05; rel = -1.55; }
   const L = vh * 0.33; let hx = sx + f * (o.w * 0.12 + Math.cos(arm) * L), hy = sy - vh * 0.74 + Math.sin(arm) * L;
+  if (o.hang != null && o.hand) {   // v0.34: 32 bits 3D: el puño del modelo y el objeto perpendicular al antebrazo (agarrado como un palo)
+    hx = sx + f * o.hand[0]; hy = sy + o.hand[1];
+    const w = o.hang - f * 1.15, a = o.wrel != null ? o.wrel : Math.atan2(Math.sin(w), f * Math.cos(w));
+    G.save(); G.translate(hx, hy); G.scale(f, 1); G.rotate(a); G.translate(7, 0); drawWeaponShape(o.weap.k || o.weap); G.restore();
+    return;
+  }
   if (o.hand && !['wthrowW', 'wind', 'throwWind'].includes(st)) { hx = sx + f * o.hand[0]; hy = sy + o.hand[1]; if (st !== 'attack' && st !== 'strike') { arm = -0.2; rel = -0.85; } }   // la mano del cuadro: el arma sale del puño
   G.save(); G.translate(Math.round(hx), Math.round(hy)); G.scale(f, 1); G.rotate(arm + rel); G.translate(8, 0);   // el mango queda en el puño
   drawWeaponShape(o.weap.k || o.weap); G.restore();
@@ -4940,7 +4949,7 @@ class Enemy {
     }
     if (this.state === 'pick') {   // se agacha a juntar el arma del piso
       this.vx = this.vz = 0;
-      const end = NEWLOOK && MOVE_SPR['e_' + this.type] ? 36 : 18;
+      const end = ((NEWLOOK || FLASH) && MOVE_SPR['e_' + this.type]) || H3D.on() ? 36 : 18;
       if (this.t === 6) { const it = this.pickIt; if (it && !it.remove) { it.remove = true; this.pickGot = it.kind; } this.pickIt = null; }
       if (this.t === end - 4 && this.pickGot) { this.weap = this.pickGot; this.wuses = 4; this.pickGot = null; Sound.play('pickup'); }   // después de la risa, el arma en la mano
       if (this.t >= end) { if (this.pickGot) { this.weap = this.pickGot; this.wuses = 4; this.pickGot = null; } this.set('stalk'); }
@@ -4980,7 +4989,7 @@ class Enemy {
     if (this.state === 'dying' && (this.t & 2)) return;
     if (this.ai !== 'mine' && !(World.th && World.th.air)) shadow(sx, this.z, this.w, this.y > 20 ? 0.3 : 0.45);
     if (this.poison > 0 || this.stun > 0 || this.burn > 0 || this.fear > 0) spStatusFx(sx, sy, this);
-    if (this.weap && !this._wspr && !['knock', 'down', 'dying', 'tossed'].includes(this.state)) drawHeldWeap({ facing: this.facing, w: this.w, h: this.h, vh: SPRITE_DATA['e_' + this.type] ? SPR.top('e_' + this.type, 'f', 0) : this.h, state: this.state, t: this.t, weap: this.weap, ph: this.zoff, hand: this._hand }, sx, this._handY ?? sy);
+    if (this.weap && !this._wspr && !['knock', 'down', 'dying', 'tossed'].includes(this.state)) drawHeldWeap({ facing: this.facing, w: this.w, h: this.h, vh: SPRITE_DATA['e_' + this.type] ? SPR.top('e_' + this.type, 'f', 0) : this.h, state: this.state, t: this.t, weap: this.weap, ph: this.zoff, hand: this._hand, hang: this._hang, wrel: this._wrel }, sx, this._handY ?? sy);
     const o = { c: d.col, a: d.acc, skin: d.skin, w: this.w, h: this.h, t: World.beatPos * 9 + this.zoff, flash: this.flash > 0 && (this.flash & 2), pose: this.pose(), prog: 1, reach: d.reach || 12 };
     let rot = 0, lift = 0;
     if (this.state === 'knock') { rot = -0.9; lift = 4; }
@@ -5009,7 +5018,9 @@ class Enemy {
     if (this.carry) o.pose = this.state === 'wind' ? 'wind' : 'hold';
     const eid = 'e_' + this.type, ey = this.ai === 'jetalien' ? sy - 7 : sy;
     let hy = sy - this.h - 6;
+    this._hang = null;
     if (this.ai !== 'jetalien' && E3D.draw(this, sx, ey, o, { rot, lift })) {   // enemigo 3D (32-BIT)
+      this._wspr = false;
       hy = ey - this.h - 10;
       if (World.kind === 'disco') Disco.meter(this, sx, ey - this.h - 6);
     } else if (SPR.ready(eid)) {
@@ -6956,7 +6967,7 @@ const G3D = {
   want() {
     if (this.state === 'idle') {
       this.state = 'loading';
-      const s = document.createElement('script'); s.src = 'lib/stage3d.v16.js';
+      const s = document.createElement('script'); s.src = 'lib/stage3d.v17.js';
       s.onload = () => { this.state = window.Stage3D && Stage3D.init() ? 'ready' : 'fail'; if (this.state === 'ready') { Stage3D.setStyle(PS1 ? 'ps1' : 'flash'); const im = new Image(); im.onload = () => Stage3D.setAtlas(im); im.src = 'bg/v1/ps1tex.webp'; } if (this.state === 'ready' && Stage3D.setW) Stage3D.setW(W); if (this.state === 'ready' && World.players) H3D.preload(World.players.map(p => H3D.id(p))); };
       s.onerror = () => { this.state = 'fail'; };
       document.head.appendChild(s);
@@ -6999,6 +7010,9 @@ const H3D = {
   // pose 3D a partir del estado del jugador
   pose(p, o) {
     const st = p.state;
+    if (st === 'stoop') return 'pick';                           // v0.34: se agacha a juntar el objeto del piso
+    if (p.weap && st === 'attack') return 'swing';               // v0.34: golpe con el objeto en la mano
+    if (p.weap && (st === 'idle' || st === 'land')) return 'wpn';
     if (st === 'walk') return 'walk';
     if (st === 'dance') return 'dance';
     if (st === 'attack') return 'atk';
@@ -7011,6 +7025,17 @@ const H3D = {
     if (st === 'special') { const sp = p.ch.special; return sp === 'tornado' ? 'spin' : o.pose === 'kick' ? 'kick' : o.pose === 'air' ? 'air' : o.pose === 'atk' ? 'atk' : 'crouch'; }
     return 'idle';
   },
+  // v0.34: ángulo del objeto en el golpe (0 = adelante, negativo = arriba): por encima del hombro → adelante y abajo → vuelve a la guardia
+  swingAng(P) { const a = -2.35 + (0.5 + 2.35) * (P.sw ?? 1), b = P.swBack || 0; return a * (1 - b) + -1.15 * b; },
+  // v0.34: tiempos de las poses con objeto (golpe y juntar del piso)
+  objPose(P, st, t, end) {
+    if (P.pose === 'swing') { P.sw = t < 3 ? 0 : t < 7 ? (t - 3) / 4 : 1; P.swBack = t > 8 ? Math.min(1, (t - 8) / 6) : 0; }
+    if (P.pose === 'pick') {
+      const e = end || 40, r0 = e * 0.5, r1 = e * 0.8;
+      P.pk = t < 6 ? t / 6 : t < r0 ? 1 : t < r1 ? 1 - (t - r0) / (r1 - r0) : 0;
+      P.show = t < r1 - 4 ? 0 : Math.min(1, (t - (r1 - 4)) / 5) * (t > e - 2 ? 0.5 : 1);
+    }
+  },
   draw(p, sx, sy, o, tf) {
     if (p.veh || !this.on()) return false;
     const id = this.id(p); if (!id || !this.has(id)) return false;
@@ -7021,10 +7046,14 @@ const H3D = {
       f: p.facing, pose: this.pose(p, o), dist: p.dist3, t: GT, prog: o.prog, chain: p.chain || 0,
       beat: World.beatN, beatPh: World.beatPh, flash: !!o.flash, star, frozen: p.state === 'frozen', rim: p.ch.col,
       run: !!p.running, down: p.state === 'down', knock: p.state === 'knock' || p.state === 'drop', stT: p.t || 0,
+      wpn: !!p.weap && !['knock', 'down', 'drop', 'special'].includes(p.state), hand: true,
     };
+    H3D.objPose(P, p.state, p.t || 0, 40);
     let r;
     try { r = Hero3D.render('p' + World.players.indexOf(p), id, P, Gfx.ws); } catch (e) { console.warn('héroe 3D', e); OPT.hero3d = false; return false; }
     if (!r) return false;
+    p._hand = r.hand ? [r.hand[0] * p.facing, r.hand[1]] : null; p._hang = r.hand ? r.hang : null;   // v0.34: el puño 3D, para el objeto
+    p._wrel = P.pose === 'swing' ? H3D.swingAng(P) : null;
     const rot = p.state === 'hurt' ? 0 : (tf.rot || 0), f = p.facing, jx = p.state === 'grabbed' ? (GT % 4 < 2 ? 1 : -1) : 0;
     G.save(); G.translate(sx + jx, sy);
     if (tf.pivot) { G.translate(0, -tf.pivot); G.rotate(rot * f); G.translate(0, tf.pivot); }
@@ -7043,6 +7072,9 @@ const E3D = {
     const st = e.state;
     if (st === 'groove' || (st === 'party' && e.t <= 70)) return 'dance';
     if (st === 'party') return 'walk';
+    if (st === 'pick') return e.t < 12 ? 'pick' : 'laugh';       // v0.34: junta el arma del piso y se ríe
+    if (e.weap && (o.pose === 'strike' || o.pose === 'grab' || o.pose === 'wind')) return 'swing';
+    if (e.weap && (o.pose === 'idle' || o.pose == null)) return 'wpn';
     if (st === 'hurt' || st === 'getup') return 'hurt';
     if (st === 'knock' || st === 'down' || st === 'dying' || st === 'tossed' || st === 'slide') return 'air';
     if (o.pose === 'walk') return 'walk';
@@ -7059,9 +7091,14 @@ const E3D = {
     if (!e.k3) e.k3 = 'e' + (E3D.n = (E3D.n || 0) + 1);
     e.dist3 = (e.dist3 || 0) + Math.hypot(e.x - (e.px3 ?? e.x), e.z - (e.pz3 ?? e.z)); e.px3 = e.x; e.pz3 = e.z;
     const disco = e.state === 'groove' || e.state === 'party';
-    const P = { f: e.facing, pose: this.pose(e, o), dist: e.dist3, t: GT + (e.zoff | 0) * 7, prog: 1, chain: 0, beat: World.beatN + Math.round(e.zoff || 0), beatPh: World.beatPh, flash: !!o.flash, star: false, rim: disco ? acidCol(GT / 6) : 0xff3060 };
+    const P = { f: e.facing, pose: this.pose(e, o), dist: e.dist3, t: GT + (e.zoff | 0) * 7, prog: 1, chain: 0, beat: World.beatN + Math.round(e.zoff || 0), beatPh: World.beatPh, flash: !!o.flash, star: false, rim: disco ? acidCol(GT / 6) : 0xff3060,
+      wpn: !!e.weap && !['knock', 'down', 'dying', 'tossed', 'hurt'].includes(e.state), hand: !!e.weap };
+    if (P.pose === 'pick') { const t = e.t || 0; P.pk = t < 6 ? t / 6 : Math.max(0, 1 - (t - 6) / 6); P.show = 0; }
+    else if (P.pose === 'swing') { const t = e.t || 0; if (e.state === 'wind') { P.sw = 0; P.swBack = 0; } else { P.sw = Math.min(1, t / 4); P.swBack = t > 10 ? Math.min(1, (t - 10) / 6) : 0; } }
     let r; try { r = Hero3D.render(e.k3, id, P, Gfx.ws); } catch (err) { console.warn('enemigo 3D', err); return false; }
     if (!r) return false;
+    e._hand = r.hand ? [r.hand[0] * e.facing, r.hand[1]] : null; e._hang = r.hand ? r.hang : null; e._handY = sy;
+    e._wrel = P.pose === 'swing' ? H3D.swingAng(P) : null;
     const rot = e.state === 'hurt' ? 0 : (tf.rot || 0), f = e.facing;
     G.save(); G.translate(sx, sy);
     if (rot) { G.translate(0, -(tf.lift || 0)); G.rotate(rot * f); }
@@ -8241,17 +8278,23 @@ Scenes.clear = {
 };
 Scenes.ending = {
   enter() {
-    this.t = 0; this.vvA = 0; vvFrame.cv = null; this.unlocked = false; Music.play('credits');
+    this.t = 0; this.sec = 0; this.vvA = 0; vvFrame.cv = null; this.unlocked = false; Music.play('credits');
     if (!UNLOCK4) { UNLOCK4 = true; Store.set('prophecy_unlock4', true); this.unlocked = true; }
     this.hidden = !DEBUG_UNLOCKED; DEBUG_UNLOCKED = true; Store.set('prophecy_hidden', true);   // terminar el juego abre el MENÚ OCULTO
   },
-  update() { beatMenus('credits'); this.t++; if (this.t > 240 && Input.m('ok')) { Music.stop(); World.setBit(8); go('title'); } },
+  update() {
+    beatMenus('credits'); this.t++;
+    if (this.sec) { this.sec++; if (this.sec > 40 && Input.m('ok')) { Music.stop(); World.setBit(8); go('title'); } return; }
+    // v0.34: al apretar para volver, primero el mensaje del SECRETO en el medio de la pantalla
+    if (this.t > 240 && Input.m('ok')) { if (this.unlocked || this.hidden) { this.sec = 1; Sound.play('oneup'); } else { Music.stop(); World.setBit(8); go('title'); } }
+  },
   drawWorld() { titleBG(GT); },
   drawUI() {
     const L = CREDITS_TEXT[OPT.lang] || CREDITS_TEXT.es, y0 = H - this.t * 0.35;
     { // v0.33: FIN / THE END de Magnific (según el idioma); si no cargó, el texto de siempre
       const fim = preImg(OPT.lang === 'en' ? 'ui/fin_en' : 'ui/fin_es'), fy = Math.max(4, y0 - 60);
-      if (fim) { const fw = 150, fh = fw * fim.naturalHeight / fim.naturalWidth; G.imageSmoothingEnabled = Q >= 2; withAlpha(clamp(this.t / 40, 0, 1), () => G.drawImage(fim, W / 2 - fw / 2, fy, fw, fh)); }
+      if (fim) { const fw = Math.min(W - 24, OPT.lang === 'en' ? 200 : 118), fh = fw * fim.naturalHeight / fim.naturalWidth;   // v0.34: solo las letras (chroma)
+        G.imageSmoothingEnabled = Q >= 2; withAlpha(clamp(this.t / 40, 0, 1), () => G.drawImage(fim, W / 2 - fw / 2, fy, fw, fh)); }
       else text(t('end'), W / 2, Math.max(16, y0 - 30), K.gold, { align: 'center', scale: 3, shadow: K.rust });
     }
     const pin = y0 - 60 < 4;   // el FIN quedó fijo arriba: los renglones se desvanecen antes de pasarle por debajo
@@ -8261,8 +8304,19 @@ Scenes.ending = {
     // al final, la misma presentación de Vestidor Violeta del arranque (pantalla blanca, rombo y nombre)
     const ly = yy + World.players.length * 11 + 40;
     if (ly < H / 2) { this.vvA = Math.min(1, (this.vvA || 0) + 1 / 50); const fr = vvFrame(); if (fr) withAlpha(this.vvA, () => G.drawImage(fr, 0, 0, W, H)); }
-    if (this.unlocked) text(t('unlock4'), W / 2, 186, GT % 20 < 12 ? K.lime : K.white, { align: 'center', shadow: true });
-    if (this.hidden) text(t('debugUnlocked'), W / 2, 196, GT % 20 < 12 ? K.gold : K.white, { align: 'center', shadow: true });
+    if (this.sec) {   // v0.34: el secreto, solo y en el medio, después de los créditos
+      const a = clamp(this.sec / 20, 0, 1), lines = [];
+      if (this.unlocked) lines.push([t('unlock4'), K.lime]);
+      if (this.hidden) lines.push([t('debugUnlocked'), K.gold]);
+      withAlpha(a * 0.82, () => rect(0, 0, W, H, K.black));
+      withAlpha(a, () => {
+        const y0 = H / 2 - lines.length * 9;
+        rect(0, y0 - 14, W, lines.length * 18 + 18, 0x14082a); rect(0, y0 - 14, W, 1, K.violet); rect(0, y0 + lines.length * 18 + 3, W, 1, K.violet);
+        lines.forEach(([m, c], i) => text(m, W / 2, y0 + i * 18, GT % 20 < 12 ? c : K.white, { align: 'center', shadow: true, scale: m.length * 12 < W - 8 ? 2 : 1 }));
+      });
+      if (this.sec > 40) text(t('pressStart'), W / 2, 210, K.lav, { align: 'center', shadow: true });
+      return;
+    }
     if (this.t > 240) text(t('pressStart'), W / 2, 210, K.lav, { align: 'center', shadow: true });
   },
 };
@@ -8898,6 +8952,15 @@ const VIZ_STYLES = [
   { id: 'lasers', es: 'LÁSERES', en: 'LASERS' },
   { id: 'cube', es: 'POLÍGONOS', en: 'POLYGONS' },
   { id: 'mandala', es: 'MANDALA', en: 'MANDALA' },
+  // v0.34: visuales nuevas
+  { id: 'ridges', es: 'CORDILLERA DE SONIDO', en: 'SOUND RIDGES' },
+  { id: 'outrun', es: 'AUTOPISTA OUTRUN', en: 'OUTRUN HIGHWAY' },
+  { id: 'ntunnel', es: 'TÚNEL DE NEÓN', en: 'NEON TUNNEL' },
+  { id: 'spiral', es: 'GALAXIA', en: 'GALAXY' },
+  { id: 'glitch', es: 'GLITCH VHS', en: 'VHS GLITCH' },
+  { id: 'fireworks', es: 'FUEGOS ARTIFICIALES', en: 'FIREWORKS' },
+  { id: 'ledeq', es: 'ECUALIZADOR GIGANTE', en: 'GIANT EQUALIZER' },
+  { id: 'aurora', es: 'AURORA', en: 'AURORA' },
 ];
 // personajes que pueden bailar en las visuales
 const CAST_HEROES = ['tacho', 'tacha', 'gato', 'gata', 'humana', 'humano', 'palmera', 'palmero'];
@@ -8966,10 +9029,10 @@ const Viz = {
   // 3) salto al hiperespacio: velocidad = bajo
   warp(B, tt) {
     if (!this.stars) this.stars = Array.from({ length: 140 }, () => ({ x: rnd(-1, 1), y: rnd(-1, 1), z: rnd(0.05, 1) }));
-    const sp = 0.004 + B.bass * 0.03;
+    const sp = 0.004 + B.bass * 0.03, ks = W * 0.24;
     for (const s of this.stars) {
       const z0 = s.z; s.z -= sp; if (s.z <= 0.02) { s.x = rnd(-1, 1); s.y = rnd(-1, 1); s.z = 1; continue; }
-      seg(W / 2 + s.x / z0 * 60, H / 2 + s.y / z0 * 60, W / 2 + s.x / s.z * 60, H / 2 + s.y / s.z * 60, s.z < 0.3 ? K.white : acidCol(s.x * 9 + tt / 20), s.z < 0.3 ? 2 : 1);
+      seg(W / 2 + s.x / z0 * ks, H / 2 + s.y / z0 * 60, W / 2 + s.x / s.z * ks, H / 2 + s.y / s.z * 60, s.z < 0.3 ? K.white : acidCol(s.x * 9 + tt / 20), s.z < 0.3 ? 2 : 1);
     }
     const n = 64;
     for (let i = 0; i < n - 1; i++) { const a = this.val(B, i, n), b = this.val(B, i + 1, n); seg(i * W / (n - 1), H - 30 - a * 34, (i + 1) * W / (n - 1), H - 30 - b * 34, K.cyan, 2); }
@@ -8995,7 +9058,7 @@ const Viz = {
   city(B, tt) {
     vgrad(0, 0, W, H, [0x05021a, K.navy, K.indigo, K.purple]);
     drawStars(tt * 0.1, 0, 90, tt);
-    const mr = 14 + B.bass * 6; circ(200, 46, mr, K.cream); circ(206, 42, mr * 0.9, K.navy);
+    const mr = 14 + B.bass * 6, mx = W - 56; circ(mx, 46, mr, K.cream); circ(mx + 6, 42, mr * 0.9, K.navy);
     const n = 24, bw = W / n, base = H - 26;
     for (let i = 0; i < n; i++) {
       const h0 = 30 + ((i * 7919) % 53), v = this.val(B, i, n), h = h0 + v * 70, x = i * bw;
@@ -9011,7 +9074,7 @@ const Viz = {
   },
   // 7) osciloscopio: la onda como círculo, con estela
   scope(B, tt) {
-    for (let x = 0; x < W; x += 16) rect(x, 0, 1, H, 0x0a2a1a); for (let y = 0; y < H; y += 16) rect(0, y, W, 1, 0x0a2a1a);
+    for (let x = (W / 2) % 16; x < W; x += 16) rect(x, 0, 1, H, 0x0a2a1a); for (let y = 0; y < H; y += 16) rect(0, y, W, 1, 0x0a2a1a);
     const n = 96, pts = [];
     for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, v = this.val(B, i % 48, 48), r = 46 + v * 46 + Math.sin(a * 6 + tt * 0.1) * B.bass * 10; pts.push([W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r * 0.85]); }
     this.hist.unshift(pts); if (this.hist.length > 4) this.hist.pop();
@@ -9033,7 +9096,7 @@ const Viz = {
   },
   // 9) lluvia de letras con los nombres del disco
   rain(B, tt) {
-    if (!this.drops) this.drops = Array.from({ length: 32 }, (_, i) => ({ x: i * 8, y: rnd(-H, H), s: rnd(0.6, 1.6), w: pick(ALBUM) }));
+    const nd = Math.ceil(W / 8); if (!this.drops || this.drops.length !== nd) this.drops = Array.from({ length: nd }, (_, i) => ({ x: i * 8, y: rnd(-H, H), s: rnd(0.6, 1.6), w: pick(ALBUM) }));   // v0.34: tantas gotas como entren a lo ancho (21:9)
     const sp = 1 + B.bass * 5;
     for (const d of this.drops) {
       d.y += d.s * sp; const name = albumName(d.w).replace(/[^A-ZÁÉÍÓÚÑ0-9]/g, '') || 'PROPHECY';
@@ -9048,10 +9111,10 @@ const Viz = {
     if (this.flash > 0) { withAlpha(0.18 * this.flash, () => rect(0, 0, W, H, K.white)); this.flash--; }
     const cols = [K.red, K.lime, K.cyan, K.hot, K.gold, K.violet];
     for (let e = 0; e < 6; e++) {
-      const ex = 20 + e * 43, ey = H - 6;
+      const ex = W * (e + 0.5) / 6, ey = H - 6;   // v0.34: los cañones repartidos en todo el ancho
       for (let k = 0; k < 3; k++) {
         const a = -Math.PI / 2 + Math.sin(tt * 0.02 * (1 + e * 0.2) + k * 1.3 + e) * (0.6 + B.mid * 0.6);
-        const L = 260; const go = () => seg(ex, ey, ex + Math.cos(a) * L, ey + Math.sin(a) * L, cols[(e + k) % 6], 1 + B.bass * 2);
+        const L = W + 60; const go = () => seg(ex, ey, ex + Math.cos(a) * L, ey + Math.sin(a) * L, cols[(e + k) % 6], 1 + B.bass * 2);
         if (Q >= 3) glow(cols[(e + k) % 6], 6, go); else go();
       }
       rect(ex - 4, ey, 8, 6, K.dgray);
@@ -9069,7 +9132,7 @@ const Viz = {
       const P = V.map(([x, y, z]) => { let X = x * Math.cos(ay) - z * Math.sin(ay), Z = x * Math.sin(ay) + z * Math.cos(ay); let Y = y * Math.cos(ax) - Z * Math.sin(ax); Z = y * Math.sin(ax) + Z * Math.cos(ax); const p = 3 / (Z + 4.5); return [W / 2 + X * s * p, H / 2 + Y * s * p]; });
       for (const [a, b] of E) seg(P[a][0], P[a][1], P[b][0], P[b][1], acidCol(k * 2 + tt / 15), 1 + (k === 0 ? 1 : 0));
     }
-    const n = 32; for (let i = 0; i < n; i++) { const v = this.val(B, i, n); rect(i * 8, H - v * 30, 6, v * 30, acidCol(i + tt / 10)); }
+    const n = 32, bw = W / n; for (let i = 0; i < n; i++) { const v = this.val(B, i, n); rect(i * bw, H - v * 30, bw - 2, v * 30, acidCol(i + tt / 10)); }
   },
   // 12) mandala de seis pétalos con el espectro
   mandala(B, tt) {
@@ -9084,6 +9147,119 @@ const Viz = {
       }
     }
     const r = 8 + B.bass * 16; circ(W / 2, H / 2, r, K.hot); ring(W / 2, H / 2, r + 4, r + 4, K.gold, 1);
+  },
+  // 13) cordillera: el espectro de los últimos segundos como montañas de neón en fila
+  ridges(B, tt) {
+    vgrad(0, 0, W, H, [0x05010f, 0x12042a, 0x24063a]);
+    drawStars(tt * 0.05, 0, 70, tt);
+    const n = 48, row = []; for (let i = 0; i < n; i++) row.push(this.val(B, i, n));
+    if (!this.rid) this.rid = Array.from({ length: 18 }, () => row.map(v => v * 0.4));
+    if (tt - (this.ridT || 0) > 4) { this.rid = [row].concat(this.rid).slice(0, 18); this.ridT = tt; }
+    for (let r = this.rid.length - 1; r >= 0; r--) {   // de atrás (arriba, lo más viejo) hacia adelante (abajo, lo que suena ahora)
+      const R = this.rid[r], y0 = 40 + (17 - r) * 8.5, amp = 14 + (17 - r) * 2.4, pts = [];
+      for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * W, mid = 1 - Math.abs(i / (n - 1) - 0.5) * 2; pts.push(x, y0 + 60 - R[(i + r) % n] * amp * (0.25 + mid)); }
+      poly(0x05010f, 0, H, ...pts, W, H);
+      const c = r === 0 ? K.white : acidCol(r * 0.6 + tt / 20);
+      for (let i = 0; i < n - 1; i++) seg(pts[i * 2], pts[i * 2 + 1], pts[i * 2 + 2], pts[i * 2 + 3], c, r === 0 ? 2 : 1);
+    }
+  },
+  // 14) autopista outrun: ruta, palmeras que pasan al ritmo y el sol de fondo
+  outrun(B, tt) {
+    const hz = 100; vgrad(0, 0, W, hz, [0x14063a, K.purple, K.magenta, K.hot, K.tang]);
+    const r = 34 + B.bass * 10, sun = () => { circ(W / 2, hz - 6, r, K.gold); for (let i = 0; i < 5; i++) rect(W / 2 - r, hz - 20 + i * 4, r * 2, 1 + i * 0.7, K.hot); };
+    if (Q >= 3) glow(K.tang, 12, sun); else sun();
+    for (let i = 0; i < 9; i++) { const mx = ((i * 97) % W) - 20, mh = 14 + ((i * 37) % 22); poly(0x2a0a4a, mx, hz, mx + 30, hz - mh, mx + 64, hz); }
+    rect(0, hz, W, H - hz, 0x0c0418);
+    const sp = tt * (0.03 + B.bass * 0.05);
+    for (let i = 0; i < 14; i++) { const p = ((i + sp) % 14) / 14, y = hz + Math.pow(p, 2.4) * (H - hz); rect(0, y, W, 1 + p * 2, 0x3a0a5a); }
+    poly(0x1a0a28, W / 2 - 6, hz, W / 2 + 6, hz, W / 2 + W * 0.42, H, W / 2 - W * 0.42, H);
+    seg(W / 2 - 6, hz, W / 2 - W * 0.42, H, K.hot, 2); seg(W / 2 + 6, hz, W / 2 + W * 0.42, H, K.hot, 2);
+    for (let i = 0; i < 8; i++) { const p = ((i + sp * 1.5) % 8) / 8, y = hz + Math.pow(p, 2.2) * (H - hz), h = 1 + p * 8; rect(W / 2 - 1 - p, y, 2 + p * 2, h, K.gold); }
+    for (let side of [-1, 1]) for (let i = 0; i < 5; i++) {
+      const p = ((i + sp * 1.5 + (side > 0 ? 0.5 : 0)) % 5) / 5, k = Math.pow(p, 2.2), y = hz + k * (H - hz), x = W / 2 + side * (8 + k * W * 0.55), s = 0.15 + k * 1.6;
+      rect(x - 1.2 * s, y - 34 * s, 2.4 * s, 34 * s, 0x10061c);
+      for (let f = 0; f < 5; f++) { const a = -Math.PI / 2 + (f - 2) * 0.62 + Math.sin(tt * 0.05 + i) * 0.08; seg(x, y - 34 * s, x + Math.cos(a) * 18 * s, y - 34 * s + Math.sin(a) * 6 * s + 7 * s, 0x10061c, Math.max(1, 3 * s)); }
+    }
+    const n = 32; for (let i = 0; i < n; i++) { const v = this.val(B, i, n); withAlpha(0.5, () => rect(i * W / n, hz - v * 22, W / n - 1, v * 22, K.cyan)); }
+  },
+  // 15) túnel de neón: rectángulos que vienen hacia la pantalla, cada uno con una banda del espectro
+  ntunnel(B, tt) {
+    rect(0, 0, W, H, 0x020008);
+    const sp = (tt * (0.012 + B.bass * 0.03)) % 1, N = 16;
+    for (let k = N; k >= 0; k--) {
+      const z = (k - sp) / N; if (z <= 0.02) continue;
+      const s = 0.13 / z, w = W * s, h = H * s, v = this.val(B, k % 16, 16), cx = W / 2 + Math.sin(tt * 0.02 + z * 3) * 20 * (1 - z), cy = H / 2 + Math.cos(tt * 0.017 + z * 2) * 10 * (1 - z);
+      const c = acidCol(k + tt / 12), lw = Math.max(1, (1 - z) * 4 + v * 3), go = () => { G.strokeStyle = col(c); G.lineWidth = lw; G.strokeRect(cx - w / 2, cy - h / 2, w, h); };
+      withAlpha(clamp(1.2 - z, 0, 1), () => (Q >= 3 ? glow(c, 8, go) : go()));
+    }
+    withAlpha(0.8, () => acidText('PROPHECY', W / 2, H / 2 - 7, { scale: 2, amp: 1 + B.bass * 3, melt: B.mid }));
+  },
+  // 16) galaxia: brazos de puntos que giran más rápido con el bajo
+  spiral(B, tt) {
+    vgrad(0, 0, W, H, [0x000000, 0x0a0420, 0x000000]);
+    if (this.spA == null) this.spA = 0; this.spA += 0.004 + B.bass * 0.02;
+    const arms = 4, n = 70, R = Math.min(W, H * 1.8) * 0.52;
+    for (let a = 0; a < arms; a++) for (let i = 0; i < n; i++) {
+      const p = i / n, ang = this.spA + a * Math.PI * 2 / arms + p * 5.2, v = this.val(B, i % 32, 32), r = p * R * (0.9 + v * 0.2);
+      const x = W / 2 + Math.cos(ang) * r, y = H / 2 + Math.sin(ang) * r * 0.55, sz = 1 + (1 - p) * 1.5 + v * 2;
+      rect(x - sz / 2, y - sz / 2, sz, sz, p < 0.12 ? K.white : acidCol(a * 2 + p * 6 + tt / 18));
+    }
+    const c = 10 + B.bass * 14, core = () => circ(W / 2, H / 2, c, K.cream); if (Q >= 3) glow(K.gold, 14, core); else core();
+  },
+  // 17) glitch VHS: el logo cortado en franjas que saltan con el bajo, barras de color y ruido
+  glitch(B, tt) {
+    const bars = [K.white, K.gold, K.cyan, K.lime, K.hot, K.red, K.blue2];
+    bars.forEach((c, i) => rect(i * W / 7, 0, W / 7 + 1, H, c));
+    withAlpha(0.72, () => rect(0, 0, W, H, 0x08040c));
+    const jit = B.bass > 0.55 || (tt % 90) < 6;
+    acidText('PROPHECY', W / 2, H / 2 - 24, { scale: 3, amp: 1, melt: 0 }); acidText('MANTRIXA', W / 2, H / 2 + 14, { scale: 2, amp: 1, melt: 0 });
+    if (jit) {   // franjas de la imagen corridas de lugar, como cinta mordida
+      const ws = Gfx.ws || 1, cv = G.canvas;
+      for (let i = 0; i < 7; i++) { const y = Math.floor(rnd(0, H - 10)), h = Math.floor(rnd(2, 10)), o = Math.round((Math.random() * 2 - 1) * 26); G.save(); G.setTransform(1, 0, 0, 1, 0, 0); G.drawImage(cv, 0, y * ws, W * ws, h * ws, o * ws, y * ws, W * ws, h * ws); G.restore(); }
+    }
+    for (let i = 0; i < 40 + B.hi * 160; i++) rect(Math.random() * W, Math.random() * H, 1 + Math.random() * 6, 1, Math.random() < 0.5 ? K.white : K.gray);
+    const ty = (tt * 1.6) % (H + 40) - 20; withAlpha(0.25, () => rect(0, ty, W, 10, K.white));
+    text('PLAY ►', 10, 8, K.white, { shadow: true }); text(fmtTime(Music.time()), W - 10, 8, K.white, { align: 'right', shadow: true });
+  },
+  // 18) fuegos artificiales: cada golpe de bajo lanza uno
+  fireworks(B, tt) {
+    vgrad(0, 0, W, H, [0x020010, 0x0a0428, 0x1a0838]);
+    drawStars(0, 0, 120, tt);
+    if (!this.fw) this.fw = [];
+    if ((World.beatEdge && B.bass > 0.35) || (!B.f && tt % 40 === 0) || this.fw.length === 0) {
+      const x = rnd(W * 0.12, W * 0.88), y = rnd(40, 110), c = pick([K.hot, K.gold, K.cyan, K.lime, K.violet, K.white]), n = 34;
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, v = rnd(0.8, 1.6) * (1 + B.mid); this.fw.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 70, c }); }
+    }
+    for (const p of this.fw) { p.x += p.vx; p.y += p.vy; p.vy += 0.025; p.vx *= 0.985; p.l--; withAlpha(clamp(p.l / 40, 0, 1), () => rect(p.x - 1, p.y - 1, 2, 2, p.c)); }
+    this.fw = this.fw.filter(p => p.l > 0).slice(-700);
+    const n = 40; for (let i = 0; i < n; i++) { const v = this.val(B, i, n), x = i * W / n; rect(x, H - 6 - v * 18, W / n - 1, v * 18 + 6, 0x08041a); }
+  },
+  // 19) ecualizador gigante de LEDs con el pico que cae de a poco
+  ledeq(B, tt) {
+    rect(0, 0, W, H, 0x050505);
+    const n = Math.max(16, Math.floor(W / 16)), bw = W / n, seg_ = 18, sh = (H - 40) / seg_;
+    if (!this.peak || this.peak.length !== n) this.peak = new Array(n).fill(0);
+    for (let i = 0; i < n; i++) {
+      const v = this.val(B, i, n), on = Math.round(v * seg_); this.peak[i] = Math.max(this.peak[i] - 0.15, on);
+      for (let k = 0; k < seg_; k++) {
+        const y = H - 20 - (k + 1) * sh, c = k > seg_ * 0.8 ? K.red : k > seg_ * 0.55 ? K.gold : K.lime;
+        rect(i * bw + 2, y + 1, bw - 4, sh - 2, k < on ? c : 0x161616);
+      }
+      rect(i * bw + 2, H - 20 - Math.ceil(this.peak[i]) * sh - 2, bw - 4, 2, K.white);
+    }
+    text(albumName(ALBUM[Juke.i]).slice(0, 30), W / 2, H - 13, K.lime, { align: 'center' });
+  },
+  // 20) aurora: cortinas de luz que ondulan con los medios y se encienden con el bajo
+  aurora(B, tt) {
+    vgrad(0, 0, W, H, [0x000008, 0x02081a, 0x061028]);
+    drawStars(tt * 0.02, 0, H - 50, tt);
+    const cols = [K.lime, K.mint, K.cyan, K.violet];
+    for (let c = 0; c < 4; c++) for (let x = 0; x < W; x += 3) {
+      const v = this.val(B, Math.floor(x / W * 32), 32), y = 50 + c * 14 + Math.sin(x * 0.02 + tt * 0.02 + c) * 18 + Math.sin(x * 0.051 - tt * 0.013) * 8, h = 30 + v * 70 + B.bass * 20;
+      withAlpha(0.12 + v * 0.25, () => vgrad(x, y, 3, h, [cols[c], 0x000008]));
+    }
+    rect(0, H - 34, W, 34, 0x02040a);
+    for (let i = 0; i < W; i += 24) poly(0x02040a, i - 10, H - 34, i + 2, H - 58 - ((i * 13) % 14), i + 14, H - 34);
   },
   // ---------- personajes bailando ----------
   castList() {
@@ -9160,7 +9336,7 @@ Scenes.viz = {
   cur() { return Viz.style(); },
   drawWorld() { Viz.draw(false); },
   drawUI() {
-    if (this.msg > 0) { const a = Math.min(1, this.msg / 20); withAlpha(a, () => { box(48, 96, 160, 24, K.hot); text(this.msgT, W / 2, 105, K.white, { align: 'center' }); }); }
+    if (this.msg > 0) { const a = Math.min(1, this.msg / 20); withAlpha(a, () => { const bw = Math.max(160, textW(this.msgT) + 20); box(W / 2 - bw / 2, 96, bw, 24, K.hot); text(this.msgT, W / 2, 105, K.white, { align: 'center' }); }); }
     if (this.hud <= 0) return;
     const a = Math.min(1, this.hud / 30), k = ALBUM[Juke.i], m = Music.meta[k], d = (m && m.dur) || 1, tt = Music.time();
     withAlpha(a, () => {
@@ -9347,10 +9523,12 @@ Scenes.invest = {
     this.idleT = 0; this.misses = 0;   // ayudas automáticas si tarda (OPCIONES > AYUDAS)
     this.mx = W / 2; this.my = (World.zMin + World.zMax) / 2;
     const zr = () => rnd(World.zMin + 2, World.zMax), xr = () => this.wx + rnd(16, VIEW_W - 16);
-    const zc = () => rnd(World.zMin + 10, Math.min(World.zMax, H - 36)), xc = () => this.wx + rnd(26, VIEW_W - 26);   // v0.33: las pistas, siempre a la vista
+    const zc = () => rnd(World.zMin + 12, Math.min(World.zMax - 2, H - 40)), xc = () => this.wx + rnd(30, W - 30);   // v0.34: las pistas, siempre en la primera pantalla
     // pistas: siempre un héroe escondido + dos objetos
     const target = pick(INV_HEROES), objs = ['vinyl', 'ufo', 'tape', 'chip'].sort(() => Math.random() - 0.5).slice(0, 2);
     this.clues = [{ kind: 'hero', id: target, x: xc(), z: zc() }].concat(objs.map(k => ({ kind: k, x: xc(), z: zc() })));
+    for (let k = 0; k < 3; k++) this.clues[k].x = this.wx + 30 + (W - 60) * (k + rnd(0.15, 0.85)) / 3;   // una pista por tercio de pantalla
+    this.clues.sort(() => Math.random() - 0.5);
     this.clues.forEach(c => { c.f = chance(0.5) ? 1 : -1; c.ph = rnd(0, 8); c.hox = rnd(-26, 26); c.hoz = rnd(-10, 10); });
     // la multitud: todo el elenco menos el héroe buscado
     const n = 46 + this.lv * 4; this.crowd = [];
@@ -9370,12 +9548,17 @@ Scenes.invest = {
     // señuelos: la misma pinta que el héroe pero con otro sexo / versión no; objetos falsos parecidos
     Music.play('stage' + (this.lv + 1));
   },
+  // v0.34: dónde se ve de verdad una pista en pantalla (en 32 bits el escenario 3D la achica hacia el centro)
+  scr(c) {
+    const cam = this.wx + this.cx, ax = c.x - cam;
+    if (World.p3 && window.Stage3D && Stage3D.s) { const s = Stage3D.s(c.z); return { x: W / 2 + (ax - W / 2) * s, y: c.z, s }; }
+    return { x: ax, y: c.z, s: 1 };
+  },
   pickClue(px, py) {
-    const cam = this.wx + this.cx;
     for (const c of this.clues) {
       if (c.got) continue;
-      const sx = c.x - cam, sy = c.z, h = c.kind === 'hero' ? Math.min(30, (SPRITE_DATA[c.id] || { h: 34 }).h * 0.75) : 10;
-      if (Math.abs(px - sx) < 11 && py > sy - h - 4 && py < sy + 4) return c;
+      const P = this.scr(c), h = (c.kind === 'hero' ? Math.min(30, (SPRITE_DATA[c.id] || { h: 34 }).h * 0.75) : 12) * P.s;
+      if (Math.abs(px - P.x) < Math.max(8, 11 * P.s) && py > P.y - h - 4 && py < P.y + 5) return c;
     }
     return null;
   },
@@ -9412,7 +9595,7 @@ Scenes.invest = {
         if (this.found.length >= this.clues.length) { this.state = 'clear'; this.stT = 0; this.score += Math.round(this.time) * 100; Sound.play('oneup'); }
       } else { this.time -= 5; this.wrongT = 40; this.wx0 = this.mx; this.wy0 = this.my; this.misses++; Sound.play('back'); }
     }
-    if (Input.pressed(0, 'dance') || Input.pressed(0, 'spc') || Input.keyEdge('KeyB') || padEdgeAny(1) || helpTap) { const c = this.clues.find(q => !q.got); if (c) { this.hint = c; this.hintT = 150; this.time -= 10; Sound.play('warn'); } }
+    if (Input.pressed(0, 'dance') || Input.pressed(0, 'spc') || Input.keyEdge('KeyB') || padEdgeAny(1) || helpTap) { const c = this.clues.find(q => !q.got); if (c) { this.hint = c; this.hintT = 150; this.time -= 10; Sound.play('warn'); const ax = c.x - this.wx; if (ax < this.cx + 20 || ax > this.cx + W - 20) this.cx = clamp(ax - W / 2, 0, VIEW_W - W); } }
     if (this.time <= 0) { this.time = 0; this.state = 'timeout'; this.stT = 0; Sound.play('die'); }
   },
   drawWorld() {
@@ -9442,11 +9625,11 @@ Scenes.invest = {
       };
       if (p3) persp(c.x, c.z, cam, fn); else fn();
     }
-    if (this.hintT > 0 && this.hint) { const sx = this.hint.x - cam, r = 40 + Math.sin(GT * 0.2) * 4; if (GT & 2) ring(sx + 10, this.hint.z - 10, r, r * 0.7, K.gold, 2); }
+    if (this.hintT > 0 && this.hint) { const P = this.scr(this.hint), r = (this.hintT > 100 ? 40 : 16 + (this.hintT / 100) * 24) + Math.sin(GT * 0.2) * 3; if (GT & 2) ring(P.x, P.y - 10 * P.s, r, r * 0.7, K.gold, 2); }
     // ayuda automática: si tarda, un círculo grande (25 s) y después uno justo (40 s)
     const ah = this.autoHint();
     if (ah && !(this.hintT > 0)) {
-      const c = ah.c, close = ah.lv === 2, sx = c.x - cam + (close ? 0 : c.hox), sy = c.z - 10 + (close ? 0 : c.hoz);
+      const c = ah.c, close = ah.lv === 2, P = this.scr(c), sx = P.x + (close ? 0 : c.hox), sy = P.y - 10 * P.s + (close ? 0 : c.hoz);
       const r = (close ? 22 : 58) + Math.sin(GT * 0.12) * 3;
       if (sx > -r && sx < W + r) withAlpha(close ? 0.9 : 0.55, () => { ring(sx, sy, r, r * 0.7, close ? K.lime : K.cyan, close ? 2 : 1); if (!close) ring(sx, sy, r - 4, (r - 4) * 0.7, K.cyan, 1); });
     }
