@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.35b</title>
+<title>PROPHECY — prototipo v0.35c</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -1248,7 +1248,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.35B', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.35C', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'CRÉDITOS', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1294,7 +1294,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.35B', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.35C', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'CREDITS', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -2174,25 +2174,40 @@ function pr3dClip(e, id) {
   const T = e._p3, n = PR3D.n(id, r[0]);
   return { a: r[0], p: T && T.raw != null ? T.raw : ((r[1] % n) + 0.5) / n };
 }
-// v0.35: héroes en 3D en vivo (32 bits) con los mismos movimientos: combo de 3 golpes, patada voladora, caídas
-const PR3D_HCHAIN = ['jab_r', 'hook', 'upper'];
+// v0.35c: héroes en 3D en vivo (32 bits): cada uno pelea a su manera, combo de 3 golpes visible y su especial animado
+const PR3D_HSTYLE = {
+  tacho:   { chain: ['hook', 'elbow', 'upper'], air: 'flyfist', sp: 'sp_trash', spDur: 52 },          // pesado: piñas cortas y cerradas
+  gato:    { chain: ['jab_r', 'upper', 'roundhouse'], air: 'flykick', sp: 'sp_claws', spDur: 34 },    // ágil: zarpazo, zarpazo saltando y patada giratoria
+  humano:  { chain: ['jab_r', 'hook', 'highkick'], air: 'flykick', sp: 'sp_tornado', spDur: 50 },     // equilibrado: boxeo + patada alta
+  palmera: { chain: ['hook', 'elbow', 'upper'], air: 'flyfist', sp: 'slam', spDur: 44 },             // largo: latigazo del tronco y las hojas; el susto: se desploma y se levanta
+};
 function pr3dHeroClip(p) {
   if (OPT.pr3d === false || p.weap || p.veh) return null;
-  const st = p.state, t = p.t || 0, T = p._p3 || (p._p3 = { st: null, t0: 0 });
-  if (T.st !== st) { T.st = st; T.t0 = GT; }
+  const S = PR3D_HSTYLE[p.ch.id] || PR3D_HSTYLE.humano, st = p.state, t = p.t || 0;
+  const T = p._p3 || (p._p3 = { st: null, t0: 0, hitN: 0 });
+  if (T.st !== st) { T.st = st; T.t0 = GT; if (st === 'hurt') T.hitN++; }
   const c = (a, q) => ({ a, p: q });
   switch (st) {
     case 'idle': return c('stance', (GT % 102) / 102);
-    case 'walk': return c(p.running ? 'run' : 'walk', ((p.dist3 || 0) / (p.running ? 27 : 28)) % 1);
+    case 'walk': return p.running ? c('run', ((p.dist3 || 0) / 40) % 1) : c('walk', ((p.dist3 || 0) / 26) % 1);
     case 'dance': return c('taunt', World.beatPos % 1);
-    case 'attack': { const a = PR3D_HCHAIN[(p.chain || 0) % 3], h = PR3D_HIT[a] || 0.4; return c(a, t < 5 ? h * t / 5 : Math.min(1, h + (1 - h) * (t - 5) / 12)); }
-    case 'jump': return p.kicked ? c('flykick', Math.min(0.75, 0.25 + (GT - T.t0) / 40)) : c('jump', Math.min(0.75, 0.3 + (GT - T.t0) / 60));
-    case 'land': return c('jump', Math.min(1, 0.8 + t / 30));
-    case 'hurt': return c(t & 16 ? 'hit_body' : 'hit_face', Math.min(0.85, t / 16 * 0.85));
+    case 'attack': {   // 15 cuadros: carga (0-3), golpe (3-7), vuelta (7-15); a los 9 encadena el siguiente
+      const a = S.chain[(p.chain || 0) % 3], h = PR3D_HIT[a] || 0.4;
+      return c(a, t < 3 ? h * t / 3 : t <= 7 ? h + 0.12 * (t - 3) / 4 : Math.min(1, h + 0.12 + (1 - h - 0.12) * (t - 7) / 8));
+    }
+    case 'jump': {
+      if (p.kicked) return c(S.air, Math.min(0.62, 0.22 + (p.kickT || 0) / 26));
+      const up = p.vy > 0; return c('jump', up ? 0.32 + 0.12 * (1 - Math.min(1, p.vy / 4)) : Math.min(0.72, 0.46 + 0.26 * Math.min(1, -p.vy / 4)));
+    }
+    case 'land': return c('jump', Math.min(1, 0.8 + t / 25));
+    case 'special': return c(S.sp, Math.min(1, t / S.spDur));
+    case 'toss': return c('shoulderthrow', Math.min(1, 0.15 + t / 30));
+    case 'hurt': return c(T.hitN & 1 ? 'hit_body' : 'hit_face', t < 6 ? 0.15 * t / 6 : 0.15 * Math.max(0, 1 - (t - 6) / 10));   // se dobla y se recompone, sin salir volando
+    case 'grabbed': return c('hit_body', 0.25 + 0.2 * Math.abs(Math.sin(GT * 0.25)));
+    case 'frozen': return c('block', 0.7);
     case 'knock': case 'drop': return c('flyup', Math.min(0.5, t / 36));
     case 'down': return c('flyup', Math.min(1, 0.5 + t / 16));
-    case 'getup': return c('standup', Math.min(1, 0.35 + t / 24));
-    case 'toss': return c('shoulderthrow', Math.min(1, t / 34));
+    case 'getup': return c('standup', Math.min(1, 0.35 + t / 20));
   }
   return null;
 }
@@ -7161,7 +7176,7 @@ const G3D = {
   want() {
     if (this.state === 'idle') {
       this.state = 'loading';
-      const s = document.createElement('script'); s.src = 'lib/stage3d.v19.js';
+      const s = document.createElement('script'); s.src = 'lib/stage3d.v20.js';
       s.onload = () => { this.state = window.Stage3D && Stage3D.init() ? 'ready' : 'fail'; if (this.state === 'ready') { Stage3D.setStyle(PS1 ? 'ps1' : 'flash'); const im = new Image(); im.onload = () => Stage3D.setAtlas(im); im.src = 'bg/v1/ps1tex.webp'; } if (this.state === 'ready' && Stage3D.setW) Stage3D.setW(W); if (this.state === 'ready' && World.players) H3D.preload(World.players.map(p => H3D.id(p))); };
       s.onerror = () => { this.state = 'fail'; };
       document.head.appendChild(s);
@@ -7243,7 +7258,7 @@ const H3D = {
       wpn: !!p.weap && !['knock', 'down', 'drop', 'special'].includes(p.state), hand: true,
     };
     H3D.objPose(P, p.state, p.t || 0, 40);
-    Hero3D.loadClips('lib/clips35.json');
+    Hero3D.loadClips('lib/clips35c.json');
     P.clip = Hero3D.clips ? pr3dHeroClip(p) : null;   // v0.35: movimientos nuevos
     if (P.clip && !Hero3D.hasClip(P.clip.a)) P.clip = null;
     let r;
@@ -7290,7 +7305,7 @@ const E3D = {
     const disco = e.state === 'groove' || e.state === 'party';
     const P = { f: e.facing, pose: this.pose(e, o), dist: e.dist3, t: GT + (e.zoff | 0) * 7, prog: 1, chain: 0, beat: World.beatN + Math.round(e.zoff || 0), beatPh: World.beatPh, flash: !!o.flash, star: false, rim: disco ? acidCol(GT / 6) : 0xff3060,
       wpn: !!e.weap && !['knock', 'down', 'dying', 'tossed', 'hurt'].includes(e.state), hand: !!e.weap };
-    Hero3D.loadClips('lib/clips35.json');
+    Hero3D.loadClips('lib/clips35c.json');
     P.clip = Hero3D.clips ? pr3dClip(e, id) : null;   // v0.35: los 33 movimientos nuevos también en 3D en vivo
     if (P.clip && !Hero3D.hasClip(P.clip.a)) P.clip = null;
     if (P.pose === 'pick') { const t = e.t || 0; P.pk = t < 6 ? t / 6 : Math.max(0, 1 - (t - 6) / 6); P.show = 0; }
