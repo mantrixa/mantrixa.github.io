@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.37</title>
+<title>PROPHECY — prototipo v0.38</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -1119,18 +1119,22 @@ async function analyzeAudio(blob) {
 
 // ---------- música: tus temas (se guardan en este navegador) ----------
 // Temas originales del disco PROPHECY (vienen con el juego; el usuario puede reemplazarlos)
-const DEFAULT_TRACKS = {"title": {"file": "music/title_v36.mp3", "name": "T16 Pasaje Orbital", "bpm": 123, "dur": 251.31, "norm": 0.586, "off": 0.4},
-  "select": {"file": "music/select_v36.mp3", "name": "T03 Deriva", "bpm": 100, "dur": 312.4, "norm": 0.729, "off": 0.4},
-  "stage1": {"file": "music/stage1_v36.mp3", "name": "T15 Dinero Sucio", "bpm": 118, "dur": 305.48, "norm": 0.56, "off": 0.441},
-  "stage2": {"file": "music/stage2_v36.mp3", "name": "T25 Velocidad Crucero", "bpm": 118, "dur": 235.32, "norm": 0.528, "off": 0.395},
-  "stage3": {"file": "music/stage3_v36.mp3", "name": "T13 Motor Fantasma", "bpm": 116, "dur": 203.93, "norm": 0.541, "off": 0.395},
-  "stage4": {"file": "music/stage4_v36.mp3", "name": "T20 Fiebre Funk", "bpm": 120, "dur": 295.4, "norm": 0.511, "off": 0.416},
-  "stage5": {"file": "music/stage5_v36.mp3", "name": "T22 Maquina de Groove", "bpm": 116, "dur": 300.4, "norm": 0.56, "off": 0.416},
-  "stage6": {"file": "music/stage6_v36.mp3", "name": "T07 Sangre de Neon", "bpm": 118, "dur": 236.33, "norm": 0.782, "off": 0.395},
-  "stage7": {"file": "music/stage7_v36.mp3", "name": "T26 Turbo Nocturno", "bpm": 116, "dur": 210.4, "norm": 0.493, "off": 0.395},
-  "stage8": {"file": "music/stage8_v36.mp3", "name": "T14 Ruta Nocturna", "bpm": 142.6, "dur": 219.19, "norm": 0.471, "off": -0.026},
-  "boss": {"file": "music/boss_v36.mp3", "name": "T21 Sol de Medianoche", "bpm": 124, "dur": 253.95, "norm": 0.541, "off": 0.395},
-  "credits": {"file": "music/credits_v36.mp3", "name": "T12 Titan", "bpm": 142.6, "dur": 214.14, "norm": 0.689, "off": -0.021}};
+const DEFAULT_TRACKS = {
+  title: {file:'music/title_v38.mp3', name:'T16 Pasaje Orbital', bpm:123, dur:244.08, norm:0.681, off:0.400},
+  select: {file:'music/select_v38.mp3', name:'T03 Deriva', bpm:100, dur:314.83, norm:0.614, off:0.400},
+  stage1: {file:'music/stage1_v38.mp3', name:'T15 Dinero Sucio', bpm:118, dur:309.60, norm:0.505, off:0.400},
+  stage2: {file:'music/stage2_v38.mp3', name:'T25 Velocidad Crucero', bpm:118, dur:233.30, norm:0.566, off:0.400},
+  stage3: {file:'music/stage3_v38.mp3', name:'T13 Motor Fantasma', bpm:116, dur:207.34, norm:0.547, off:0.400},
+  stage4: {file:'music/stage4_v38.mp3', name:'T20 Fiebre Funk', bpm:120, dur:293.93, norm:0.482, off:0.400},
+  stage5: {file:'music/stage5_v38.mp3', name:'T22 Maquina de Groove', bpm:116, dur:301.63, norm:0.517, off:0.400},
+  stage6: {file:'music/stage6_v38.mp3', name:'T07 Sangre de Neon', bpm:118, dur:234.34, norm:0.488, off:0.400},
+  stage7: {file:'music/stage7_v38.mp3', name:'T26 Turbo Nocturno', bpm:116, dur:228.70, norm:0.511, off:0.400},
+  stage8: {file:'music/stage8_v38.mp3', name:'T14 Ruta Nocturna', bpm:142.6, dur:217.46, norm:0.553, off:-0.021},
+  boss: {file:'music/boss_v38.mp3', name:'T21 Sol de Medianoche', bpm:124, dur:253.75, norm:0.493, off:0.400},
+  credits: {file:'music/credits_v38.mp3', name:'T12 Titan', bpm:142.6, dur:213.50, norm:0.547, off:-0.021},
+  finale: {file:'music/finale_v38.mp3', name:'T29 Mirada de Acero', bpm:94.4, dur:274.70, norm:0.523, off:0.400},
+  ending: {file:'music/ending_v38.mp3', name:'T31 Costa Infinita', bpm:79, dur:242.83, norm:0.560, off:0.400},
+  final: {file:'music/final_v38.mp3', name:'T30 Nunca Morir', bpm:103.8, dur:245.90, norm:0.523, off:0.400}};
 const DEF_BPM_KEY = 'prophecy_defbpm';
 const normName = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 function sameTrack(fileName, defName) { const t = normName(String(defName).replace(/^T\d+\s+/, '')); return t.length > 3 && normName(fileName).includes(t); }
@@ -1236,7 +1240,7 @@ const Music = {
       this.blobs[key] = URL.createObjectURL(b); this.blobOrder.push(key);
       // en memoria como mucho 7 temas (los que no suenan ahora se liberan primero)
       while (this.blobOrder.length > 7) {
-        const i = this.blobOrder.findIndex(k => k !== this.cur && k !== 'boss'); if (i < 0) break;
+        const i = this.blobOrder.findIndex(k => k !== this.cur && k !== 'boss' && k !== 'final'); if (i < 0) break;
         const k = this.blobOrder.splice(i, 1)[0]; URL.revokeObjectURL(this.blobs[k]); delete this.blobs[k];
       }
     }).catch(() => {}).then(() => { delete this.fetching[key]; });
@@ -1261,7 +1265,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.37', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.38', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'CRÉDITOS', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1285,7 +1289,7 @@ const I18N = {
     mdArc1: 'EL CLÁSICO: CONTINUES LIMITADOS', mdArc2: 'COMO EN EL ARCADE (VER OPCIONES)',
     pressTouch: 'TOCÁ LA PANTALLA', oTouch: 'CONTROLES TÁCTILES', fsNo: 'SIN PANTALLA COMPLETA ACÁ: GIRÁ EL CELU', fsIOS: 'COMPARTIR > AGREGAR A INICIO',
     tb_dance: 'BAILE', tb_atk: 'GOLPE', tb_spc: 'ESPECIAL', tb_jmp: 'SALTO', tb_start: 'PAUSA',
-    musTitle: 'MÚSICA DEL DISCO', mk_title: 'MENÚ', mk_select: 'SELECCIÓN', mk_boss: 'JEFES', mk_credits: 'CRÉDITOS', mk_stage: 'ESCENA',
+    musTitle: 'MÚSICA DEL DISCO', mk_title: 'MENÚ', mk_select: 'SELECCIÓN', mk_boss: 'JEFES', mk_credits: 'FINALES', mk_finale: 'FINALES', mk_ending: 'CRÉDITOS', mk_final: 'JEFE FINAL', mk_stage: 'ESCENA',
     musHint1: 'OK: REEMPLAZAR · ←→ BPM · SUPR/Y: ORIGINAL', musHint2: 'O ARRASTRÁ UN AUDIO SOBRE EL JUEGO', musHint3: 'VERDE: DISCO ORIGINAL · DORADO: PROPIO',
     analyzing: 'ANALIZANDO', musicTo: 'MÚSICA →', notAudio: 'ESO NO ES UN AUDIO',
     introHint: 'ATAQUE: SEGUIR · START: SALTAR',
@@ -1307,7 +1311,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.37', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.38', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'CREDITS', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -1331,7 +1335,7 @@ const I18N = {
     mdArc1: 'THE CLASSIC: LIMITED CONTINUES', mdArc2: 'JUST LIKE THE ARCADE (SEE OPTIONS)',
     pressTouch: 'TAP THE SCREEN', oTouch: 'TOUCH CONTROLS', fsNo: 'NO FULLSCREEN HERE: TURN YOUR PHONE', fsIOS: 'SHARE > ADD TO HOME SCREEN',
     tb_dance: 'DANCE', tb_atk: 'HIT', tb_spc: 'SPECIAL', tb_jmp: 'JUMP', tb_start: 'PAUSE',
-    musTitle: 'ALBUM MUSIC', mk_title: 'MENU', mk_select: 'SELECT', mk_boss: 'BOSSES', mk_credits: 'CREDITS', mk_stage: 'STAGE',
+    musTitle: 'ALBUM MUSIC', mk_title: 'MENU', mk_select: 'SELECT', mk_boss: 'BOSSES', mk_credits: 'ENDINGS', mk_finale: 'ENDINGS', mk_ending: 'CREDITS', mk_final: 'FINAL BOSS', mk_stage: 'STAGE',
     musHint1: 'OK: REPLACE · ←→ BPM · DEL/Y: ORIGINAL', musHint2: 'OR DROP AN AUDIO FILE ON THE GAME', musHint3: 'GREEN: ALBUM ORIGINAL · GOLD: YOUR OWN',
     analyzing: 'ANALYZING', musicTo: 'MUSIC →', notAudio: 'THAT IS NOT AN AUDIO FILE',
     introHint: 'ATTACK: NEXT · START: SKIP',
@@ -6863,7 +6867,7 @@ const World = {
     // modo ritmo: el tema arranca justo con la escena. Modo disco: si ya venía sonando desde el cartel, no se reinicia (el reloj se acomoda al tema)
     if (this.rhythm) Music.play(this.stageKey(), true);
     else if (this.kind === 'disco') { if (Music.cur === this.stageKey() && Music.playing()) this.stageT = Music.time(); else Music.play(this.stageKey(), true); }
-    Music.prefetch('boss'); if (STAGES[si + 1]) Music.prefetch('stage' + (si + 2));
+    Music.prefetch('boss'); if (STAGES[si].areas.some(a => a.boss === 'superprofeta')) Music.prefetch('final'); if (STAGES[si + 1]) Music.prefetch('stage' + (si + 2));
     this.startArea(area);
     for (const p of this.players) p.tagT = 150;   // cartel PLAYER 1/2 arriba de cada uno
   },
@@ -7082,12 +7086,14 @@ const World = {
     this.enemies.push(e);
     return e;
   },
+  // v0.38: T30 "Nunca Morir" suena solo en el jefe final
+  bossKey() { return this.A && this.A.boss === 'superprofeta' ? 'final' : 'boss'; },
   spawnBoss() {
     this.bossSpawned = true; this.lockX = this.cam.x;
     const b = new Boss(this.A.boss, this.cam.x + W + 30, (this.zMin + this.zMax) / 2);
     this.boss = b; this.enemies.push(b);
     this.banner = tn(b.def.name); this.bannerT = 140;
-    if (!this.rhythm && this.kind !== 'disco' && Music.has('boss')) Music.play('boss');
+    if (!this.rhythm && this.kind !== 'disco' && Music.has(this.bossKey())) Music.play(this.bossKey());
     Sound.play('warn');
   },
   onBossDefeated() {
@@ -8293,14 +8299,14 @@ Scenes.controls = {
 };
 
 // ---------- música del disco (se guarda en el navegador) ----------
-const MUSIC_KEYS = ['title', 'select', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'stage7', 'stage8', 'boss', 'credits'];
+const MUSIC_KEYS = ['title', 'select', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'stage7', 'stage8', 'boss', 'credits', 'finale', 'ending', 'final'];
 function musicLabel(k) {
   if (k.startsWith('stage')) { const n = parseInt(k.slice(5), 10); return n + ' ' + tn(STAGES[n - 1].name); }
   return t('mk_' + k);
 }
 function musicKeyNow() { return 'title'; }
 // ---------- EL DISCO: escuchar Prophecy entero, en orden (Opciones) ----------
-const ALBUM = ['stage1', 'stage6', 'stage3', 'select', 'stage4', 'boss', 'title', 'stage7', 'credits', 'stage8', 'stage5', 'stage2'];
+const ALBUM = ['stage1', 'stage6', 'stage3', 'select', 'stage4', 'finale', 'boss', 'title', 'stage7', 'credits', 'stage8', 'stage5', 'stage2', 'ending', 'final'];   // v0.38: los 15 temas, en el orden del disco
 const albumName = k => ((DEFAULT_TRACKS[k] && DEFAULT_TRACKS[k].name) || k).replace(/^T\d+\s+/, '').toUpperCase();
 Scenes.album = {
   sel: 0, ret: 'title', pickI: 0,
@@ -8353,17 +8359,19 @@ Scenes.album = {
   drawUI() {
     acidText(t('albTitle'), W / 2, 3, { scale: 1, amp: 1, melt: 0.4 });
     text('MANTRIXA · VESTIDOR VIOLETA', W / 2, 12, K.lav, { align: 'center' });
-    const u16 = ui16(), pl = this.playing(), rh = 9;
-    const X0 = u16 ? 7 : 0, XR = u16 ? W - 13 : W - 6, Y0 = u16 ? 30 : 23;
-    if (u16) box(1, 22, W - 2, 172);   // 16 bits: lista sobre el panel prerenderizado, con todo adentro del marco
-    ALBUM.forEach((k, i) => {
-      const y = Y0 + i * rh, on = i === this.sel, isP = i === pl, m = Music.meta[k];
+    const u16 = ui16(), pl = this.playing(), rh = 8;
+    const X0 = u16 ? 7 : 0, XR = u16 ? W - 13 : W - 6, Y0 = u16 ? 27 : 23;
+    if (u16) box(1, 21, W - 2, 173);   // 16 bits: lista sobre el panel prerenderizado, con todo adentro del marco
+    const vis = Math.min(ALBUM.length, Math.floor((189 - Y0 - 2 - this.extras().length * rh) / rh));
+    const first = clamp((this.sel < ALBUM.length ? this.sel : ALBUM.length - 1) - vis + 2, 0, ALBUM.length - vis);
+    ALBUM.slice(first, first + vis).forEach((k, n) => {
+      const i = first + n, y = Y0 + n * rh, on = i === this.sel, isP = i === pl, m = Music.meta[k];
       if (on) text('►', 4 + X0, y, K.gold);
       text(String(i + 1).padStart(2, '0'), 14 + X0, y, isP ? K.hot : K.dgray);
       text(albumName(k).slice(0, 22), 32 + X0, y, isP ? (Music.playing() ? acidCol(GT / 6) : K.gold) : on ? K.white : K.lgray);
       text(m ? fmtTime(m.dur || 0) : '--:--', XR, y, on ? K.gold : K.lav, { align: 'right' });
     });
-    const yb = Y0 + ALBUM.length * rh + 3;
+    const yb = Y0 + vis * rh + 2;
     this.extras().forEach((e, i) => {
       const on = this.sel === ALBUM.length + i, y = yb + i * rh;
       if (on) text('►', 4 + X0, y, K.gold);
@@ -8405,6 +8413,7 @@ Scenes.debug = {
       { k: t('dBits'), v: () => OPT.dbgBit ? OPT.dbgBit + '-BIT ' + ot('bitFix') : t('auto'), ch: d => { const i = BIT_CHOICES.indexOf(OPT.dbgBit || null); OPT.dbgBit = BIT_CHOICES[(i + d + BIT_CHOICES.length) % BIT_CHOICES.length]; saveOpt(); } },
       { k: t('dUnlock'), v: () => yn(UNLOCK4), ch: () => { UNLOCK4 = !UNLOCK4; Store.set('prophecy_unlock4', UNLOCK4); } },
       { k: OPT.lang === 'en' ? 'SEE ENDING' : 'VER FINAL', v: () => '◄ ' + END_IDS[this.fi].toUpperCase() + ' ►', ch: d => { this.fi = (this.fi + d + END_IDS.length) % END_IDS.length; }, ok: () => { if (this.from) this.musicGone = true; go('finale', { ids: [END_IDS[this.fi]], back: 'debug' }); } },
+      { k: OPT.lang === 'en' ? 'SEE CREDITS' : 'VER CRÉDITOS', ok: () => { if (this.from) this.musicGone = true; go('ending', { back: 'debug' }); } },
       { k: t('back'), ok: () => this.exit() },
     ];
   },
@@ -8426,9 +8435,9 @@ Scenes.debug = {
     text(t('dbgTitle'), W / 2, 10, K.hot, { align: 'center', scale: 2, shadow: K.purple });
     text('· MANTRIXA ·', W / 2, 30, K.lav, { align: 'center' });
     const R = this.rows();
-    box(6, 44, W - 12, R.length * 18 + 12);
+    box(6, 44, W - 12, R.length * 16 + 12);
     R.forEach((r, i) => {
-      const y = 54 + i * 18, on = i === this.sel;
+      const y = 53 + i * 16, on = i === this.sel;
       if (on) text('►', 14, y, K.gold, { shadow: true });
       text(r.k, 24, y, on ? K.white : K.lgray, { shadow: on });
       if (r.v) { const v = String(r.v()).slice(0, 28); fitText(v, W - 16 - Math.min(textW(v), 100) / 2, y, 100, on ? K.gold : K.lav); }
@@ -8961,51 +8970,6 @@ Scenes.clear = {
     if (CharAsk.on) CharAsk.draw();
   },
 };
-Scenes.ending = {
-  enter() {
-    this.t = 0; this.sec = 0; this.vvA = 0; vvFrame.cv = null; this.unlocked = false; Music.play('credits');
-    if (!UNLOCK4) { UNLOCK4 = true; Store.set('prophecy_unlock4', true); this.unlocked = true; }
-    this.hidden = !DEBUG_UNLOCKED; DEBUG_UNLOCKED = true; Store.set('prophecy_hidden', true);   // terminar el juego abre el MENÚ OCULTO
-  },
-  update() {
-    beatMenus('credits'); this.t++;
-    if (this.sec) { this.sec++; if (this.sec > 40 && Input.m('ok')) { Music.stop(); World.setBit(8); go('title'); } return; }
-    // v0.34: al apretar para volver, primero el mensaje del SECRETO en el medio de la pantalla
-    if (this.t > 240 && Input.m('ok')) { if (this.unlocked || this.hidden) { this.sec = 1; Sound.play('oneup'); } else { Music.stop(); World.setBit(8); go('title'); } }
-  },
-  drawWorld() { titleBG(GT); },
-  drawUI() {
-    const L = CREDITS_TEXT[OPT.lang] || CREDITS_TEXT.es, y0 = H - this.t * 0.35;
-    { // v0.33: FIN / THE END de Magnific (según el idioma); si no cargó, el texto de siempre
-      const fim = preImg(OPT.lang === 'en' ? 'ui/fin_en' : 'ui/fin_es'), fy = Math.max(4, y0 - 60);
-      if (fim) { const fw = Math.min(W - 24, OPT.lang === 'en' ? 200 : 118), fh = fw * fim.naturalHeight / fim.naturalWidth;   // v0.34: solo las letras (chroma)
-        G.imageSmoothingEnabled = Q >= 2; withAlpha(clamp(this.t / 40, 0, 1), () => G.drawImage(fim, W / 2 - fw / 2, fy, fw, fh)); }
-      else text(t('end'), W / 2, Math.max(16, y0 - 30), K.gold, { align: 'center', scale: 3, shadow: K.rust });
-    }
-    const pin = y0 - 60 < 4;   // el FIN quedó fijo arriba: los renglones se desvanecen antes de pasarle por debajo
-    L.forEach((l, i) => { const y = y0 + 20 + i * 12, fa = pin ? clamp((y - 92) / 18, 0, 1) : 1; if (y > -30 && y < H + 20 && fa > 0) withAlpha(fa, () => { if (i === 0 && drawLogo16(W / 2, y + 2, 3)) return; text(l, W / 2, y, i === 0 ? K.pink : CREDIT_HEADS.has(l) ? K.gold : K.white, { align: 'center', shadow: K.indigo }); }); });
-    const yy = y0 + 20 + L.length * 12 + 16;
-    World.players.forEach((p, i) => { const y = yy + i * 11; if (y > -20 && y < H) text((i + 1) + 'P ' + p.name + ' ' + String(p.score).padStart(6, '0'), W / 2, y, p.ch.col, { align: 'center', shadow: true }); });
-    // al final, la misma presentación de Vestidor Violeta del arranque (pantalla blanca, rombo y nombre)
-    const ly = yy + World.players.length * 11 + 40;
-    if (ly < H / 2) { this.vvA = Math.min(1, (this.vvA || 0) + 1 / 50); const fr = vvFrame(); if (fr) withAlpha(this.vvA, () => G.drawImage(fr, 0, 0, W, H)); }
-    if (this.sec) {   // v0.34: el secreto, solo y en el medio, después de los créditos
-      const a = clamp(this.sec / 20, 0, 1), lines = [];
-      if (this.unlocked) lines.push([t('unlock4'), K.lime]);
-      if (this.hidden) lines.push([t('debugUnlocked'), K.gold]);
-      withAlpha(a * 0.82, () => rect(0, 0, W, H, K.black));
-      withAlpha(a, () => {
-        const y0 = H / 2 - lines.length * 9;
-        rect(0, y0 - 14, W, lines.length * 18 + 18, 0x14082a); rect(0, y0 - 14, W, 1, K.violet); rect(0, y0 + lines.length * 18 + 3, W, 1, K.violet);
-        lines.forEach(([m, c], i) => text(m, W / 2, y0 + i * 18, GT % 20 < 12 ? c : K.white, { align: 'center', shadow: true, scale: m.length * 12 < W - 8 ? 2 : 1 }));
-      });
-      if (this.sec > 40) text(t('pressStart'), W / 2, 210, K.lav, { align: 'center', shadow: true });
-      return;
-    }
-    if (this.t > 240) text(t('pressStart'), W / 2, 210, K.lav, { align: 'center', shadow: true });
-  },
-};
-
 // v0.33: cuadro final del logo de Vestidor Violeta del arranque (se dibuja una vez en un lienzo aparte)
 function vvFrame() {
   if (vvFrame.cv) return vvFrame.cv;
@@ -10445,7 +10409,7 @@ Scenes.gun = {
     const A = World.A, boss = A.boss && this.si === this.stops.length - 1;
     this.state = 'fight'; this.stT = 0; this.time = boss ? 70 : 40; this.noHitT = 0; this.stHurt = 0; this.timeTip = false;
     this.left = boss ? 6 : 6 + this.lv + OPT.diff * 2; this.spawnT = 30; this.isBoss = boss; this.bossFoe = null;
-    if (boss) { this.spawnBoss(); Sound.play('warn'); if (Music.has('boss')) Music.play('boss'); }
+    if (boss) { this.spawnBoss(); Sound.play('warn'); if (Music.has(World.bossKey())) Music.play(World.bossKey()); }
     // v0.33: a veces aparece una caja con un arma (hay que dispararle) y cruzan héroes a los que NO hay que tirarles
     this.pick = null; this.pickT = chance(0.6) ? rndi(120, 900) : -1;
     this.civT = rndi(200, 700); this.civs = [];
@@ -11508,6 +11472,8 @@ const END_TXT = {
   },
 };
 const END_IDS = Object.keys(END_TXT);
+// v0.38: T29 "Mirada de Acero" para las palmeras y la humana; el resto de los finales sigue con T12
+const finaleKey = id => (['palmero', 'palmera', 'humana'].includes(id) ? 'finale' : 'credits');
 // después del último jefe: el final de cada héroe que se jugó y recién ahí los créditos
 function toEnding() {
   const ids = [...new Set(World.players.map(p => p.ch.names[p.skin].toLowerCase()))].filter(id => END_TXT[id]);
@@ -11519,7 +11485,7 @@ Scenes.finale = {
     const ids = Array.isArray(arg) ? arg : (arg && arg.ids) || END_IDS;
     this.back = Array.isArray(arg) ? null : (arg && arg.back) || null;
     this.list = []; ids.forEach(id => END_TXT[id].es.forEach((_, n) => { this.list.push([id, n]); LoreImg.get('lore/end2/' + id + (n + 1)); }));
-    this.i = 0; this.t = 0; this.skip = false; Input.solo = true; Gfx.setMode(16); Music.play('credits');
+    this.i = 0; this.t = 0; this.skip = false; Input.solo = true; Juke.stopForGame(); Gfx.setMode(16); Music.play(finaleKey(this.list[0][0])); Music.prefetch('ending'); if (ids.some(x => finaleKey(x) === 'finale')) Music.prefetch('finale');
   },
   page() {
     const [id, n] = this.list[this.i], L = END_TXT[id][OPT.lang === 'en' ? 'en' : 'es'][n];
@@ -11528,9 +11494,9 @@ Scenes.finale = {
   total(P) { return P.lines.join(' ').length; },
   typed() { return this.skip ? 999 : Math.max(0, Math.floor((this.t - 30) * 0.9)); },
   done() { if (this.back) go(this.back, 'keep'); else go('ending'); },
-  next() { if (++this.i >= this.list.length) { this.i = this.list.length - 1; this.done(); return; } this.t = 0; this.skip = false; Sound.play('stamp'); },
+  next() { if (++this.i >= this.list.length) { this.i = this.list.length - 1; this.done(); return; } this.t = 0; this.skip = false; Music.play(finaleKey(this.list[this.i][0])); Sound.play('stamp'); },
   update() {
-    beatMenus('credits'); this.t++;
+    beatMenus(finaleKey(this.list[this.i][0])); this.t++;
     if (this.t < 20) return;   // que no se saltee solo por venir apretando golpe
     if (Input.keyEdge('Escape') || Input.keyEdge('Backspace') || padEdgeAny(1)) { Sound.play('back'); this.done(); return; }
     const P = this.page(), full = this.typed() >= this.total(P);
@@ -11566,6 +11532,264 @@ Scenes.finale = {
     let left = this.typed(), y = 170 + (4 - Math.min(4, P.lines.length)) * 5;
     P.lines.forEach(l => { const k = clamp(left, 0, l.length); left -= l.length + 1; if (k > 0) text(l.slice(0, k), Math.round(W / 2 - textW(l) / 2), y, INK); y += 10; });
     if (t0 > 30) text(en ? 'ATK: NEXT · ESC/B: SKIP' : 'ATQ: SEGUIR · ESC/B: SALTEAR', W / 2, 216, K.lav, { align: 'center', shadow: true });
+  },
+};
+
+// ---------- v0.38: CRÉDITOS FINALES ----------
+// Duran lo que dura T31 "Costa Infinita": el rodillo se calcula con la duración del tema, así se escucha de punta a punta.
+// Detrás, la costa: arranca a la tarde y termina de noche.
+
+// todas las formas de nombrar al único empleado
+const CR_LONG = ['MIGUEL ÁNGEL MÁRQUEZ', 'MIGUEL MÁRQUEZ', 'MIGUEL ANGEL MARQUEZ', 'MIGUEL MARQUEZ', 'MANTRIXA MÁRQUEZ', 'MIGUEL A. MÁRQUEZ',
+  'M. A. MÁRQUEZ', 'MIGUE MÁRQUEZ', 'MIKE MÁRQUEZ', 'MIKE A. MARQUEZ', 'MICHAEL A. MARQUEZ', 'MICHELANGELO MÁRQUEZ', 'MÁRQUEZ, MIGUEL ÁNGEL'];
+const CR_SHORT = ['MANTRIXA', 'MIGUEL', 'MIGUEL ÁNGEL', 'MIKE', 'MIGUE', 'MIGUELITO', 'DJPORTATIL', 'M. Á. MÁRQUEZ', 'MÁRQUEZ M. Á.', 'EL MIGUE',
+  'MIGUELÓN', 'MIGUELÍN', 'MIKEY', 'MICKY', 'MICHAEL M.', 'MICHELANGELO', 'M.A.M.', 'MANTRI', 'EL MANTRI', 'DON MIGUEL', 'SR. MÁRQUEZ',
+  'MIGUEL M.', 'M. MÁRQUEZ', 'MIGUELANGEL', 'MIGUE M.', 'MIQUEL', 'MICHEL', 'MIGUELUCHO', 'SAN MIGUEL', 'MR. MIKE', 'DJ MANTRIXA', 'MIGUEL JR.',
+  'MIGUEL II', 'MIGUEL BIS', 'MIGUEL 8 BIT', 'MIGUEL 16 BIT', 'MIGUEL 32 BIT', 'MIGUEL REMIX', 'MIGUEL LADO B', 'MÁRQUEZ', 'MIKE MANTRIXA'];
+
+// departamentos: título y puestos ("español|english")
+const CR_DEPTS = [
+  ['DIRECCIÓN|DIRECTION', 'Dirección general|General director;Codirección|Co-director;Dirección creativa|Creative director;Dirección de arte|Art director;Dirección técnica|Technical director;Dirección de juego|Game director;Dirección de actores|Acting director;Dirección de la nada|Director of nothing;Segunda unidad|Second unit;Asistente de dirección|Assistant director;Segundo asistente|Second assistant;Tercer asistente|Third assistant;Continuidad|Continuity;Claqueta|Clapper;El que grita acción|Yells action;El que grita corten|Yells cut;Silla plegable|Folding chair;Megáfono|Megaphone;Visión del autor|Author vision;Última palabra|Final say'],
+  ['PRODUCCIÓN|PRODUCTION', 'Productor ejecutivo|Executive producer;Productor|Producer;Coproductor|Co-producer;Productor asociado|Associate producer;Productor en línea|Line producer;Jefe de producción|Production manager;Coordinación|Coordinator;Planificación|Scheduling;Presupuesto|Budget;Pagar las cuentas|Paying the bills;Pedir prórrogas|Asking extensions;Excel del proyecto|Project spreadsheet;Reuniones|Meetings;Reuniones de más|Extra meetings;Mails a las 3 AM|3 AM emails;Becario|Intern;Becario del becario|Intern of the intern;Firma de cheques|Check signing;Cafetera|Coffee machine;Vestidor|Dressing room'],
+  ['GUION Y LORE|WRITING AND LORE', 'Guion|Script;Historia original|Original story;Adaptación|Adaptation;Diálogos|Dialogue;Profecía|The prophecy;Segunda profecía|Second prophecy;Final alternativo|Alternate ending;Frases de los jefes|Boss lines;Carteles de neón|Neon signs;Nombres de calles|Street names;Mitología alien|Alien mythology;Mitología gatuna|Cat mythology;Plot twist|Plot twist;Agujeros de guion|Plot holes;Tapado de agujeros|Plot hole filler;Corrector de tildes|Accent checker;Fe de erratas|Errata;Spoilers|Spoilers'],
+  ['DISEÑO DE JUEGO|GAME DESIGN', 'Diseño de juego|Game design;Diseño de niveles|Level design;Diseño de combate|Combat design;Diseño de jefes|Boss design;Diseño de combos|Combo design;Balance|Balancing;Desbalance|Unbalancing;Dificultad fácil|Easy mode;Dificultad difícil|Hard mode;Vidas extra|Extra lives;Continues|Continues;Monedas|Coins;Cajas rompibles|Breakable crates;Pollo asado|Roast chicken;Trampas|Traps;Secretos|Secrets;Menú oculto|Hidden menu;Tutorial|Tutorial;Saltarse el tutorial|Tutorial skipping;Modo ritmo|Rhythm mode;Modo disco|Disco mode'],
+  ['PROGRAMACIÓN|PROGRAMMING', 'Programación|Programming;Motor gráfico|Engine;Físicas|Physics;Colisiones|Collisions;Inteligencia enemiga|Enemy AI;Torpeza enemiga|Enemy clumsiness;Cámara|Camera code;Controles táctiles|Touch controls;Joystick|Gamepad;Guardado|Save system;Cambio de bits|Bit switching;4 bits|4 bits;8 bits|8 bits;16 bits|16 bits;32 bits|32 bits;Pantalla ancha|Widescreen;Soporte iPhone|iPhone support;Bugs|Bugs;Arreglo de bugs|Bug fixing;Bugs nuevos|New bugs;Apagar y prender|Off and on again'],
+  ['ARTE|ART', 'Arte conceptual|Concept art;Pixel art|Pixel art;Sprites de héroes|Hero sprites;Sprites de enemigos|Enemy sprites;Sprites de jefes|Boss sprites;Bordes blancos|White edges;Quitar bordes|Edge removal;Fondos|Backgrounds;Horizontes|Horizons;Cielos|Skies;Atardeceres|Sunsets;Modelado 3D|3D modeling;Texturas|Textures;Iluminación|Lighting;Sombras|Shadows;Paleta violeta|Violet palette;Color rosa|Pink;Color cian|Cyan;Interfaz|Interface;Tipografía|Typography;Logo|Logo;Portada del disco|Album cover'],
+  ['ANIMACIÓN|ANIMATION', 'Animación principal|Lead animator;Animación|Animator;Intercalado|In-betweening;Caminatas|Walk cycles;Corridas|Run cycles;Saltos|Jumps;Piñas|Punches;Patadas|Kicks;Agarres|Grabs;Caídas|Knockdowns;Levantarse|Getting up;Bailes|Dances;Coreografía|Choreography;Baile alien|Alien dancing;Baile gatuno|Cat dancing;Motos de agua|Jet skis;Ovnis|UFOs;Palmeras que caminan|Walking palms;Humo|Smoke;Explosiones|Explosions;Parpadeos|Blinking'],
+  ['MÚSICA|MUSIC', 'Composición|Composer;Producción musical|Music producer;Arreglos|Arrangements;Sintetizadores|Synthesizers;Bajo|Bass;Bajo con glide|Gliding bass;Batería|Drums;Bombo|Kick drum;Tambor|Snare;Platillos|Cymbals;Guitarra|Guitar;Solo de guitarra|Guitar solo;Cuerdas|Strings;Voces robóticas|Robot vocals;Coros|Choir;Sampleo|Sampling;Mezcla|Mixing;Masterización|Mastering;Reverb|Reverb;Delay|Delay;Perillas|Knobs;Subir el volumen|Turning it up'],
+  ['SONIDO|SOUND', 'Diseño de sonido|Sound design;Efectos de sonido|Sound effects;Foley|Foley;Ruido de piñas|Punch noises;Ruido de ovnis|UFO noises;Maullidos|Meows;Tos de tacho|Trash can coughs;Viento en las palmas|Wind in palms;Olas|Waves;Autos que pasan|Passing cars;Silencios|Silences;Volumen parejo|Loudness;Ecualización|Equalization;Operación de consola|Console operator;Probar auriculares|Headphone testing;Vecino quejoso|Complaining neighbor'],
+  ['EFECTOS VISUALES|VISUAL EFFECTS', 'Supervisión de FX|FX supervisor;Partículas|Particles;Rayos|Lightning;Portales|Portals;Glitches|Glitches;Datamosh|Datamosh;Scanlines|Scanlines;Neón|Neon;Brillos|Glows;Destellos|Flares;Cámara lenta|Slow motion;Sacudón de cámara|Screen shake;Luces de boliche|Club lights;Bola de espejos|Mirror ball;Lluvia ácida|Acid rain;Chroma|Chroma key'],
+  ['VESTUARIO Y MAQUILLAJE|WARDROBE AND MAKEUP', 'Vestuario|Wardrobe;Trajes espaciales|Space suits;Camperas de cuero|Leather jackets;Zapatillas|Sneakers;Anteojos de sol|Sunglasses;Gorras|Caps;Coronas|Crowns;Maquillaje|Makeup;Maquillaje alien|Alien makeup;Peinados|Hair;Bigotes|Moustaches;Barbas|Beards;Orejas de gato|Cat ears;Hojas de palmera|Palm leaves;Tapas de tacho|Trash can lids;Planchado|Ironing'],
+  ['CÁMARA E ILUMINACIÓN|CAMERA AND LIGHTING', 'Dirección de fotografía|Cinematographer;Operación de cámara|Camera operator;Foco|Focus puller;Segundo de cámara|Second camera;Steadicam|Steadicam;Dron|Drone;Gaffer|Gaffer;Eléctrico|Electrician;Grip|Grip;Jefe de grips|Key grip;Mejor grip|Best boy;Cables|Cables;Alargue|Extension cord;Zapatilla eléctrica|Power strip;Sol de la tarde|Afternoon sun;Luna|Moon'],
+  ['CONTROL DE CALIDAD|QUALITY ASSURANCE', 'Jefe de pruebas|QA lead;Probador|Tester;Probador de iPhone|iPhone tester;Probador de PC|PC tester;Probador de joystick|Gamepad tester;Jugar de corrido|Full playthrough;Perder a propósito|Losing on purpose;Ganar con trampa|Winning by cheating;Reportar bordes|Edge reporting;Pedir más frames|Asking for frames;Decir que va bien|Says it looks good;Decir que falta|Says it needs more;Romper todo|Breaking it all;Volver a probar|Retesting;Sacar capturas|Screenshots;Versión 0 punto algo|Version zero point'],
+  ['ELENCO Y CASTING|CAST AND CASTING', 'Casting|Casting;Humano|Human man;Humana|Human woman;Tacho|Trash can guy;Tacha|Trash can girl;Gato|Tomcat;Gata|Queen cat;Palmero|Palm man;Palmera|Palm woman;Superprofeta|Superprophet;Gran cerebro|Great brain;Técnico de sistemas|IT guy;Alien número uno|Alien number one;Alien que baila|Dancing alien;Rata|Rat;Vecino|Neighbor;Extra|Extra;Doble de riesgo|Stunt double;Doble del doble|Double of the double'],
+  ['VOCES ADICIONALES|ADDITIONAL VOICES', 'Grito de ataque|Attack yell;Grito de daño|Hurt yell;Risa malvada|Evil laugh;Risa buena|Nice laugh;Ronroneo|Purring;Bostezo|Yawn;Abucheo|Booing;Aplausos|Applause;Ovni hablando|Talking UFO;Locutor|Announcer;Radio de la costa|Coast radio;Contestador|Answering machine'],
+  ['EFECTOS PRÁCTICOS Y ARMAS|PRACTICAL EFFECTS AND PROPS', 'Utilería|Props;Jefe de utilería|Prop master;Caños|Pipes;Bates|Bats;Salvavidas|Lifebuoys;Cajas|Crates;Barriles|Barrels;Botellas|Bottles;Joysticks viejos|Old joysticks;Cassettes|Cassettes;Vinilos|Vinyls;Disqueteras|Floppy drives;Pirotecnia|Pyrotechnics;Matafuegos|Fire extinguisher'],
+  ['TRANSPORTE Y LOCACIONES|TRANSPORT AND LOCATIONS', 'Locaciones|Location scout;Permisos|Permits;Chofer|Driver;Chofer del chofer|Driver of the driver;Auto de la costa|Coast car;Motos de agua|Jet ski handler;Estacionamiento|Parking;Nafta|Fuel;Mapa|Map;GPS|GPS;Peaje|Toll;Cebar mate en ruta|Road mate brewer;Elegir la música|Picks the music;Bajar la ventanilla|Window roller'],
+  ['CATERING|CATERING', 'Chef|Chef;Asado|Barbecue;Parrillero|Grill master;Empanadas|Empanadas;Milanesas|Schnitzel;Tortilla|Omelette;Alfajores|Alfajores;Medialunas|Croissants;Mate|Mate;Café|Coffee;Fernet|Fernet;Agua|Water;Lavar los platos|Dishwashing;Delivery|Delivery;Pedir de más|Over-ordering;Sobras|Leftovers'],
+  ['DEPARTAMENTO FELINO|FELINE DEPARTMENT', 'Domador de gatos|Cat wrangler;Cajita de cartón|Cardboard box;Rascador|Scratching post;Dormir en el teclado|Sleeping on keys;Tirar cosas|Knocking things over;Ronroneo jefe|Head purrer;Emperador suplente|Deputy emperor;Estatuas del gato|Cat statues;Atún|Tuna;Siesta|Nap'],
+  ['RELACIONES INTERGALÁCTICAS|INTERGALACTIC AFFAIRS', 'Embajada alien|Alien embassy;Traducción alien|Alien translation;Tratado de paz|Peace treaty;Aduana espacial|Space customs;Mantenimiento de ovnis|UFO maintenance;Rayo abductor|Tractor beam;Abducciones|Abductions;Devoluciones|Returns;Visas|Space visas;Imperio galáctico|Galactic empire'],
+  ['FIESTA EN LA PLAYA|BEACH PARTY', 'DJ residente|Resident DJ;DJ que camina|Walking DJ;Sonidista de playa|Beach sound;Reposeras|Deck chairs;Sombrillas|Parasols;Fogata|Bonfire;Hielo|Ice;Bailar hasta el final|Dancing to the end;Olvidarse la pelea|Forgetting the fight;Protector solar|Sunscreen'],
+  ['LOCALIZACIÓN|LOCALIZATION', 'Traducción al inglés|English translation;Traducción al porteño|Porteño translation;Traducción al madrileño|Madrid translation;Subtítulos|Subtitles;Voseo|Voseo;Signos de apertura|Opening marks;Revisión de menús|Menu proofreading;Centrar textos|Text centering'],
+  ['MARKETING Y PRENSA|MARKETING AND PRESS', 'Prensa|Press;Redes|Social media;Community manager|Community manager;Trailer|Trailer;Afiches|Posters;Stickers|Stickers;Remeras|T-shirts;Mensaje de invitación|Invite message;Mandar el link|Sending the link;Pedir reseñas|Asking for reviews;Fan número uno|Fan number one;Fan número dos|Fan number two'],
+  ['LEGALES Y ADMINISTRACIÓN|LEGAL AND ADMIN', 'Abogado|Lawyer;Contador|Accountant;Recursos humanos|Human resources;Recursos aliens|Alien resources;Seguro|Insurance;Sindicato|Union;Delegado sindical|Union delegate;Facturas|Invoices;Archivo|Filing;Fotocopias|Photocopies;Sellos|Stamps;Letra chica|Fine print'],
+  ['MANTENIMIENTO|MAINTENANCE', 'Limpieza|Cleaning;Portería|Doorman;Seguridad|Security;Sereno|Night watchman;Plomería|Plumbing;Electricidad|Wiring;Cambiar lamparitas|Changing bulbs;Regar las palmeras|Watering the palms;Vaciar el tacho|Emptying the can;Apagar la luz|Lights off'],
+];
+
+function crRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
+
+// arma el rodillo completo para el idioma y el ancho de pantalla
+function crBuild(lang, w) {
+  const en = lang === 'en', L = CREDITS_TEXT[en ? 'en' : 'es'], cut = L.indexOf(en ? 'THANKS' : 'AGRADECIMIENTOS');
+  const R = crRng(1987), rows = []; let h = 0, count = 0, last = '';
+  const add = (o, hh) => { o.y = h; o.h = hh; rows.push(o); h += hh; };
+  const gap = n => { h += n; };
+  const tr = s => s.split('|')[en ? 1 : 0].toUpperCase();
+  // baraja: salen todas las variantes antes de repetir
+  const bag = src => { let b = []; return () => { if (!b.length) b = src.slice().sort(() => R() - 0.5); let v = b.pop(); if (v === last && b.length) { const x = b.pop(); b.push(v); v = x; } return (last = v); }; };
+  const any = bag(CR_LONG.concat(CR_SHORT)), short = bag(CR_SHORT), long = bag(CR_LONG);
+  const head = s => { gap(16); add({ k: 'c', s, c: K.gold }, 14); };
+  const pair = (role, name) => { count++; const max = Math.floor((Math.min(w, 256) / 2 - 6) / 6); if (role.length <= max && name.length <= max) add({ k: 'p', r: role, n: name }, 10); else { add({ k: 'c', s: role, c: K.lav }, 9); add({ k: 'c', s: name, c: K.white }, 11); } };
+  const wall = (list, cw = 86) => { const cols = Math.max(3, Math.floor(w / cw)); for (let i = 0; i < list.length; i += cols) add({ k: 'w', n: list.slice(i, i + cols), cols }, 9); count += list.length; };
+  const names = n => Array.from({ length: n }, () => short());
+  const wallSec = (title, n, list, cw) => { head(tr(title)); gap(2); wall(list || names(n), cw); };
+
+  L.slice(0, cut).forEach((l, i) => add(i === 0 ? { k: 'logo', s: l } : { k: 'c', s: l, c: CREDIT_HEADS.has(l) ? K.gold : K.white }, i === 0 ? 30 : 12));
+  head(en ? 'ORIGINAL SOUNDTRACK' : 'BANDA SONORA ORIGINAL');
+  ALBUM.forEach((k, i) => add({ k: 'c', s: String(i + 1).padStart(2, '0') + '  ' + albumName(k), c: K.white }, 11));
+  gap(6); add({ k: 'c', s: en ? '"NUNCA MORIR" VOICES:' : 'VOCES DE "NUNCA MORIR":', c: K.lav }, 10); add({ k: 'c', s: en ? 'SYNTHESIS BASED ON LIBRITTS' : 'SÍNTESIS BASADA EN LIBRITTS', c: K.white }, 10); add({ k: 'c', s: '(CC BY 4.0)', c: K.white }, 10);
+  gap(20); add({ k: 'c', s: en ? 'THE FULL TEAM' : 'EL EQUIPO COMPLETO', c: K.pink, big: true }, 24);
+  add({ k: 'c', s: en ? '(IT IS ONE PERSON)' : '(ES UNA SOLA PERSONA)', c: K.cyan }, 12);
+
+  const walls = [
+    ['Extras|Extras', 120], ['Público del boliche|Club crowd', 105], ['Coro de la playa|Beach choir', 90], ['Ejército de la tierra|Army of Earth', 90],
+    ['Invitados a la fiesta|Party guests', 105], ['Los que preguntaron cuándo sale|Asked when it comes out', 90], ['Testers no remunerados|Unpaid testers', 90],
+    ['Vecinos abducidos|Abducted neighbors', 90], ['Agradecimientos especiales|Special thanks', 120],
+  ];
+  CR_DEPTS.forEach(([title, roles], d) => {
+    head(tr(title)); gap(2);
+    const list = roles.split(';').map(tr);
+    list.forEach((r, i) => pair(r, i % 3 === 0 ? long() : any()));
+    // cada puesto importante tiene su asistente y su suplente (también son él)
+    list.slice(0, 6).forEach(r => pair((en ? 'ASST. ' : 'ASIST. ') + r, any()));
+    list.slice(0, 3).forEach(r => pair((en ? 'BACKUP ' : 'SUPL. ') + r, any()));
+    if (d % 3 === 2 && walls.length) { const [t_, n] = walls.shift(); wallSec(t_, n); }
+  });
+  walls.forEach(([t_, n]) => wallSec(t_, n));
+  wallSec('Clones de producción|Production clones', 0, Array.from({ length: 420 }, (_, i) => 'MIGUEL ' + String(i + 1).padStart(3, '0')), 64);
+  wallSec('Nacidos durante el desarrollo|Born during development', 75);
+  head(en ? 'AND FINALLY' : 'Y POR ÚLTIMO'); gap(2);
+  pair(en ? 'THE ONE WHO DID IT' : 'EL QUE HIZO TODO', 'MIGUEL ÁNGEL MÁRQUEZ');
+  pair(en ? 'THE ONE WHO ASKED' : 'EL QUE LO PIDIÓ', 'MANTRIXA');
+  pair(en ? 'THE ONE WHO TESTED' : 'EL QUE LO PROBÓ', 'MIKE');
+  pair(en ? 'THE ONE ON THE STREET' : 'EL DE LA CALLE', 'DJPORTATIL');
+  pair(en ? 'THE ONE READING THIS' : 'EL QUE ESTÁ LEYENDO', en ? 'PROBABLY MIGUEL' : 'CAPAZ MIGUEL');
+  gap(40);
+  L.slice(cut).forEach(l => add({ k: 'c', s: l, c: CREDIT_HEADS.has(l) ? K.gold : K.white }, 12));
+  return { rows, h, count };
+}
+
+// ---------- el fondo: la costa, de la tarde a la noche ----------
+// momento, cielo arriba, medio, horizonte, mar, camino
+const CR_SKY = [
+  [0.00, 0x2f74d0, 0x6fb4ee, 0xd6efff, 0x2a7fb8, 0x6a6672],
+  [0.22, 0x3b66b8, 0x8fb0e0, 0xffdf9e, 0x2d6ea0, 0x66586a],
+  [0.40, 0x4a3a98, 0xd86a80, 0xffb04a, 0x6a3a78, 0x4e3a58],
+  [0.55, 0x2c1a68, 0x8e2a80, 0xff6a50, 0x3c1e5c, 0x32264a],
+  [0.70, 0x100c3a, 0x2c1a62, 0x8a3c7c, 0x141038, 0x1e1a34],
+  [0.86, 0x03020f, 0x0a0826, 0x221a50, 0x070920, 0x131126],
+  [1.01, 0x020108, 0x06051a, 0x17123c, 0x050716, 0x0e0c1e],
+];
+function crSkyAt(p) {
+  let i = 0; while (i < CR_SKY.length - 2 && p >= CR_SKY[i + 1][0]) i++;
+  const a = CR_SKY[i], b = CR_SKY[i + 1], f = clamp((p - a[0]) / (b[0] - a[0]), 0, 1);
+  return a.slice(1).map((c, j) => mix(c, b[j + 1], f));
+}
+function crCoast(p, sec) {
+  const [top, mid, low, sea, road] = crSkyAt(p), hz = 126, rd = 176;
+  const night = clamp((p - 0.55) / 0.22, 0, 1), css = c => col(c);
+  const fill = (c, x, y, w, h) => { G.fillStyle = typeof c === 'number' ? css(c) : c; G.fillRect(x, y, w, h); };
+  const circ = (c, x, y, r) => { G.fillStyle = c; G.beginPath(); G.arc(x, y, r, 0, 7); G.fill(); };
+  const path = (c, pts) => { G.fillStyle = c; G.beginPath(); G.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) G.lineTo(pts[i], pts[i + 1]); G.closePath(); G.fill(); };
+  const sky = G.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, css(top)); sky.addColorStop(0.55, css(mid)); sky.addColorStop(1, css(low)); fill(sky, 0, 0, W, hz);
+  // estrellas
+  if (night > 0) for (let i = 0; i < 130; i++) { const x = (i * 97.31) % W, y = (i * 53.77) % (hz - 14), tw = 0.55 + 0.45 * Math.sin(sec * (1.3 + (i % 5) * 0.4) + i); withAlpha(night * tw, () => fill('#fff', x, y, i % 11 ? 0.8 : 1.6, i % 11 ? 0.8 : 1.6)); }
+  // sol que baja hasta hundirse en el mar
+  const sp = clamp(p / 0.62, 0, 1), sx = W * 0.78 - W * 0.06 * sp, sy = 30 + (hz + 26 - 30) * Math.pow(sp, 1.35), sr = 15 + 9 * sp;
+  if (sy - sr < hz) {
+    const gl = G.createRadialGradient(sx, sy, sr * 0.6, sx, sy, sr * 3.2); gl.addColorStop(0, 'rgba(255,220,140,0.55)'); gl.addColorStop(1, 'rgba(255,150,100,0)'); fill(gl, 0, 0, W, hz);
+    G.save(); G.beginPath(); G.rect(0, 0, W, hz); G.clip();
+    const sg = G.createLinearGradient(0, sy - sr, 0, sy + sr); sg.addColorStop(0, css(mix(0xfffbe0, 0xffe070, sp))); sg.addColorStop(1, css(mix(0xffe680, 0xff3a78, sp))); G.fillStyle = sg; G.beginPath(); G.arc(sx, sy, sr, 0, 7); G.fill();
+    G.restore();
+  }
+  // luna que sube
+  const mp = clamp((p - 0.6) / 0.38, 0, 1);
+  if (mp > 0) { const mx = W * 0.16 + W * 0.05 * mp, my = hz - 6 - 92 * Math.sin(mp * Math.PI / 2); withAlpha(Math.min(1, mp * 4), () => { circ('rgba(190,200,255,0.16)', mx, my, 22); circ('#eef0ff', mx, my, 11); circ('rgba(150,155,200,0.55)', mx - 3, my - 2, 2.6); circ('rgba(150,155,200,0.45)', mx + 4, my + 3, 1.8); }); }
+  // nubes largas
+  for (let i = 0; i < 5; i++) { const x = ((i * 137 + 40 - sec * (2 + i * 0.5)) % (W + 140) + W + 140) % (W + 140) - 70, y = 20 + (i * 23) % 70, c = mix(mix(0xffffff, low, 0.35 + p * 0.6), 0x0a0826, night * 0.85); withAlpha(0.55, () => { G.fillStyle = css(c); G.beginPath(); G.ellipse(x, y, 34, 3.2, 0, 0, 7); G.ellipse(x + 12, y - 3, 18, 3.4, 0, 0, 7); G.fill(); }); }
+  // cabo a lo lejos, con las luces del pueblo de noche
+  const cape = mix(mix(mid, 0x2a1c48, 0.55), 0x05040f, night * 0.7);
+  path(css(cape), [0, hz, 0, hz - 15, W * 0.06, hz - 19, W * 0.13, hz - 9, W * 0.2, hz - 13, W * 0.3, hz - 3, W * 0.36, hz]);
+  if (night > 0) for (let i = 0; i < 34; i++) { const x = (i * 29.3) % (W * 0.3), y = hz - 2 - ((i * 7.7) % 9); withAlpha(night * (0.6 + 0.4 * Math.sin(sec * 2 + i * 3)), () => fill(i % 4 ? '#ffd27a' : '#7ae8ff', x, y, 1, 1)); }
+  // mar y reflejos
+  const sg2 = G.createLinearGradient(0, hz, 0, rd); sg2.addColorStop(0, css(mix(sea, low, 0.45))); sg2.addColorStop(1, css(sea)); fill(sg2, 0, hz, W, rd - hz);
+  const rx = night > 0.6 ? W * 0.16 + W * 0.05 * mp : sx, rc = night > 0.6 ? '#cfd8ff' : css(mix(0xfff0b0, 0xff7a68, sp));
+  for (let i = 0; i < 17; i++) { const y = hz + 1.5 + i * 2.8, wd = (7 + i * 2.1) * (0.6 + 0.4 * Math.sin(sec * 2.3 + i * 1.7)); withAlpha(0.75 - i * 0.032, () => fill(rc, rx - wd / 2 + Math.sin(sec * 1.4 + i) * 3, y, wd, 1)); }
+  for (let i = 0; i < 46; i++) { const y = hz + 3 + (i * 11.3) % (rd - hz - 6), x = ((i * 61.7 - sec * (3 + (y - hz) * 0.25)) % W + W) % W; withAlpha(0.22, () => fill('#fff', x, y, 3 + (y - hz) * 0.12, 0.7)); }
+  // baranda, camino y líneas que pasan
+  fill(css(mix(road, 0xffffff, 0.22)), 0, rd - 2, W, 2); fill(css(road), 0, rd, W, H - rd); fill(css(mix(road, 0x000000, 0.3)), 0, H - 12, W, 12);
+  for (let x = -((sec * 26) % 22); x < W; x += 22) fill(css(mix(road, 0xffffff, 0.25)), x, rd - 7, 1.5, 6);
+  fill(css(mix(road, 0xffffff, 0.3)), 0, rd - 7, W, 1);
+  for (let x = -((sec * 90) % 40); x < W; x += 40) fill(css(mix(0xffe27a, 0x8a7ab0, night * 0.5)), x, 199, 20, 2);
+  // palmeras al costado de la ruta (silueta)
+  const pc = css(mix(mix(mid, 0x140a24, 0.82), 0x020106, night));
+  for (let i = 0; i < Math.ceil(W / 150) + 1; i++) {
+    const span = (Math.ceil(W / 150) + 1) * 150, x = ((i * 150 + 60 - sec * 34) % span + span) % span - 50, ht = 62 + (i * 37) % 26, bx = x, tx = x + 9, ty = rd - ht;
+    G.strokeStyle = pc; G.lineWidth = 3; G.beginPath(); G.moveTo(bx, rd + 2); G.quadraticCurveTo(bx - 3, rd - ht * 0.5, tx, ty); G.stroke();
+    const sway = Math.sin(sec * 1.1 + i) * 2;
+    for (const [dx, dy] of [[-27, 7], [-22, -8], [-6, -17], [14, -14], [27, -3], [23, 12]]) { G.fillStyle = pc; G.beginPath(); G.moveTo(tx, ty); G.quadraticCurveTo(tx + dx * 0.55, ty + dy - 7 + sway * 0.3, tx + dx + sway, ty + dy); G.quadraticCurveTo(tx + dx * 0.5, ty + dy + 1, tx, ty + 3); G.fill(); }
+    circ(pc, tx, ty + 2, 3);
+  }
+  // el descapotable
+  const cx = Math.round(W * 0.5 - 92 + Math.sin(sec * 0.21) * 16), cy = 207 + Math.sin(sec * 9) * 0.5;
+  withAlpha(0.35, () => { G.fillStyle = '#000'; G.beginPath(); G.ellipse(cx + 32, 214, 40, 3, 0, 0, 7); G.fill(); });
+  if (night > 0) { const hl = G.createLinearGradient(cx + 66, 0, cx + 150, 0); hl.addColorStop(0, 'rgba(255,240,170,' + 0.55 * night + ')'); hl.addColorStop(1, 'rgba(255,240,170,0)'); path(hl, [cx + 64, cy - 8, cx + 150, cy - 18, cx + 150, cy + 8, cx + 64, cy - 3]); }
+  const dark = '#150c26';
+  circ(dark, cx + 24, cy - 21, 4.6); path(dark, [cx + 19, cy - 14, cx + 29, cy - 17, cx + 32, cy - 10, cx + 19, cy - 10]);   // quien maneja
+  circ(dark, cx + 14, cy - 19, 4); path(dark, [cx + 10, cy - 21, cx + 11, cy - 27, cx + 14, cy - 22]); path(dark, [cx + 15, cy - 22, cx + 18, cy - 27, cx + 19, cy - 21]);   // y el gato
+  path(css(mix(0xff3a86, 0x7a1e68, night * 0.6)), [cx - 2, cy, cx - 2, cy - 9, cx + 6, cy - 12, cx + 34, cy - 12, cx + 40, cy - 19, cx + 42, cy - 12, cx + 62, cy - 10, cx + 68, cy - 6, cx + 68, cy]);
+  fill(css(mix(0xffa0c8, 0x8a4a90, night * 0.6)), cx - 1, cy - 9, 68, 1.4); fill('#ff5a3c', cx - 2, cy - 8, 3, 3); fill('#fff4b0', cx + 65, cy - 7, 3, 3);
+  G.strokeStyle = 'rgba(200,240,255,0.85)'; G.lineWidth = 1.2; G.beginPath(); G.moveTo(cx + 40, cy - 19); G.lineTo(cx + 34, cy - 12); G.stroke();
+  for (const wx of [cx + 11, cx + 53]) { circ('#0a0612', wx, cy + 1, 6.4); circ('#c8c4e0', wx, cy + 1, 2.8); G.strokeStyle = '#3a3458'; G.lineWidth = 0.9; for (let k = 0; k < 3; k++) { const a = sec * 14 + k * 2.09; G.beginPath(); G.moveTo(wx, cy + 1); G.lineTo(wx + Math.cos(a) * 2.8, cy + 1 + Math.sin(a) * 2.8); G.stroke(); } }
+}
+
+// ---------- la escena ----------
+Scenes.ending = {
+  enter(arg) {
+    this.back = (arg && arg.back) || null;   // vista previa desde el menú oculto
+    Juke.stopForGame();
+    this.t = 0; this.sec = 0; this.vvA = 0; vvFrame.cv = null; this.unlocked = false;
+    this.clk = 0; this.mt = 0; this.stuck = 0; this.ask = 0; this.roll = null; this.rk = '';
+    Music.play('ending', true); if (Music.el) Music.el.loop = false;   // suena una sola vez, entero
+    this.hidden = false;
+    if (this.back) return;
+    if (!UNLOCK4) { UNLOCK4 = true; Store.set('prophecy_unlock4', true); this.unlocked = true; }
+    this.hidden = !DEBUG_UNLOCKED; DEBUG_UNLOCKED = true; Store.set('prophecy_hidden', true);   // terminar el juego abre el MENÚ OCULTO
+  },
+  out() { Music.stop(); if (this.back) go(this.back, 'keep'); else { World.setBit(8); go('title'); } },
+  leave() { if (Music.el) Music.el.loop = true; },
+  dur() { return Music.dur('ending') || 243; },
+  // el reloj de los créditos es el del tema; si no suena (sin audio), corre solo
+  tick() {
+    const live = Music.cur === 'ending' && Music.playing(), mt = live ? Music.time() : 0;
+    if (live && mt > this.mt + 0.001) { this.mt = mt; this.stuck = 0; if (Math.abs(mt - this.clk) < 1) this.clk += 1 / 60 + (mt - this.clk) * 0.05; else this.clk = Math.max(this.clk, mt); }
+    else if (++this.stuck > (this.clk > 0.5 ? 30 : 360)) this.clk += 1 / 60;
+  },
+  update() {
+    beatMenus('ending'); this.t++; this.tick();
+    if (this.sec) { this.sec++; if (this.sec > 40 && Input.m('ok')) this.out(); return; }
+    if (this.ask > 0) this.ask--;
+    // v0.38: en pleno tema hacen falta dos toques para salir (así no se corta sin querer)
+    if (this.t > 240 && Input.m('ok')) {
+      if (this.clk < this.dur() - 9 && !this.ask) { this.ask = 180; Sound.play('sel'); return; }
+      // v0.34: al apretar para volver, primero el mensaje del SECRETO en el medio de la pantalla
+      if (this.unlocked || this.hidden) { this.sec = 1; Sound.play('oneup'); } else this.out();
+    }
+  },
+  sheet() {
+    const k = OPT.lang + '|' + W;
+    if (this.rk !== k) { this.rk = k; this.roll = crBuild(OPT.lang, W); }
+    return this.roll;
+  },
+  drawWorld() {
+    if (Q === 0) { titleBG(GT); return; }   // 4 bits queda como estaba
+    G.imageSmoothingEnabled = true;
+    crCoast(clamp(this.clk / (this.dur() - 6), 0, 1), this.clk);
+    // franja suave para que se lean los nombres
+    const bw = Math.min(W, 272), x = (W - bw) / 2, gr = G.createLinearGradient(x, 0, x + bw, 0);
+    gr.addColorStop(0, 'rgba(8,3,24,0)'); gr.addColorStop(0.14, 'rgba(8,3,24,0.42)'); gr.addColorStop(0.86, 'rgba(8,3,24,0.42)'); gr.addColorStop(1, 'rgba(8,3,24,0)');
+    G.fillStyle = gr; G.fillRect(x, 0, bw, H);
+  },
+  drawUI() {
+    const { rows, h } = this.sheet(), cx = W / 2, D = this.dur(), en = OPT.lang === 'en';
+    const P = World.players, finOff = 70 + h + 16 + P.length * 11 + 60, finH = 70;
+    const v = (finOff + finH / 2 + H / 2) / (D - 14);   // el FIN del final llega al centro 14 s antes de que termine el tema
+    const sc = v * Math.min(this.clk, D - 14), y0 = H - sc;
+    const fin = (fy, a) => {
+      const fim = preImg(en ? 'ui/fin_en' : 'ui/fin_es');
+      if (fim) { const fw = Math.min(W - 24, en ? 200 : 118), fh = fw * fim.naturalHeight / fim.naturalWidth; G.imageSmoothingEnabled = Q >= 2; withAlpha(a, () => G.drawImage(fim, cx - fw / 2, fy, fw, fh)); }
+      else text(t('end'), cx, fy + 24, K.gold, { align: 'center', scale: 3, shadow: K.rust });
+    };
+    if (y0 > -80) fin(y0, clamp(this.t / 40, 0, 1));
+    const base = y0 + 70;
+    let i = 0, hi = rows.length; while (i < hi) { const m = (i + hi) >> 1; if (base + rows[m].y + rows[m].h < -12) i = m + 1; else hi = m; }
+    for (; i < rows.length; i++) {
+      const r = rows[i], y = Math.round((base + r.y) * (Gfx.ws || 1)) / (Gfx.ws || 1); if (y > H + 4) break;
+      if (r.k === 'logo') { if (!drawLogo16(cx, y + 2, 3)) text(r.s, cx, y, K.pink, { align: 'center', shadow: K.indigo }); }
+      else if (r.k === 'c') { if (r.s) text(r.s, cx, y, r.c, { align: 'center', shadow: K.indigo, scale: r.big && r.s.length * 12 < W - 8 ? 2 : 1 }); }
+      else if (r.k === 'p') { text(r.r, cx - 5, y, K.lav, { align: 'right', shadow: K.indigo }); text(r.n, cx + 5, y, K.white, { shadow: K.indigo }); }
+      else { const cw = Math.min(104, (W - 4) / r.cols), x0 = cx - cw * r.cols / 2 + cw / 2; r.n.forEach((n, j) => text(n, x0 + j * cw, y, (j + i) % 2 ? K.white : K.cyan, { align: 'center', shadow: K.indigo, maxW: cw - 3 })); }
+    }
+    const yy = base + h + 16;
+    P.forEach((p, j) => { const y = yy + j * 11; if (y > -20 && y < H) text((j + 1) + 'P ' + p.name + ' ' + String(p.score).padStart(6, '0'), cx, y, p.ch.col, { align: 'center', shadow: true }); });
+    const fy = y0 + finOff; if (fy < H) fin(fy, 1);
+    // en los últimos segundos, la presentación de Vestidor Violeta del arranque
+    if (this.clk > D - 8) { this.vvA = Math.min(1, this.vvA + 1 / 60); const fr = vvFrame(); if (fr) withAlpha(this.vvA, () => G.drawImage(fr, 0, 0, W, H)); }
+    if (this.sec) {   // v0.34: el secreto, solo y en el medio, después de los créditos
+      const a = clamp(this.sec / 20, 0, 1), lines = [];
+      if (this.unlocked) lines.push([t('unlock4'), K.lime]);
+      if (this.hidden) lines.push([t('debugUnlocked'), K.gold]);
+      withAlpha(a * 0.82, () => rect(0, 0, W, H, K.black));
+      withAlpha(a, () => {
+        const ys = H / 2 - lines.length * 9;
+        rect(0, ys - 14, W, lines.length * 18 + 18, 0x14082a); rect(0, ys - 14, W, 1, K.violet); rect(0, ys + lines.length * 18 + 3, W, 1, K.violet);
+        lines.forEach(([m, c], j) => text(m, cx, ys + j * 18, GT % 20 < 12 ? c : K.white, { align: 'center', shadow: true, scale: m.length * 12 < W - 8 ? 2 : 1 }));
+      });
+      if (this.sec > 40) text(t('pressStart'), cx, 210, K.lav, { align: 'center', shadow: true });
+      return;
+    }
+    if (this.ask) text(en ? 'PRESS AGAIN TO SKIP' : 'APRETÁ OTRA VEZ PARA SALIR', cx, 214, K.gold, { align: 'center', shadow: true });
+    else if (this.clk >= D - 1.5 || (this.t > 240 && this.t < 540)) text(t('pressStart'), cx, 214, K.lav, { align: 'center', shadow: true });
   },
 };
 
