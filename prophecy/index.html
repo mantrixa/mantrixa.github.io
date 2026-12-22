@@ -7,9 +7,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="PROPHECY">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.36</title>
+<title>PROPHECY — prototipo v0.37</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -29,6 +32,8 @@ canvas{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;d
 .t-pill{border-radius:15px;border:2px solid rgba(255,255,255,.45);background:rgba(20,0,40,.55);color:#fff;font-size:8px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(104,68,252,.6)}
 .t-pill.on{background:#d800cc}
 .t-full{font-family:system-ui,sans-serif;font-size:16px}
+#touch.over .t-btn,#touch.over .t-pill,#touch.over .t-base,#touch.over .t-knob{opacity:.72}
+#touch.over .t-btn.on{opacity:1}
 </style>
 </head>
 <body>
@@ -49,8 +54,11 @@ canvas{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;d
 let W = 256;                 // ancho lógico: 256 (retro 4:3) · 400 (HD 16:9) · 512 (ultra 21:9) según la opción FORMATO
 const H = 224, HUD_H = 40;
 const ASPECT_W = { retro: 256, hd: 400, ultra: 512 };
+const phoneLand = () => typeof Touch !== 'undefined' && Touch.on && !!Touch.coarse && innerWidth > innerHeight;
 function aspectW() {         // fijo durante toda la partida: los bits ya no cambian el formato
   const a = (typeof OPT !== 'undefined' && OPT.aspect) || 'retro';
+  // v0.37: en el celular apaisado el formato automático pasa a 16:9 para llenar la pantalla
+  if (a === 'retro' && phoneLand()) return ASPECT_W.hd;
   return ASPECT_W[a] || 256;
 }
 // los menús están diseñados a 256 de ancho: en pantallas anchas se centran (W vale 256 mientras se dibujan)
@@ -234,6 +242,7 @@ const Gfx = {
   // se cambió la opción de formato: rearma los lienzos con el ancho nuevo
   reaspect() { const t = this.crushT, u = this.upT; this.setMode(this.mode); this.crushT = t; this.upT = u; },
   fit() {
+    if (this.mode && !NARROW && aspectW() !== W) { this.reaspect(); return; }   // giraron el celular (setMode vuelve a llamar acá)
     const vw = innerWidth, vh = innerHeight, sf = readSafe(), touch = typeof Touch !== 'undefined' && Touch.on;
     let box;
     if (touch) {
@@ -241,7 +250,8 @@ const Gfx = {
       const aw = vw - sf.l - sf.r, ah = vh - sf.t - sf.b;
       if (vw > vh) {
         let gh = ah, gw = gh * W / H; const side = 150;   // lugar para el joystick y los 4 botones a los costados
-        if (aw - gw < side * 2) { gw = Math.max(aw * 0.5, aw - side * 2); gh = gw * H / W; }
+        if (W > 256) { if (gw > aw) { gw = aw; gh = gw * H / W; } }   // 16:9: el juego manda y los controles van encima
+        else if (aw - gw < side * 2) { gw = Math.max(aw * 0.5, aw - side * 2); gh = gw * H / W; }
         box = { x: sf.l + (aw - gw) / 2, y: sf.t + (ah - gh) / 2, w: gw, h: gh };
       } else { const gw = aw, gh = gw * H / W; box = { x: sf.l, y: sf.t + 4, w: gw, h: gh }; }
     } else {
@@ -1251,7 +1261,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.36', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.37', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'CRÉDITOS', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1273,7 +1283,7 @@ const I18N = {
     mdFree1: 'CONTINUES INFINITOS', mdFree2: 'JUGÁ SIN LÍMITE, PARA PRACTICAR',
     mdCoins1: 'EMPEZÁS CON 3 FICHAS · +1 CADA 100.000', mdCoins2: 'TENÉS {n} FICHAS (MÁX. 1637)',
     mdArc1: 'EL CLÁSICO: CONTINUES LIMITADOS', mdArc2: 'COMO EN EL ARCADE (VER OPCIONES)',
-    pressTouch: 'TOCÁ LA PANTALLA', oTouch: 'CONTROLES TÁCTILES', fsNo: 'SIN PANTALLA COMPLETA ACÁ: GIRÁ EL CELU',
+    pressTouch: 'TOCÁ LA PANTALLA', oTouch: 'CONTROLES TÁCTILES', fsNo: 'SIN PANTALLA COMPLETA ACÁ: GIRÁ EL CELU', fsIOS: 'COMPARTIR > AGREGAR A INICIO',
     tb_dance: 'BAILE', tb_atk: 'GOLPE', tb_spc: 'ESPECIAL', tb_jmp: 'SALTO', tb_start: 'PAUSA',
     musTitle: 'MÚSICA DEL DISCO', mk_title: 'MENÚ', mk_select: 'SELECCIÓN', mk_boss: 'JEFES', mk_credits: 'CRÉDITOS', mk_stage: 'ESCENA',
     musHint1: 'OK: REEMPLAZAR · ←→ BPM · SUPR/Y: ORIGINAL', musHint2: 'O ARRASTRÁ UN AUDIO SOBRE EL JUEGO', musHint3: 'VERDE: DISCO ORIGINAL · DORADO: PROPIO',
@@ -1297,7 +1307,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.36', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.37', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'CREDITS', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -1319,7 +1329,7 @@ const I18N = {
     mdFree1: 'INFINITE CONTINUES', mdFree2: 'NO LIMITS, GREAT FOR PRACTICE',
     mdCoins1: 'START WITH 3 COINS · +1 EVERY 100,000', mdCoins2: 'YOU HAVE {n} COINS (MAX 1637)',
     mdArc1: 'THE CLASSIC: LIMITED CONTINUES', mdArc2: 'JUST LIKE THE ARCADE (SEE OPTIONS)',
-    pressTouch: 'TAP THE SCREEN', oTouch: 'TOUCH CONTROLS', fsNo: 'NO FULLSCREEN HERE: TURN YOUR PHONE',
+    pressTouch: 'TAP THE SCREEN', oTouch: 'TOUCH CONTROLS', fsNo: 'NO FULLSCREEN HERE: TURN YOUR PHONE', fsIOS: 'SHARE > ADD TO HOME SCREEN',
     tb_dance: 'DANCE', tb_atk: 'HIT', tb_spc: 'SPECIAL', tb_jmp: 'JUMP', tb_start: 'PAUSE',
     musTitle: 'ALBUM MUSIC', mk_title: 'MENU', mk_select: 'SELECT', mk_boss: 'BOSSES', mk_credits: 'CREDITS', mk_stage: 'STAGE',
     musHint1: 'OK: REPLACE · ←→ BPM · DEL/Y: ORIGINAL', musHint2: 'OR DROP AN AUDIO FILE ON THE GAME', musHint3: 'GREEN: ALBUM ORIGINAL · GOLD: YOUR OWN',
@@ -1454,6 +1464,10 @@ const Touch = {
       g.stick = { x: s.l + Math.max(sr + 14, lz / 2), y: vh - s.b - Math.max(sr + 18, vh * 0.3) };
       g.pad = { x: vw - s.r - Math.max(gap + r + 12, rz / 2), y: vh - s.b - Math.max(gap + r + 16, vh * 0.3) };
       g.start = { x: g.pad.x, y: s.t + 26 }; g.full = { x: g.stick.x, y: s.t + 26 }; g.sel = { x: g.pad.x - 84, y: s.t + 26 };
+      if (lz < 110) {   // el juego llena el ancho: las pastillas bajan debajo del marcador, contra los bordes
+        const y = game.y + game.h * 0.25;
+        g.start = { x: vw - s.r - 45, y }; g.sel = { x: g.start.x - 82, y }; g.full = { x: s.l + 30, y };
+      }
     } else {
       const top = game.y + game.h, area = vh - s.b - top, cy = top + Math.max(area * 0.55, gap + r + 20);
       g.stick = { x: s.l + Math.max(sr + 24, vw * 0.27), y: cy };
@@ -1461,6 +1475,8 @@ const Touch = {
       g.start = { x: vw / 2 + 42, y: top + 30 }; g.sel = { x: vw / 2 - 42, y: top + 30 }; g.full = { x: vw - s.r - 30, y: top + 30 };
     }
     g.r = r; g.gap = gap; g.sr = sr; this.geo = g;
+    this.L.classList.toggle('over', land && game.x - s.l < 110);
+    this.el.full.style.display = standalone() ? 'none' : '';
     const put = (d, x, y, w, h) => { d.style.left = (x - w / 2) + 'px'; d.style.top = (y - h / 2) + 'px'; d.style.width = w + 'px'; d.style.height = h + 'px'; };
     for (const B of TBTN) put(this.el.btn[B.b], g.pad.x + B.dx * gap, g.pad.y + B.dy * gap, r * 2, r * 2);
     put(this.el.start, g.start.x, g.start.y, 74, 30); put(this.el.sel, g.sel.x, g.sel.y, 74, 30); put(this.el.full, g.full.x, g.full.y, 44, 30);
@@ -1484,7 +1500,7 @@ const Touch = {
       if (ph === 'start') {
         if (this.near(g.start, x, y, 74, 30)) { this.fingers.set(id, { k: 'btn', b: [9] }); this.press(9); continue; }
         if (this.near(g.sel, x, y, 74, 30)) { this.fingers.set(id, { k: 'btn', b: [8] }); this.press(8); continue; }   // SELECT (como en el mando)
-        if (this.near(g.full, x, y, 44, 30)) { this.fingers.set(id, { k: 'fs' }); continue; }   // iOS: pantalla completa y archivos solo al soltar
+        if (!standalone() && this.near(g.full, x, y, 44, 30)) { this.fingers.set(id, { k: 'fs' }); continue; }   // iOS: pantalla completa y archivos solo al soltar
         const hb = this.hitButtons(x, y);
         if (hb.length) { this.fingers.set(id, { k: 'btn', b: hb }); hb.forEach(b => this.press(b)); continue; }
         const left = vwLand() ? x < innerWidth / 2 : (x < innerWidth / 2 && y > (Gfx.box ? Gfx.box.y + Gfx.box.h : 0));
@@ -1552,8 +1568,11 @@ function unlockAudio() {
 }
 
 // ---- pantalla completa: donde el navegador lo permita ----
+const standalone = () => !!(navigator.standalone || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches) && !document.fullscreenElement));
 function goFullscreen() {
   unlockAudio();
+  // el iPhone no deja poner una página en pantalla completa: se logra agregándola a la pantalla de inicio
+  if (/iPhone|iPod/.test(navigator.userAgent) && !standalone()) { toast(t('fsIOS'), 420); return; }
   const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen;
   const isFs = document.fullscreenElement || document.webkitFullscreenElement;
   try {
@@ -1726,6 +1745,7 @@ const SPR = {
     G.save(); G.translate(Math.round(sx * Gfx.ws) / Gfx.ws, Math.round((sy - (o.lift || 0)) * Gfx.ws) / Gfx.ws); if (f < 0) G.scale(-1, 1);
     if (o.sc) G.scale(o.sc, o.sc);
     if (KSIZE[id]) G.scale(KSIZE[id], KSIZE[id]);
+    const ns = HFX.ns('spr', id, anim, ((i % this.count(id, anim)) + this.count(id, anim)) % this.count(id, anim)); if (ns !== 1) G.scale(ns, ns);   // v0.37: el héroe mide igual en todos los cuadros
     if (o.rot) { const pv = F.ay / 2; G.translate(0, -pv); G.rotate(o.rot); dy += pv; }
     G.imageSmoothingEnabled = (k >= 4 && Gfx.ws >= 4) || !!o.rot || (o.sc > 1 && k < 4 && Gfx.ws >= 4);
     const blit = (src, ox = 0, oy = 0) => G.drawImage(src, r[0], r[1], r[2], r[3], dx + ox, dy + oy, w, h);
@@ -1756,7 +1776,7 @@ function playerSpriteFrame(p) {
     return ['riding', b + ((GT >> 4) & 1)];
   }
   switch (st) {
-    case 'walk': return ['walk', SPR.walkFrame(p, SPR.idFor(p.ch, p.isFem()))];
+    case 'walk': { const id = SPR.idFor(p.ch, p.isFem()); return ['walk', SPR.walkFrame(p, id, Q >= 1 && HFX.isPalm(id) ? HFX.PALM_WALK : undefined)]; }
     case 'dance': return ['dance', (World.beatN % 2) * 4 + Math.min(3, Math.floor(World.beatPh * 4))];
     case 'attack': {
       const c = p.chain | 0;
@@ -1854,6 +1874,7 @@ const WK3 = {
     G.save(); G.translate(Math.round(sx * Gfx.ws) / Gfx.ws, Math.round((sy - (o.lift || 0)) * Gfx.ws) / Gfx.ws); if (f < 0) G.scale(-1, 1);
     if (KSIZE[k]) G.scale(KSIZE[k], KSIZE[k]);
     if (o.sc) G.scale(o.sc, o.sc);   // v0.33: modo pistolas (más cerca, más grande)
+    if (typeof WALK2D !== 'undefined' && d === WALK2D[k]) { const ns = HFX.ns('wk', k, null, i); if (ns !== 1) G.scale(ns, ns); }
     if (run) G.rotate(0.1);   // corriendo: el cuerpo se inclina hacia adelante
     G.imageSmoothingEnabled = Q >= 2 && !PS1; if (Q === 1 && FILTER_OK) G.filter = 'saturate(1.7) contrast(1.1)';   // 8 bits: nítido y con el color del resto
     const blit = src => G.drawImage(src, x, y, w, h, -ax * s, -ay * s, w * s, h * s);
@@ -1879,6 +1900,7 @@ const MSPR = {
     const [x, y, w, h, ax, hx, hy] = fr, s = 0.25;
     G.save(); G.translate(Math.round(sx * Gfx.ws) / Gfx.ws, Math.round((sy - (o.lift || 0)) * Gfx.ws) / Gfx.ws); if (f < 0) G.scale(-1, 1);
     if (KSIZE[k]) G.scale(KSIZE[k], KSIZE[k]);
+    { const ns = HFX.ns('mv', k, row, col); if (ns !== 1) G.scale(ns, ns); }
     G.imageSmoothingEnabled = Q >= 2 && !PS1; if (Q === 1 && FILTER_OK) G.filter = 'saturate(1.7) contrast(1.1)';   // 8 bits: nítido y con el color del resto
     const blit = src => G.drawImage(src, x, y, w, h, -ax * s, -h * s, w * s, h * s);
     blit(im);
@@ -1891,9 +1913,10 @@ const MSPR = {
     const h8 = HOLD8(p);   // v0.31: en 8 bits, con un arma del piso, se usan las animaciones con el arma en el puño
     if (!(NEWLOOK || h8 || (FLASH && (p.weap || p.state === 'stoop'))) || p.veh) return false;   // v0.34: 32 FLASH, solo con objeto
     const st = p.state, t = p.t, wk = p.weap && (p.weap.k || p.weap);
+    if (st === 'walk' && !wk && HFX.WALK2D.has(sid)) return false;   // v0.37: gatos y palmeras caminan con el dibujo de siempre
     if (st === 'walk' && WK3.ok(sid, h8)) { const run = p.running; return WK3.draw(sid, WK3.frame(sid, p.walkD || 0, run), sx, sy, f, so, wk, run); }
     if (!MOVE_SPR[sid]) return false;
-    if (st === 'walk') { const run = p.running; return this.draw(sid, run ? 'run' : 'walk', Math.floor((p.walkD || 0) / (run ? 9 : 7)) % 5, sx, sy, f, so, wk, run ? -0.5 : -1.05 + Math.sin((p.walkD || 0) * 0.2) * 0.12); }
+    if (st === 'walk') { if (!wk && HFX.WALK2D.has(sid)) return false; const run = p.running; return this.draw(sid, run ? 'run' : 'walk', Math.floor((p.walkD || 0) / (run ? 9 : 7)) % 5, sx, sy, f, so, wk, run ? -0.5 : -1.05 + Math.sin((p.walkD || 0) * 0.2) * 0.12); }
     if (st === 'jump') {
       if (p.kicked) return Math.abs(p.vx) > 0.4 ? this.draw(sid, 'jump', 2, sx, sy, f, so) : false;   // salto hacia adelante: patada voladora · sin dirección: la patada de siempre
       return this.draw(sid, 'jump', p.vy < -1.5 ? 1 : 3, sx, sy, f, so, wk, -1.3);
@@ -2200,8 +2223,14 @@ function pr3dHeroClip(p) {
   const c = (a, q) => ({ a, p: q });
   switch (st) {
     case 'idle': return c('stance', (GT % 102) / 102);
-    case 'walk': return p.running ? c('run', ((p.dist3 || 0) / 40) % 1) : c('walk', ((p.dist3 || 0) / 26) % 1);
-    case 'dance': return c('taunt', World.beatPos % 1);
+    case 'walk':   // v0.37: palmeras y tachos corren con el paso largo y erguido (el clip 'run' los doblaba en dos)
+      if (p.running && (p.ch.id === 'palmera' || p.ch.id === 'tacho')) return c('walk', ((p.dist3 || 0) / 24) % 1);
+      return p.running ? c('run', ((p.dist3 || 0) / 40) % 1) : c('walk', ((p.dist3 || 0) / 26) % 1);
+    case 'dance': {   // v0.37: las mismas coreografías nuevas de los villanos, cada héroe en su orden
+      const ORD = { tacho: [1, 3, 2, 1], gato: [2, 1, 2, 3], humano: [3, 2, 3, 1], palmera: [1, 1, 2, 3] }[p.ch.id] || [1, 2, 3, 2];
+      const n = Math.floor(World.beatPos / 4) + (p.isFem() ? 2 : 0), a = 'dance' + ORD[((n % 4) + 4) % 4];
+      return window.Hero3D && Hero3D.clips && Hero3D.hasClip(a) ? c(a, (World.beatPos % 4) / 4) : c('taunt', World.beatPos % 1);
+    }
     case 'attack': {   // 15 cuadros: carga (0-3), golpe (3-7), vuelta (7-15); a los 9 encadena el siguiente
       const a = S.chain[(p.chain || 0) % 3], h = PR3D_HIT[a] || 0.4;
       return c(a, t < 3 ? h * t / 3 : t <= 7 ? h + 0.12 * (t - 3) / 4 : Math.min(1, h + 0.12 + (1 - h - 0.12) * (t - 7) / 8));
@@ -2222,6 +2251,271 @@ function pr3dHeroClip(p) {
   }
   return null;
 }
+
+// =====================================================================
+// v0.37 · HÉROES: tamaños parejos, coreografías propias, vehículos animados y especiales.
+// Nada de esto toca el modo 4-BIT (Q === 0).
+// =====================================================================
+// escala por cuadro para que el héroe mida lo mismo parado, caminando, saltando o pegando (medida sobre el dibujo)
+const HNORM = {"spr":{"tacho":{"attack":[1,1,1.05,1,1.06,1,1,1],"jump":[1,0.93,1,1,1,1,1,0.94],"grab":[1,1,1,0.95,1,1,1,1],"dance":[1,1,1,1.04,1,1,1,1],"extra":[1,1,0.96,0.95,1,1,1.0,1]},"tacha":{"attack":[1,1,1,1,1.05,1,1,1],"jump":[1,0.96,1,1.0,1.0,1,1,1],"grab":[1,1,1.05,1,1,1,1.04,1],"extra":[1,1,0.93,0.93,1,1,1.0,1]},"gato":{"walk":[1,0.89,0.86,0.89,0.96,1.15,1.19,1],"attack":[1,1,1,1,1,0.93,0.95,1],"jump":[0.92,1,0.92,1,1,1,1,1.0],"grab":[1,1,1,0.94,1,1,0.92,1],"dance":[1,1,1,1,0.94,0.94,1,1],"extra":[1,1,0.91,0.92,1,1,1,1]},"gata":{"walk":[1,1,1,1,1,1.23,1.24,1],"attack":[1.07,1.04,1.07,1,1.07,1,1,1.08],"jump":[0.88,1,1,1,1,1,1.0,1],"grab":[1.05,1.06,1.05,1,1,1,1,1.05],"dance":[1.04,1,1.05,1.06,1,1,1,1.05]},"humano":{"attack":[1,1,1,1,1,1,1.04,1],"grab":[1,1,1,1,1,1,1.04,1],"dance":[1,1,1,1,1,1,1.05,1]},"humana":{"grab":[1,1,1,1,0.96,0.96,1,1]},"palmero":{"walk":[0.95,1,1,1,1,1,1,1],"attack":[1,1,1,1,1,0.93,1,1]},"palmera":{"walk":[0.96,1,1,1,1,1,1,1],"attack":[1,1,1,1,1,0.93,1,1]}},"wk":{"tacho":[1,1.06,1.07,1.07,1.06,1.06,1.06,1.04,1,1,1,1],"tacha":[1.05,1.06,1.07,1.07,1.06,1.06,1.07,1.07,1,1,1,1],"gato":[0.89,0.9,0.88,0.87,0.86,0.87,0.9,0.91,0.83,0.82,0.83,0.84],"gata":[0.93,0.92,0.9,0.9,0.91,0.92,0.92,0.95,0.88,0.87,0.89,0.91],"humano":[1,1.04,1.04,1,1,1,1.05,1.05,0.95,0.94,0.95,1],"humana":[1.09,1.13,1.09,1.09,1.08,1.09,1.13,1.14,1,1,1.05,1.07],"palmero":[0.94,0.94,0.95,0.95,0.94,0.94,0.94,0.94,0.94,0.94,0.94,0.95],"palmera":[1,1,1,1,1,1,1,1,1,1,1,1]},"mv":{"tacho":{"walk":[1,1.05,1.06,1.07,1.1],"run":[1.05,1,1.05,1.06,1.06],"jump":[1.08,1.08,1.08,1.08,1.08],"pick":[1.05,1.05,1.05,1.05,1.05]},"tacha":{"walk":[1,1,1,1,1.04],"run":[1,1,1,1,1.04],"jump":[1.17,1.17,1.17,1.17,1.17],"pick":[1.06,1.06,1.06,1.06,1.06]},"gato":{"walk":[0.93,0.94,0.93,0.95,0.94],"jump":[1.05,1.05,1.05,1.05,1.05]},"gata":{"jump":[1.08,1.08,1.08,1.08,1.08]},"humano":{"jump":[1.1,1.1,1.1,1.1,1.1]},"humana":{"jump":[1.21,1.21,1.21,1.21,1.21],"pick":[1.06,1.06,1.06,1.06,1.06]},"palmero":{"jump":[1.09,1.09,1.09,1.09,1.09],"pick":[1.06,1.06,1.06,1.06,1.06]},"palmera":{"jump":[1.04,1.04,1.04,1.04,1.04]}}};
+const HFX = {
+  // gatos y palmeras caminan con el mismo dibujo con el que están parados y pelean
+  WALK2D: new Set(['gato', 'gata', 'palmero', 'palmera']),
+  PALM_WALK: [0, 2, 3, 4, 6, 7],   // sin los dos cuadros aplastados: la palmera ya no se hunde a cada paso
+  isPalm: id => id === 'palmero' || id === 'palmera',
+  ns(src, id, anim, i) {
+    if (Q < 1) return 1;
+    const t = HNORM[src][id]; if (!t) return 1;
+    const L = src === 'wk' ? t : t[anim]; return (L && L[i]) || 1;
+  },
+
+  // ---------- coreografías: un paso por pulso, 16 pulsos; cada héroe tiene la suya ----------
+  // [movimiento, animación, cuadros (se reparten dentro del pulso), mira: 1 adelante / -1 atrás]
+  DANCE: {
+    tacho: [['robot', 'dance', [0, 3, 0, 4]], ['robot', 'dance', [4, 7, 3, 7], -1], ['bob', 'dance', [1, 2]], ['bob', 'dance', [5, 6]],
+      ['hop', 'extra', [2, 3]], ['spin', 'dance', [2]], ['robot', 'extra', [0, 1, 4, 5]], ['drop', 'extra', [6, 7]],
+      ['sway', 'dance', [1, 0]], ['sway', 'dance', [5, 4], -1], ['shim', 'extra', [4, 5]], ['hop', 'dance', [6]],
+      ['robot', 'dance', [3, 4, 7, 0]], ['spin', 'extra', [7]], ['flip', 'extra', [6]], ['pose', 'extra', [3]]],
+    gato: [['bob', 'dance', [0, 1]], ['bob', 'dance', [2, 3]], ['bob', 'dance', [0, 1], -1], ['bob', 'dance', [2, 3], -1],
+      ['moon', 'walk', [4, 3, 2, 1]], ['moon', 'walk', [0, 7, 6, 5]], ['spin', 'dance', [6]], ['pose', 'dance', [4]],
+      ['sway', 'dance', [4, 5]], ['sway', 'dance', [4, 5], -1], ['hop', 'dance', [6]], ['flip', 'jump', [2]],
+      ['drop', 'extra', [6, 7]], ['hop', 'extra', [2, 3]], ['spin', 'dance', [5]], ['pose', 'dance', [0]]],
+    humano: [['bob', 'dance', [0, 1]], ['bob', 'dance', [4, 5]], ['sway', 'dance', [2, 3]], ['sway', 'dance', [2, 7], -1],
+      ['drop', 'extra', [6, 7]], ['head', 'dance', [2]], ['head', 'dance', [7]], ['hop', 'dance', [2]],
+      ['bob', 'dance', [6, 7]], ['shim', 'dance', [3, 1]], ['spin', 'dance', [7]], ['flip', 'jump', [2]],
+      ['robot', 'extra', [0, 1, 4, 5]], ['hop', 'jump', [6, 7]], ['head', 'jump', [7]], ['pose', 'extra', [2, 3]]],
+    humana: [['sway', 'dance', [1, 2]], ['sway', 'dance', [4, 5], -1], ['bob', 'dance', [0, 3]], ['bob', 'dance', [6, 7], -1],
+      ['spin', 'dance', [1]], ['hop', 'jump', [6, 7]], ['hop', 'jump', [6, 7], -1], ['pose', 'extra', [4, 5]],
+      ['shim', 'dance', [3, 6]], ['shim', 'dance', [3, 6], -1], ['drop', 'extra', [6, 7]], ['hop', 'dance', [2]],
+      ['sway', 'dance', [4, 1]], ['flip', 'jump', [2]], ['spin', 'dance', [5]], ['pose', 'extra', [2, 3]]],
+    palmero: [['wind', 'dance', [0, 1]], ['wind', 'dance', [2, 3]], ['wind', 'dance', [4, 5]], ['wind', 'dance', [6, 7]],
+      ['hop', 'extra', [2, 3]], ['hop', 'extra', [2, 3], -1], ['spin', 'dance', [0]], ['pose', 'extra', [4, 5]],
+      ['shim', 'dance', [1, 5]], ['shim', 'dance', [1, 5], -1], ['drop', 'extra', [6, 7]], ['hop', 'extra', [3]],
+      ['bob', 'extra', [0, 1]], ['bob', 'extra', [0, 1], -1], ['spin', 'extra', [3]], ['pose', 'extra', [2]]],
+  },
+  // las versiones ♀ bailan la misma rutina corrida medio tema y espejada (menos la humana, que tiene la suya)
+  routine(id) {
+    if (this.DANCE[id]) return [this.DANCE[id], 0, 1];
+    const m = { tacha: 'tacho', gata: 'gato', palmera: 'palmero' }[id];
+    return m ? [this.DANCE[m], 8, -1] : [this.DANCE.humano, 0, 1];
+  },
+  // transformaciones de cada movimiento (ph = 0..1 dentro del pulso)
+  move(m, ph, h) {
+    const s = Math.sin(Math.PI * ph), o = { x: 0, y: 0, rot: 0, kx: 1, ky: 1 };
+    const squash = () => { if (ph < 0.18) { const q = 1 - ph / 0.18; o.kx = 1 + 0.09 * q; o.ky = 1 - 0.1 * q; } };
+    switch (m) {
+      case 'bob': o.y = -s * 2.5; squash(); break;
+      case 'hop': o.y = -s * 11; o.ky = 1 + s * 0.06; o.kx = 1 - s * 0.04; squash(); break;
+      case 'sway': o.x = Math.sin(Math.PI * 2 * ph) * 5; o.rot = Math.sin(Math.PI * 2 * ph) * 0.14; o.y = -Math.abs(Math.sin(Math.PI * 2 * ph)) * 1.5; break;
+      case 'spin': o.kx = Math.cos(Math.PI * 2 * ph); o.y = -s * 6; break;
+      case 'flip': { const q = clamp((ph - 0.12) / 0.76, 0, 1); o.rot = -Math.PI * 2 * q; o.y = -Math.sin(Math.PI * q) * h * 0.55; squash(); break; }
+      case 'head': o.rot = Math.PI; o.kx = Math.cos(Math.PI * 4 * ph); o.y = -1 - Math.abs(Math.sin(Math.PI * 2 * ph)) * 2; break;
+      case 'moon': o.x = 9 - ph * 18; break;
+      case 'robot': { const k = Math.floor(ph * 4); o.x = [-3, 0, 3, 0][k]; o.rot = [-0.1, 0, 0.1, 0][k]; o.y = k % 2 ? -2 : 0; break; }
+      case 'shim': o.x = Math.sin(Math.PI * 8 * ph) * 2; o.y = -Math.abs(Math.sin(Math.PI * 4 * ph)) * 2; break;
+      case 'drop': o.ky = 1 - s * 0.22; o.kx = 1 + s * 0.14; break;
+      case 'wind': { const a = Math.sin(World.beatPos * Math.PI / 2); o.rot = a * 0.2; o.x = a * 2; o.y = -s * 2; break; }
+      case 'pose': { const q = Math.max(0, 1 - ph * 3); o.kx = o.ky = 1 + q * 0.14; break; }
+    }
+    return o;
+  },
+  dance(p, sid, sx, sy, f, so) {
+    if (Q < 1 || !SPR.atlas(sid)) return false;
+    const [R, off, mir] = this.routine(sid), bp = World.beatPos, ph = bp - Math.floor(bp);
+    const step = R[(((Math.floor(bp) + off) % 16) + 16) % 16], [m, anim, frs, dir = 1] = step;
+    const fr = frs[Math.min(frs.length - 1, Math.floor(ph * frs.length))], h = SPRITE_DATA[sid].h;
+    const face = p.facing * dir * mir, o = this.move(m, ph, h);
+    G.save(); G.translate(sx + o.x * mir, sy + o.y);
+    const pivot = m === 'wind' || m === 'sway' || m === 'robot' ? 0 : h / 2;
+    G.translate(0, -pivot); if (o.rot) G.rotate(o.rot * face); G.translate(0, pivot);
+    G.scale(Math.abs(o.kx) < 0.38 ? (o.kx < 0 ? -0.38 : 0.38) : o.kx, o.ky);
+    G.translate(-sx, -sy);
+    if (m === 'spin' || m === 'flip' || m === 'head') {   // estela del giro
+      withAlpha(0.28, () => SPR.draw(sid, anim, fr, sx - 3 * face, sy, face, { tint: p.ch.col }));
+    }
+    SPR.draw(sid, anim, fr, sx, sy, face, so);
+    G.restore();
+    return true;
+  },
+  // la misma coreografía, aplicada encima del héroe 3D (32 BITS)
+  dance3d(p) {
+    const id = SPR.idFor(p.ch, p.isFem()); if (!id) return null;
+    const [R, off, mir] = this.routine(id), bp = World.beatPos, ph = bp - Math.floor(bp), [m, , , dir = 1] = R[(((Math.floor(bp) + off) % 16) + 16) % 16];
+    const h = SPRITE_DATA[id].h, o = this.move(m, ph, h);
+    return { o, x: o.x * mir, face: dir * mir, pivot: m === 'wind' || m === 'sway' || m === 'robot' ? 0 : h / 2, trail: m === 'spin' || m === 'flip' || m === 'head' };
+  },
+  // chispas de los remates, por delante (sirve también para el héroe 3D)
+  danceFx(p, sx, sy) {
+    if (Q < 1 || p.veh) return;
+    const id = SPR.idFor(p.ch, p.isFem()); if (!id) return;
+    const [R, off] = this.routine(id), bp = World.beatPos;
+    this.sparks(p, sx, sy, R[(((Math.floor(bp) + off) % 16) + 16) % 16][0], bp - Math.floor(bp), SPRITE_DATA[id].h);
+  },
+  // pista de luz bajo los pies, al pulso
+  floor(p, sx, sy) {
+    if (Q < 1) return;
+    const ph = World.beatPh, c = acidCol(World.beatN + p.slot * 2);
+    withAlpha(0.45 * (1 - ph * 0.7), () => { oval(sx, sy + 1, 13 + ph * 5, 3 + ph, p.ch.col); oval(sx, sy + 1, 7, 1.6, c); });
+  },
+  sparks(p, sx, sy, m, ph, h) {
+    if (m !== 'pose' && m !== 'flip' && m !== 'head') return;
+    for (let k = 0; k < 6; k++) {
+      const a = k * Math.PI / 3 + World.beatN, r = 10 + ph * 18, x = sx + Math.cos(a) * r, y = (m === 'head' ? sy - 3 : sy - h * 0.6) + Math.sin(a) * r * (m === 'head' ? 0.25 : 0.8);
+      withAlpha(1 - ph, () => { rect(x - 1.5, y, 4, 1, acidCol(k + World.beatN)); rect(x, y - 1.5, 1, 4, K.white); });
+    }
+  },
+
+  // ---------- caminata: la palmera se hamaca y da un saltito en cada paso ----------
+  walkAdjust(p, sid, so) {
+    if (Q < 1) return;
+    const run = p.running;
+    if (this.isPalm(sid)) { const a = (p.walkD || 0) / (SPRITE_DATA[sid].h * 0.09 * 3) * Math.PI; so.rot = Math.sin(a) * 0.055 + (run ? 0.1 : 0); so.lift = Math.abs(Math.sin(a)) * 1.6; }
+    else if (run) so.rot = 0.12;
+  },
+
+  // ---------- corrida: zancada → apoyo → zancada, con inclinación, rebote, estela y rayas de velocidad ----------
+  run(p, sid, sx, sy, f, so) {
+    if (Q < 1 || p.weap || !MOVE_SPR[sid] || !MSPR.img(sid) || !SPR.atlas(sid)) return false;
+    const h = SPRITE_DATA[sid].h, k = Math.floor((p.walkD || 0) / Math.max(7, h * 0.22)) & 3;
+    const pass = this.isPalm(sid) ? [2, 7] : sid.startsWith('gat') ? [2, 7] : [2, 6];
+    const lift = [3.5, 0, 2.5, 0][k], lean = [0.03, 0.28, 0.09, 0.28][k];
+    const pose = (dx, o) => {
+      G.save(); G.translate(sx + dx, sy - lift); G.rotate(lean * f * (k % 2 ? 1 : 0.5)); if (k % 2) G.scale(1.05, 0.93); G.translate(-sx - dx, -sy + lift);
+      if (k % 2) SPR.draw(sid, 'walk', pass[k >> 1], sx + dx, sy - lift, f, o);   // apoyo: las piernas se cruzan
+      else MSPR.draw(sid, 'run', k ? 2 : 0, sx + dx, sy - lift, f, o);            // zancada en el aire
+      G.restore();
+    };
+    this.speedLines(p, sx, sy, f, h);
+    withAlpha(0.28, () => pose(-f * 9, { tint: p.ch.col }));
+    pose(0, so);
+    return true;
+  },
+
+  speedLines(p, sx, sy, f, h) {
+    for (let i = 0; i < 4; i++) { const y = sy - h * (0.2 + i * 0.2), x = sx - f * (13 + ((GT * 3 + i * 11) % 14)); withAlpha(0.55, () => rect(f > 0 ? x - 8 : x, y, 8, 1, i % 2 ? p.ch.col : K.white)); }
+  },
+
+  // ---------- vehículos: la moto de agua y el ovni se mueven como un juguete vivo, y el héroe baila arriba ----------
+  RIDE: ['cruise', 'cruise', 'wheelie', 'spin', 'shimmy', 'shimmy', 'loop', 'pose'],
+  ride(p, rid, sx, sy, f, o) {
+    const id = SIMPLE.id(rid), ufo = p.veh === 'ufo', b = ufo ? 4 : 0, st = p.state, t = p.t || 0;
+    const vb = vehFx(p, sx, sy), h = SIMPLE_DATA[id].h, s0 = 0.8;
+    let fr = (GT >> 3) % 6 < 3 ? 0 : 1, x = 0, y = vb.by + (ufo ? 0 : 2), rot = vb.tilt, kx = 1, ky = 1, shear = 0, face = f, ghost = 0, pivot = ufo ? h * 0.3 : h * 0.12;
+    const sp = Math.min(1, Math.abs(p.vx) / 2);
+    // crucero: olas (moto) o flotación (ovni), el piloto se inclina según la velocidad
+    if (ufo) { rot += Math.sin(GT * 0.07 + p.slot) * 0.07; x = Math.sin(GT * 0.045) * 1.5; shear = Math.sin(GT * 0.09) * 0.03 - p.vx * f * 0.025; }
+    else {
+      const w = Math.sin(GT * 0.11 + p.slot * 2);
+      rot += w * 0.05 - p.vx * f * 0.02; y -= Math.max(0, w) * (1 + sp * 2.5); ky = 1 - Math.max(0, -w - 0.7) * 0.18;
+      shear = -p.vx * f * 0.03 + Math.sin(GT * 0.11 - 1) * 0.04;
+    }
+    if (st === 'jump') { rot += -p.vy * 0.05; ky = 1.04; }
+    // sprint: a fondo la moto levanta la trompa y planea, el piloto se agacha; al frenar o volver hacia atrás, clava la trompa
+    const fwd = p.vx * f, fast = (st === 'walk' || st === 'idle') && Q >= 1 ? clamp((fwd - 0.8) / 2, 0, 1) : 0, brake = (st === 'walk' || st === 'idle') && Q >= 1 ? clamp((-fwd - 0.6) / 1.6, 0, 1) : 0;
+    if (fast > 0.05) {
+      if (fast > 0.5) fr = ufo ? 1 : 3;
+      if (ufo) { rot += 0.2 * fast + Math.sin(GT * 0.5) * 0.02 * fast; shear += 0.16 * fast; x += f * 3 * fast; }
+      else { rot -= (0.17 + Math.sin(GT * 0.35) * 0.05) * fast; shear += 0.15 * fast; y -= Math.abs(Math.sin(GT * 0.35)) * 2.5 * fast; x += f * 3 * fast; }
+      for (let i = 0; i < 5; i++) { const yy = sy + y - 4 - i * (h * s0 * 0.17), xx = sx - f * (22 + ((GT * 5 + i * 13) % 24)); withAlpha(0.7 * fast, () => rect(f > 0 ? xx - 12 : xx, yy, 12, 1, i % 2 ? p.ch.col : K.white)); }
+      if (ufo) for (let i = 0; i < 4; i++) { const q = ((GT * 2 + i * 5) % 20) / 20; withAlpha((1 - q) * 0.6 * fast, () => oval(sx - f * (14 + q * 30), sy + y - 2, 6 * (1 - q) + 2, 2.5 * (1 - q) + 0.5, i % 2 ? p.ch.col : K.cyan)); }
+      else for (let i = 0; i < 14; i++) { const q = ((GT * 1.6 + i * 3.1) % 14) / 14, xx = sx - f * (12 + q * 38), yy = sy + 1 - Math.sin(q * Math.PI) * (7 + (i % 4) * 4) * fast; withAlpha((1 - q) * fast, () => circ(xx, yy, 2.2 * (1 - q) + 0.6, i % 3 ? K.white : K.ice)); }   // cola de agua
+    }
+    if (brake > 0.05) {
+      rot += (ufo ? -0.16 : 0.15) * brake; shear -= 0.13 * brake;
+      if (!ufo) for (let i = 0; i < 9; i++) { const q = ((GT * 2 + i * 2.3) % 12) / 12; withAlpha((1 - q) * brake, () => circ(sx + f * (14 + q * 16), sy - Math.sin(q * Math.PI) * (5 + (i % 3) * 4), 1.6, K.white)); }
+    }
+    if (st === 'attack') { fr = 2; const q = Math.sin(Math.min(1, t / 14) * Math.PI); x += f * q * 6; rot += q * 0.14; shear -= q * 0.12; kx = 1 + q * 0.05; }
+    if (st === 'special') { fr = t < 6 ? 2 : 3; const q = Math.min(1, t / 6); rot += ufo ? Math.sin(t * 0.7) * 0.22 : -0.34 * q; x += f * q * 5; y -= ufo ? 0 : 2 * q; shear -= 0.14 * q; ghost = 3; }
+    if (st === 'dance' && Q >= 1) {
+      const bp = World.beatPos, n = ((Math.floor(bp) % 8) + 8) % 8, ph = bp - Math.floor(bp), s = Math.sin(Math.PI * ph), m = this.RIDE[n];
+      if (m === 'cruise') { y -= s * 4; shear = Math.sin(Math.PI * 2 * ph) * 0.2 * (n % 2 ? -1 : 1); ky *= 1 - (ph < 0.18 ? 0.09 * (1 - ph / 0.18) : 0); fr = ph < 0.5 ? 0 : 2; }
+      else if (m === 'wheelie') { y -= s * 9; rot += ufo ? Math.sin(Math.PI * 2 * ph) * 0.45 : -s * 0.55; shear = -s * 0.1; fr = 3; }
+      else if (m === 'spin') { kx = Math.cos(Math.PI * 2 * ph); y -= s * 7; fr = 2; }
+      else if (m === 'shimmy') { face = f * (ph < 0.5 ? 1 : -1) * (n % 2 ? -1 : 1); shear = Math.sin(Math.PI * 4 * ph) * 0.2; x += Math.sin(Math.PI * 2 * ph) * 5; y -= Math.abs(Math.sin(Math.PI * 4 * ph)) * 3; fr = ph < 0.5 ? 2 : 1; }
+      else if (m === 'loop') { const q = clamp((ph - 0.08) / 0.84, 0, 1); rot += -Math.PI * 2 * q; y -= Math.sin(Math.PI * q) * 18; pivot = h * 0.42; fr = 3; ghost = 2; }
+      else { const q = Math.max(0, 1 - ph * 3); kx = ky = 1 + q * 0.12; y -= 2 + s * 2; rot += ufo ? 0 : -0.18; fr = 2; }
+      if (m === 'pose' || m === 'loop') this.sparks(p, sx, sy + y, 'pose', ph, h);
+      if (!ufo && ph < 0.25 && m !== 'cruise') for (let k = 0; k < 10; k++) { const dx = (k - 4.5) * 4, q = ph / 0.25; withAlpha(1 - q, () => circ(sx + dx * (1 + q), sy + 1 - Math.sin(q * Math.PI * 0.8) * (5 + (k % 3) * 3), 1.3, K.white)); }   // chapuzón
+      if (ufo) withAlpha(0.3 * (1 - ph * 0.5), () => poly(acidCol(n), sx + x - 3, sy + y + 3, sx + x + 3, sy + y + 3, sx + x + 15, p.z + 2, sx + x - 15, p.z + 2));   // haz de discoteca
+    }
+    if (ufo && st === 'dance' && fr === 3) fr = 1;   // en el ovni, sin el fogonazo del especial
+    const drawAt = (dx, extra) => {
+      G.save(); G.translate(sx + x + dx, sy + y);
+      G.translate(0, -pivot); if (rot) G.rotate(rot * face); G.translate(0, pivot);
+      if (shear) G.transform(1, 0, -shear * face, 1, 0, 0);   // el piloto se inclina; la base casi no se mueve
+      G.scale(Math.abs(kx) < 0.38 ? (kx < 0 ? -0.38 : 0.38) : kx, ky);
+      SIMPLE.draw(id, b + fr, 0, 0, face, extra);
+      G.restore();
+    };
+    for (let k = ghost; k > 0; k--) drawAt(-f * k * 9, { alpha: 0.34 - k * 0.08 });
+    drawAt(0, { flash: o.flash });
+  },
+
+  // ---------- especiales: aura y onda detrás, golpes de luz delante, y el nombre en pantalla ----------
+  specialBack(p, sx, sy, t) {
+    if (Q < 1 || p.veh) return;
+    const sp = p.ch.special, T = SP_TIME[sp] || [6, 40, 46], c = p.ch.col, h = p.h;
+    const k = clamp(t / T[0], 0, 1), out = clamp((t - T[1]) / 8, 0, 1), a = 1 - out;
+    if (a <= 0) return;
+    G.save(); G.globalCompositeOperation = 'lighter';
+    // carga: anillos que se cierran sobre el héroe
+    if (t < T[0]) for (let r = 0; r < 3; r++) { const q = (k + r / 3) % 1; withAlpha(q * 0.7, () => ring(sx, sy - h * 0.5, (1 - q) * 34 + 6, (1 - q) * 26 + 5, r % 2 ? K.white : c, 1.5)); }
+    // columna de energía y onda en el piso
+    withAlpha(0.2 * a * k, () => { poly(c, sx - 16, sy, sx - 9, sy - h - 26, sx + 9, sy - h - 26, sx + 16, sy); poly(c, sx - 8, sy, sx - 4, sy - h - 40, sx + 4, sy - h - 40, sx + 8, sy); });
+    for (let r = 0; r < 4; r++) { const x = sx - 14 + ((r * 11 + t * 3) % 28), y = sy - ((t * 5 + r * 17) % (h + 24)); withAlpha(0.8 * a, () => rect(x, y, 1.5, 6, r % 2 ? K.white : c)); }
+    if (t >= T[0]) for (let r = 0; r < 2; r++) { const q = (((t - T[0]) / 16) + r * 0.5) % 1; withAlpha((1 - q) * a * 0.85, () => { ring(sx, sy, 10 + q * 55, 3 + q * 12, c, 2.5); ring(sx, sy, 6 + q * 46, 2 + q * 10, K.white, 1); }); }
+    G.restore();
+  },
+  specialFront(p, sx, sy, t) {
+    if (Q < 1) return;
+    if (p.veh) return;
+    const sp = p.ch.special, T = SP_TIME[sp] || [6, 40, 46], h = p.h, f = p.facing, c = p.ch.col, cy = sy - h * 0.55;
+    if (t >= T[0] && t < T[0] + 3) withAlpha(0.3 - (t - T[0]) * 0.09, () => rect(0, 0, W, H, K.white));   // fogonazo
+    if (t >= T[0] && t < T[1]) {
+      const u = t - T[0];
+      G.save(); G.globalCompositeOperation = 'lighter';
+      if (sp === 'claws') {   // tres zarpazos en media luna, escalonados
+        for (let k = 0; k < 3; k++) {
+          const q = ((u + 14 - k * 5) % 14) / 14; if (q > 0.75) continue;
+          const R = 16 + q * 20, a0 = (k % 2 ? 1.1 : -1.1), dir = k % 2 ? -1 : 1, cx0 = sx + f * (8 + k * 3), yy = cy + (k - 1) * 6;
+          for (let n = 0; n < 3; n++) {
+            const pts = []; const span = 2.0 * Math.min(1, q * 2.4);
+            for (let i = 0; i <= 8; i++) { const a = a0 + dir * span * i / 8; pts.push([cx0 + f * Math.cos(a) * (R - n * 5), yy + Math.sin(a) * (R - n * 5) * 0.9]); }
+            withAlpha(1 - q, () => { for (let i = 0; i < 8; i++) { const w = Math.sin(Math.PI * (i + 0.5) / 8); seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], c, 1 + w * 4); seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], K.white, 0.5 + w * 1.6); } });
+          }
+        }
+      } else if (sp === 'tornado') {   // torbellino de fuego: aros apilados que giran y chispas
+        for (let k = 0; k < 6; k++) {
+          const y = sy - 4 - k * (h + 6) / 6, R = 13 + k * 4 + Math.sin(u * 0.6 + k) * 3, a = u * 0.55 + k * 0.9, cc = [K.red, K.tang, K.gold][k % 3];
+          for (let s = 0; s < 12; s++) { const a0 = a + s * 0.3, al = (s / 12); withAlpha(al * 0.85, () => seg(sx + Math.cos(a0) * R, y + Math.sin(a0) * R * 0.28, sx + Math.cos(a0 + 0.3) * R, y + Math.sin(a0 + 0.3) * R * 0.28, cc, 1 + al * 2.5)); }
+          rect(sx + Math.cos(a + 3.9) * R, y + Math.sin(a + 3.9) * R * 0.28 - 1, 2, 2, K.white);
+        }
+      } else if (sp === 'trash') {   // nube tóxica y tapa que explota
+        G.globalCompositeOperation = 'source-over';
+        for (let k = 0; k < 12; k++) {
+          const q = ((u * 1.3 + k * 2.7) % 18) / 18, a = -Math.PI * (0.1 + 0.8 * ((k * 0.381) % 1)), R = 6 + q * 46;
+          const x = sx + Math.cos(a) * R, y = sy - h * 0.8 + Math.sin(a) * R * 0.8 + q * q * 30, rr = 2.5 + q * 4.5; withAlpha((1 - q) * 0.75, () => { circ(x, y, rr, K.dgreen); circ(x - 1, y - 1, rr * 0.7, k % 3 ? K.green : K.lgreen); circ(x - rr * 0.3, y - rr * 0.35, rr * 0.3, K.lime); });
+        }
+        for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + (k - 3) * 0.32, r0 = 8 + (u % 6) * 3; withAlpha(0.8, () => seg(sx + Math.cos(a) * r0, sy - h + Math.sin(a) * r0, sx + Math.cos(a) * (r0 + 10), sy - h + Math.sin(a) * (r0 + 10), k % 2 ? K.white : K.lime, 1.5)); }
+      } else if (sp === 'scare') {   // vendaval de hojas y cocos
+        for (let k = 0; k < 18; k++) {
+          const q = ((u + k * 3.3) % 20) / 20, a = k * 2.39996 + u * 0.05, R = 8 + q * 62, x = sx + Math.cos(a) * R, y = cy + Math.sin(a) * R * 0.6 + q * q * 14, r = a + u * 0.4 + k;
+          const lx = Math.cos(r) * 6, ly = Math.sin(r) * 6;
+          G.globalCompositeOperation = 'source-over';
+          withAlpha(1 - q * q, () => { poly(k % 4 ? K.green : K.lime, x - lx, y - ly, x - ly * 0.45, y + lx * 0.45, x + lx, y + ly, x + ly * 0.45, y - lx * 0.45); seg(x - lx, y - ly, x + lx, y + ly, K.dgreen, 0.7); });
+          if (k % 6 === 0) { circ(x, y, 3, K.rust); circ(x - 1, y - 1, 1, K.tang); }
+        }
+      }
+      G.restore();
+    }
+    // nombre del especial
+    if (t < T[1]) {
+      const name = tn(p.ch.spName), q = Math.min(1, t / 6), x = sx + (1 - q) * -f * 30, y = sy - h - 24;
+      const xx = clamp(x, textW(name) / 2 + 4, W - textW(name) / 2 - 4), yy = Math.max(HUD_H + 4, y);
+      withAlpha(q, () => { rect(xx - textW(name) / 2 - 4, yy - 2, textW(name) + 8, 11, K.black); rect(xx - textW(name) / 2 - 4, yy + 9, textW(name) + 8, 1, c); text(name, xx, yy, (t >> 2) % 2 ? K.white : K.gold, { align: 'center' }); });
+    }
+  },
+};
 
 // =====================================================================
 // DATOS — todo editable. Nombres de villanos/escenas = PROVISORIOS
@@ -2544,9 +2838,11 @@ function drawBackground(th, cx, t) {
   if (pf) drawPreFloor(th, pf, cx, ft); else (FLOOR[th.floor.k] || FLOOR.plain)(th.floor, cx, ft, t, th);
   if (COMIC && !th.air) { G.fillStyle = Gfx.halftone(); G.fillRect(0, ft, W, 10); rect(0, ft - 1, W, 1.5, K.black); }
   if (DET_FLOOR[th.id] && !th.air && !pf) DET_FLOOR[th.id](cx, ft, th.zMax, t);
-  if (DET2.floor[th.id] && !(pf && NEWLOOK)) DET2.floor[th.id](cx, ft, th.zMax, t);
-  if (!th.air) ao(0, ft, W, Q >= 2 ? 16 : 5, 0.55);
+  if (DET2.floor[th.id] && !pf) DET2.floor[th.id](cx, ft, th.zMax, t);   // los detalles a mano pintaban una raya sobre el suelo prerenderizado
+  const hzn = pf && Q >= 1;   // v0.37: con fondos prerenderizados va la capa de horizonte (en 4 bits no)
+  if (!th.air && !hzn) ao(0, ft, W, Q >= 2 ? 16 : 5, 0.55);
   if (th.mid && PRE.fg(th) && !(NEWLOOK && PRE.on(th))) (MID[th.mid.k] || noop)(th.mid, cx * (th.mid.p != null ? th.mid.p : 1), ft, t);
+  if (hzn) HZN.draw(th, pf, cx, ft);
 }
 // 32-BIT: desenfoque de capas lejanas (como los fondos prerenderizados de Donkey Kong Country)
 function halfBuf(w, h) {
@@ -4293,7 +4589,7 @@ function drawPreFloor(th, im, cx, ft) {
   }
   if (d.tint) fillCss(0, ft, W, H - ft, d.tint);
   const g = G.createLinearGradient(0, ft, 0, H);   // lo lejano más oscuro, lo cercano con más luz
-  g.addColorStop(0, 'rgba(8,0,24,0.55)'); g.addColorStop(0.35, 'rgba(8,0,24,0.12)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  g.addColorStop(0, `rgba(8,0,24,${Q >= 1 ? 0.22 : 0.55})`); g.addColorStop(0.35, 'rgba(8,0,24,0.1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   G.fillStyle = g; G.fillRect(0, ft, W, H - ft);
 }
 function fillCss(x, y, w, h, css) { G.fillStyle = css; G.fillRect(x, y, w, h); }
@@ -4389,6 +4685,122 @@ function drawLogo16(cx, cy, scale, a = 1) {
   withAlpha(a, () => G.drawImage(im, Math.round(cx - w / 2), Math.round(cy - h / 2), Math.round(w), Math.round(h)));
   return true;
 }
+
+// ===== CAPA DE HORIZONTE (v0.37) =====
+// Va entre el fondo y el piso donde se camina: rompe la línea recta con un borde irregular del mismo suelo,
+// objetos chicos del tema apoyados sobre la línea y una bruma que funde las dos capas. Solo con fondos
+// prerenderizados (8, 16 y 32 bits). En 4 bits no se dibuja nada: ese modo está cerrado.
+// items: [imagen, altoMin, altoMax] · haze: color de la bruma [r,g,b] · edge: 'foam' (agua)
+const HZN = {
+  cache: {},
+  defs: {
+    beach:    { haze: [255, 176, 150], sp: 21, items: [['fg/sea_3', 9, 16], ['fg/sea_3', 8, 13], ['props/debris', 5, 7], ['props/barrel', 8, 10], ['props/cooler', 6, 7]] },
+    docks:    { haze: [190, 100, 160], sp: 24, items: [['fg/sea_2', 11, 15], ['props/barrel', 9, 11], ['props/lobster', 8, 10], ['fg/sea_0', 9, 13], ['props/crate', 8, 10]] },
+    surf:     { haze: [150, 190, 255], edge: 'foam', items: [] },
+    ship:     { haze: [110, 80, 150], sp: 30, items: [['props/barrel', 9, 11], ['props/mcrate', 9, 12], ['props/lifebox', 8, 9], ['props/drum', 9, 11]] },
+    bridge:   { haze: [190, 100, 160], sp: 34, items: [['props/cone', 7, 9], ['props/barrier', 7, 9], ['props/debris', 6, 8]] },
+    china:    { haze: [120, 50, 110], sp: 24, items: [['props/dimsum', 10, 13], ['props/vase', 9, 11], ['props/lampstand', 13, 17], ['props/fcrate', 8, 10]] },
+    subway:   { haze: [60, 130, 140], sp: 38, items: [['props/debris', 6, 8], ['props/newsbox', 10, 12], ['props/bin', 9, 11]] },
+    sewer:    { haze: [90, 190, 120], sp: 28, items: [['props/debris', 6, 9], ['props/sludge', 9, 11], ['props/drum', 9, 11], ['fg/under_0', 12, 17]] },
+    factory:  { haze: [220, 120, 70], sp: 25, items: [['props/drum', 10, 12], ['props/gas', 10, 12], ['props/toxic', 9, 11], ['fg/ind_1', 12, 16], ['props/debris', 6, 8]] },
+    core:     { haze: [140, 60, 190], sp: 25, items: [['props/crystal', 8, 14], ['props/server', 11, 14], ['fg/scifi_2', 9, 15]] },
+    platform: { haze: [220, 150, 210], sp: 60, items: [['fg/scifi_4', 12, 16]] },
+    roofs:    { haze: [130, 80, 190], sp: 23, items: [['props/acunit', 9, 12], ['props/chimney', 10, 13], ['props/antenna', 13, 18], ['props/satf', 10, 12], ['props/acunit', 7, 9]] },
+    space:    { haze: [90, 60, 170], sp: 27, items: [['props/debris', 6, 9], ['props/crystal', 8, 13], ['props/pod', 9, 11]] },
+    command:  { haze: [130, 60, 160], sp: 27, items: [['props/terminal', 10, 13], ['props/server', 11, 14], ['props/capsule', 11, 13]] },
+    dome:     { haze: [70, 90, 180], sp: 27, items: [['props/pod', 9, 12], ['props/crystal', 8, 14], ['props/cryo', 11, 14]] },
+  },
+  alias: { sewer2: 'sewer' },
+  // arma la franja una sola vez por tema y resolución; devuelve null hasta que carguen las imágenes
+  build(th, floor) {
+    const id = th.id, def = this.defs[this.alias[id] || id]; if (!def) return null;
+    const pd = PRE.defs[id];
+    const s = Math.max(1, Gfx.ws), soft = Q >= 2, key = id + '@' + s + (soft ? '' : 'p');   // 8 bits: sin degradés (la paleta los vuelve una franja gris)
+    let C = this.cache[key]; if (C) return C;
+    const imgs = def.items.map(it => preImg(it[0]));
+    if (def.items.some((it, i) => !imgs[i])) return null;
+    const ft = th.zMin - 10, fh = (H - ft) * (pd.fs || 1.15);
+    const iw = floor.naturalWidth * fh / floor.naturalHeight * (pd.fw || 1.6);
+    const tw = Math.ceil(iw), SW = tw * Math.max(1, Math.ceil(520 / tw)), TOP = 30, BOT = 16;
+    const cv = document.createElement('canvas'); cv.width = Math.round(SW * s); cv.height = (TOP + BOT) * s;
+    const c = cv.getContext('2d'); c.scale(s, s); c.imageSmoothingEnabled = s >= 2;
+    const hz = def.haze, col = a => `rgba(${hz[0]},${hz[1]},${hz[2]},${a})`;
+    const seed = id.length * 31 + id.charCodeAt(0), R = n => hsh(n + seed * 7.13);
+    // 1) bruma sobre la junta
+    let g;
+    if (soft) {
+      g = c.createLinearGradient(0, TOP - 18, 0, TOP + BOT);
+      g.addColorStop(0, col(0)); g.addColorStop(0.5, col(0.34)); g.addColorStop(0.62, col(0.26)); g.addColorStop(1, col(0));
+      c.fillStyle = g; c.fillRect(0, TOP - 18, SW, 18 + BOT);
+    }
+    // 2) borde irregular hecho con la textura del propio suelo (mismo período que el piso: calza)
+    const bump = x => {   // ruido suave que repite en SW
+      const u = x / SW * Math.PI * 2;
+      return 3.6 + Math.sin(u * 17 + seed) * 1.8 + Math.sin(u * 43 + seed * 2) * 1.1 + Math.sin(u * 101) * 0.6 + (R(Math.floor(x / 3)) - 0.5) * 1.8;
+    };
+    if (def.edge !== 'foam') {
+      c.save(); c.beginPath(); c.moveTo(0, TOP + 4);
+      for (let x = 0; x <= SW; x += 1.5) c.lineTo(x, TOP - Math.max(0.3, bump(x % SW)));
+      c.lineTo(SW, TOP + 4); c.closePath(); c.clip();
+      for (let x = 0; x < SW; x += tw) c.drawImage(floor, 0, 0, floor.naturalWidth, floor.naturalHeight * 0.16, x, TOP - 9, tw + 1, 13);
+      if (pd.tint) { c.fillStyle = pd.tint; c.fillRect(0, 0, SW, TOP + 4); }
+      c.fillStyle = 'rgba(8,0,24,0.12)'; c.fillRect(0, 0, SW, TOP + 4);
+      if (soft) { c.fillStyle = col(0.24); c.fillRect(0, 0, SW, TOP + 4); }
+      c.restore();
+    }
+    // 3) cascotes y piedritas del mismo suelo repartidos a los dos lados de la junta (nada de rayas rectas)
+    if (def.edge === 'foam') {   // en el agua: espuma y reflejos
+      for (let i = 0; i < SW / 2.2; i++) {
+        const x = R(i) * SW, y = TOP - 2 + (R(i + 500) - 0.5) * 7, r = 1 + R(i + 900) * 4;
+        c.fillStyle = `rgba(${200 + R(i + 3) * 55 | 0},235,255,${0.12 + R(i + 77) * 0.4})`;
+        for (const dx of [0, -SW]) { c.beginPath(); c.ellipse(x + dx, y, r, Math.max(0.5, r * 0.22), 0, 0, Math.PI * 2); c.fill(); }
+      }
+    } else for (let i = 0; i < SW / 7; i++) {
+      const x = R(i + 2000) * (SW - 6), y = TOP - 4 + Math.pow(R(i + 2100), 1.4) * 13, r = 0.8 + R(i + 2200) * R(i + 2300) * 3.2;
+      c.save(); c.beginPath();
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, rr = r * (0.6 + R(i * 7 + k) * 0.7); c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.6); }
+      c.closePath(); c.fillStyle = 'rgba(0,0,0,0.35)'; c.save(); c.translate(0.5, 0.9); c.fill(); c.restore(); c.clip();
+      c.drawImage(floor, R(i + 2400) * floor.naturalWidth * 0.8, floor.naturalHeight * (0.3 + R(i + 2500) * 0.5), floor.naturalWidth * 0.06, floor.naturalHeight * 0.1, x - r * 1.4, y - r, r * 2.8, r * 2);
+      c.fillStyle = col(0.18); c.fillRect(x - r * 1.4, y - r, r * 2.8, r * 2);
+      c.fillStyle = 'rgba(255,240,220,0.22)'; c.fillRect(x - r * 1.4, y - r, r * 2.8, r * 0.5);
+      c.restore();
+    }
+    // 4) objetos chicos apoyados en la línea, teñidos de bruma para que queden atrás
+    const tmp = document.createElement('canvas'), tc = tmp.getContext('2d');
+    if (def.items.length) for (let x = 10, i = 0; x < SW - 20; i++) {
+      const k = Math.floor(R(i * 13 + 1) * def.items.length), it = def.items[k], im = imgs[k];
+      const hh = (it[1] + R(i * 13 + 2) * (it[2] - it[1])) * 1.25, ww = im.naturalWidth * hh / im.naturalHeight, base = TOP + 1 + R(i * 13 + 3) * 6;   // algunos pisan la junta
+      tmp.width = Math.max(1, Math.ceil(ww * s)); tmp.height = Math.max(1, Math.ceil(hh * s));
+      tc.imageSmoothingEnabled = s >= 2; tc.drawImage(im, 0, 0, tmp.width, tmp.height);
+      tc.globalCompositeOperation = 'source-atop';
+      const far = 1 - (base - TOP - 1) / 6;   // cuanto más atrás, más teñido
+      tc.fillStyle = `rgba(14,6,40,${0.34 + far * 0.2})`; tc.fillRect(0, 0, tmp.width, tmp.height);
+      if (soft) { tc.fillStyle = col(0.08 + far * 0.14); tc.fillRect(0, 0, tmp.width, tmp.height); }
+      tc.globalCompositeOperation = 'source-over';
+      c.fillStyle = 'rgba(0,0,0,0.38)'; c.beginPath(); c.ellipse(x + ww / 2, base, ww * 0.58, 1.3, 0, 0, Math.PI * 2); c.fill();
+      c.drawImage(tmp, x, base - hh, ww, hh);
+      // a veces un par pegado, a veces un hueco
+      x += R(i * 13 + 4) < 0.25 ? ww * 0.75 : ww + def.sp * (0.35 + R(i * 13 + 5) * 1.3);
+    }
+    // 5) velo final muy suave sobre la base
+    if (soft) {
+      g = c.createLinearGradient(0, TOP - 2, 0, TOP + BOT);
+      g.addColorStop(0, col(0)); g.addColorStop(0.35, col(0.16)); g.addColorStop(1, col(0));
+      c.fillStyle = g; c.fillRect(0, TOP - 2, SW, BOT + 2);
+    }
+    return (C = this.cache[key] = { cv, SW, TOP, BOT });
+  },
+  draw(th, floor, cx, ft) {
+    if (Q < 1) return false;
+    const C = this.build(th, floor); if (!C) return false;
+    const pd = PRE.defs[th.id], sx0 = cx + (pd.drift ? World.t * pd.drift : 0);
+    const bob = pd.wave ? Math.round(Math.sin(World.t * 0.06) * 1) : 0;
+    let x = -(sx0 % C.SW); if (x > 0) x -= C.SW;
+    G.imageSmoothingEnabled = Q >= 2;
+    for (; x < W; x += C.SW) G.drawImage(C.cv, Math.floor(x), ft - C.TOP + bob, C.SW, C.TOP + C.BOT);
+    return true;
+  },
+};
 
 // =====================================================================
 // ENTIDADES: jugador, enemigos, villanos, proyectiles, ítems, objetos, tráfico
@@ -4873,14 +5285,15 @@ class Player {
     // sprites de Magnific (si cargaron): sin rotaciones, los cuadros ya traen la pose
     const sid = SPR.idFor(this.ch, this.isFem());
     const jx = this.state === 'grabbed' ? (GT % 4 < 2 ? 1 : -1) : (this.state === 'special' && this.ch.special === 'scare' && !this.veh && t >= 10 && t < 40) ? (GT % 4 < 2 ? 2 : -2) : 0;
+    if (this.state === 'special') HFX.specialBack(this, sx, sy, this.t);
+    if (this.state === 'dance') HFX.floor(this, sx, sy);
     const outl = Outline.begin(this, sx, sy);   // v0.30: reborde del color del jugador
     this._hang = null;
     const rid = this.veh && sid ? 'ride_' + sid : null;
     if (rid && Q >= 1 && SIMPLE.ok(rid) && !['knock', 'down'].includes(this.state)) {
       // v0.33: héroe PARADO en su moto de agua / ovni (hoja propia de Magnific: 16 pixel, 8 pixelado, 32 prerender 3D)
-      const vb = vehFx(this, sx, sy), b = this.veh === 'ufo' ? 4 : 0;
-      const fi = b + (this.state === 'attack' ? 2 : this.state === 'special' ? 3 : (GT >> 4) & 1);
-      SIMPLE.draw(SIMPLE.id(rid), fi, sx, sy + vb.by + (this.veh === 'ufo' ? 0 : 2), f, { rot: vb.tilt, flash: o.flash });
+      // v0.37: olas, inclinación, acrobacias y baile arriba del vehículo
+      HFX.ride(this, rid, sx, sy, f, o);
     }
     else if (H3D.draw(this, sx, sy, o, { rot, lift, pivot })) { /* héroe 3D (32-BIT) */ }
     else if (sid && SPR.atlas(sid)) {
@@ -4894,7 +5307,12 @@ class Player {
         sprBegin(sx, sy + by, f, vb.tilt); shpUfoBack(vo); sprEnd();
         SPR.draw(sid, an, fi, sx, sy + by - 5, f, so);
         drawSprite(sx, sy + by, f, vo, shpUfoFront, { rot: vb.tilt });
-      } else { this._wspr = MSPR.hero(this, sid, sx + jx, sy, f, so) || WSPR.hero(this, sid, sx + jx, sy, f, so); this._hand = HANDS[sid] && HANDS[sid][an] && HANDS[sid][an][fi]; if (!this._wspr) SPR.draw(sid, an, fi, sx + jx, sy, f, so); }
+      } else if (this.state === 'dance' && !this.veh && HFX.dance(this, sid, sx, sy, f, so)) { this._wspr = true; }   // v0.37: coreografía propia
+      else {
+        if (this.state === 'walk' && this.running && HFX.run(this, sid, sx, sy, f, so)) this._wspr = true;   // v0.37: corrida
+        else {
+        if (this.state === 'walk' && HFX.WALK2D.has(sid)) HFX.walkAdjust(this, sid, so);
+        this._wspr = MSPR.hero(this, sid, sx + jx, sy, f, so) || WSPR.hero(this, sid, sx + jx, sy, f, so); this._hand = HANDS[sid] && HANDS[sid][an] && HANDS[sid][an][fi]; if (!this._wspr) SPR.draw(sid, an, fi, sx + jx, sy, f, so); } }
     } else if (this.veh === 'jetski' && !['knock', 'down'].includes(this.state)) {
       const vo = { c: this.ch.col, t: GT }, vb = vehFx(this, sx, sy);
       drawSprite(sx, sy + vb.by, f, vo, shpJetski, { rot: vb.tilt });
@@ -4910,6 +5328,7 @@ class Player {
       drawSprite(sx + jx, sy, f, o, shape, { rot, lift, pivot, glow: star ? K.gold : (this.state === 'special' ? this.ch.col : null) });
     }
     if (outl) Outline.end(this);
+    if (this.state === 'dance') HFX.danceFx(this, sx, sy);
     if (this.state === 'special') {
       const sp = this.veh ? 'turbo' : this.ch.special;
       const art = sid && SPR.atlas(sid) && !(World.bit === 32 && OPT.hero3d !== false && H3D.on && H3D.on());   // con los cuadros de Magnific el efecto ya viene dibujado
@@ -4918,6 +5337,7 @@ class Player {
       if (sp === 'trash') { if (t < 10 && !art) { const ey = sy - this.h * 0.72; rect(sx + (this.facing > 0 ? 0 : -6), ey, 6, 2, this.ch.dark); } drawJunk(this.junk, cx); }
       if (sp === 'scare' && t >= 10 && t < 40 && !art) drawScare(sx, sy, this, t);
       if (sp === 'turbo') for (let k = 0; k < 5; k++) rect(sx - this.facing * (18 + k * 7), sy - 4 - k * 2, 6, 1, K.white);
+      HFX.specialFront(this, sx, sy, this.t);
     }
     if (this.weap && !this._wspr && !this.veh && !['knock', 'down', 'out', 'special', 'drop'].includes(this.state)) { const sd = SPRITE_DATA[SPR.idFor(this.ch, this.isFem())]; drawHeldWeap({ facing: this.facing, w: this.w, h: this.h, vh: sd ? sd.h : this.h, state: this.state, t: this.t, weap: this.weap, hand: this._hang != null || SPR.atlas(SPR.idFor(this.ch, this.isFem())) ? this._hand : null, hang: this._hang, wrel: this._wrel }, sx, sy); }
     // v0.34 (32 bits 3D): mientras se levanta del piso, el objeto ya va en el puño
@@ -6714,6 +7134,7 @@ const World = {
     if (this.shake > 0) G.translate(rnd(-2, 2), rnd(-1.5, 1.5));
     const p3 = G3D.drawBackground(this);   // 32-BIT: escenario 3D de polígonos
     if (!p3) drawBackground(this.th, cx, this.t);
+    else { const pf = PRE.floor(this.th); if (pf) HZN.draw(this.th, pf, cx, this.th.zMin - 10); }   // 32 bits 3D: la misma capa de horizonte
     this.p3 = p3 ? Stage3D : null;
     const ents = [];
     for (const i of this.items) ents.push(i);
@@ -7282,8 +7703,19 @@ const H3D = {
     G.save(); G.translate(sx + jx, sy);
     if (tf.pivot) { G.translate(0, -tf.pivot); G.rotate(rot * f); G.translate(0, tf.pivot); }
     else if (rot) { G.translate(0, -(tf.lift || 0)); G.rotate(rot * f); }
+    if (p.state === 'walk' && p.running) {   // v0.37: rayas de velocidad; palmeras y tachos, además, inclinados y con rebote
+      HFX.speedLines(p, 0, 0, f, p.h || 40);
+      if (p.ch.id === 'palmera' || p.ch.id === 'tacho') { G.translate(0, -Math.abs(Math.sin((p.dist3 || 0) / 24 * Math.PI * 2)) * 3); G.rotate(0.17 * f); }
+    }
+    const d3 = p.state === 'dance' ? HFX.dance3d(p) : null;
+    if (d3) {
+      const o = d3.o, face = f * d3.face;
+      G.translate(d3.x, o.y); G.translate(0, -d3.pivot); if (o.rot) G.rotate(o.rot * face); G.translate(0, d3.pivot);
+      G.scale((Math.abs(o.kx) < 0.38 ? (o.kx < 0 ? -0.38 : 0.38) : o.kx) * d3.face, o.ky);   // d3.face: mira para el otro lado en los pasos espejados
+    }
     const sm = G.imageSmoothingEnabled; G.imageSmoothingEnabled = !PS1;
     const go = () => G.drawImage(r.cv, -r.fx, -r.fy, r.w, r.h);
+    if (d3 && d3.trail) withAlpha(0.25, () => G.drawImage(r.cv, -r.fx - 4 * f, -r.fy, r.w, r.h));
     if (star) glow(K.gold, 10, go); else go();
     G.imageSmoothingEnabled = sm; G.restore();
     return true;
@@ -7955,7 +8387,16 @@ Scenes.album = {
 const ALL_AREAS = []; STAGES.forEach((s, si) => s.areas.forEach((a, ai) => ALL_AREAS.push({ s: si, a: ai })));
 const BIT_CHOICES = [null, 4, 8, 16, 32];
 Scenes.debug = {
-  sel: 0, lv: 0, fi: 0,
+  sel: 0, lv: 0, fi: 0, from: null,
+  // v0.37: también se abre desde la pausa; al volver aplica los cambios y sigue la partida
+  exit() {
+    if (this.from !== 'pause') return go('title');
+    this.from = null;
+    World.godMode = !!World.debugGod; World.forceBit = OPT.dbgBit || null;
+    World.setBit(World.forceBit || this.bit || 8);
+    if (this.musicGone) { this.musicGone = false; if (!World.rhythm) Music.play(World.stageKey(), true); Music.pause(true); }
+    go('pause', 'keep');
+  },
   rows() {
     const L = ALL_AREAS[this.lv];
     return [
@@ -7963,11 +8404,13 @@ Scenes.debug = {
       { k: t('dGod'), v: () => yn(World.debugGod), ch: () => { World.debugGod = !World.debugGod; } },
       { k: t('dBits'), v: () => OPT.dbgBit ? OPT.dbgBit + '-BIT ' + ot('bitFix') : t('auto'), ch: d => { const i = BIT_CHOICES.indexOf(OPT.dbgBit || null); OPT.dbgBit = BIT_CHOICES[(i + d + BIT_CHOICES.length) % BIT_CHOICES.length]; saveOpt(); } },
       { k: t('dUnlock'), v: () => yn(UNLOCK4), ch: () => { UNLOCK4 = !UNLOCK4; Store.set('prophecy_unlock4', UNLOCK4); } },
-      { k: OPT.lang === 'en' ? 'SEE ENDING' : 'VER FINAL', v: () => '◄ ' + END_IDS[this.fi].toUpperCase() + ' ►', ch: d => { this.fi = (this.fi + d + END_IDS.length) % END_IDS.length; }, ok: () => go('finale', { ids: [END_IDS[this.fi]], back: 'debug' }) },
-      { k: t('back'), ok: () => go('title') },
+      { k: OPT.lang === 'en' ? 'SEE ENDING' : 'VER FINAL', v: () => '◄ ' + END_IDS[this.fi].toUpperCase() + ' ►', ch: d => { this.fi = (this.fi + d + END_IDS.length) % END_IDS.length; }, ok: () => { if (this.from) this.musicGone = true; go('finale', { ids: [END_IDS[this.fi]], back: 'debug' }); } },
+      { k: t('back'), ok: () => this.exit() },
     ];
   },
-  enter() { Input.solo = true; if (ALL_AREAS[this.lv].s !== OPT.stage - 1) this.lv = Math.max(0, ALL_AREAS.findIndex(a => a.s === OPT.stage - 1)); },
+  enter(arg) {
+    if (arg !== 'keep') { this.from = arg === 'pause' ? 'pause' : null; this.bit = World.bit; this.musicGone = false; if (this.from) World.debugGod = World.godMode; }
+    Input.solo = true; if (ALL_AREAS[this.lv].s !== OPT.stage - 1) this.lv = Math.max(0, ALL_AREAS.findIndex(a => a.s === OPT.stage - 1)); },
   startLevel() { const L = ALL_AREAS[this.lv]; World.debugStart = { s: L.s, a: L.a }; Game.mode = '1P'; go('select'); },
   update() {
     beatMenus('title');
@@ -7976,7 +8419,7 @@ Scenes.debug = {
     const r = R[this.sel], lr = Input.m('left') ? -1 : Input.m('right') ? 1 : 0;
     if (r.ch && lr) { r.ch(lr); Sound.play('sel'); }
     if (Input.m('ok')) { Sound.play('ok'); if (r.ok) r.ok(); else if (r.ch) r.ch(1); }
-    if (Input.m('back')) { Sound.play('back'); go('title'); }
+    if (Input.m('back')) { Sound.play('back'); this.exit(); }
   },
   drawWorld() { menuBG(); },
   drawUI() {
@@ -8393,19 +8836,22 @@ function bindSummary(pk) {
 }
 Scenes.pause = {
   sel: 0,
-  items() { return [t('pResume'), t('pRestart'), t('optTitle'), t('pQuit')]; },   // las opciones completas (los controles están adentro)
+  // las opciones completas (los controles están adentro); con el menú oculto ganado, también aparece acá
+  items() { return [['resume', t('pResume')], ['restart', t('pRestart')], ['options', t('optTitle')]].concat(DEBUG_UNLOCKED ? [['debug', t('dbgTitle')]] : [], [['quit', t('pQuit')]]); },
   enter(r) { if (r !== 'keep') this.sel = 0; Input.solo = Game.mode === '1P'; },
   update() {
     const solo = Input.solo; Input.solo = true;
-    const ok = Input.m('ok'), bk = Input.m('back');
-    this.sel = menuNav(4, this.sel);
+    const ok = Input.m('ok'), bk = Input.m('back'), I = this.items();
+    this.sel = menuNav(I.length, this.sel);
     Input.solo = solo;
     if (bk) { Sound.play('ok'); Music.pause(false); go('play'); return; }
     if (ok) {
       Sound.play('ok');
-      if (this.sel === 0) { Music.pause(false); go('play'); }
-      else if (this.sel === 1) { World.restartStage(); if (!World.rhythm) Music.play(World.stageKey(), true); go('play'); }
-      else if (this.sel === 2) go('options', 'pause');
+      const id = I[this.sel][0];
+      if (id === 'resume') { Music.pause(false); go('play'); }
+      else if (id === 'restart') { World.restartStage(); if (!World.rhythm) Music.play(World.stageKey(), true); go('play'); }
+      else if (id === 'options') go('options', 'pause');
+      else if (id === 'debug') go('debug', 'pause');
       else { Music.stop(); World.setBit(8); go('title'); }
     }
   },
@@ -8426,10 +8872,10 @@ Scenes.pause = {
       for (let k = 0; k < 16; k++) rect(16 + k * 4, y + 10, 3, 4, k < p.hp ? c : K.dgray);
       text(tn(p.ch.spName), 96, y + 9, K.lav);
     });
-    const my = 148;
-    this.items().forEach((it, i) => { const on = i === this.sel, y = my + i * 10, x = Math.round(W / 2 - textW(it) / 2); if (on) text('►', x - 11, y, K.gold); text(it, x, y, on ? K.white : K.lgray); });
-    fitText(bindSummary('p1'), W / 2, 191, 234, K.lav);
-    fitText(Game.mode !== '1P' ? bindSummary('p2') : t('padHelp'), W / 2, 200, 234, K.mint);
+    const I = this.items(), my = I.length > 4 ? 144 : 148, mh = I.length > 4 ? 9.5 : 10;
+    I.forEach(([id, it], i) => { const on = i === this.sel, y = Math.round(my + i * mh), x = Math.round(W / 2 - textW(it) / 2); if (on) text('►', x - 11, y, K.gold); text(it, x, y, on ? K.white : id === 'debug' ? K.hot : K.lgray); });
+    fitText(bindSummary('p1'), W / 2, 193, 234, K.lav);
+    fitText(Game.mode !== '1P' ? bindSummary('p2') : t('padHelp'), W / 2, 201, 234, K.mint);
     fitText(t('combos'), W / 2, 209, 234, K.mint);
   },
 };
@@ -10934,7 +11380,7 @@ const OPT_TXT = {
     oFF: 'DAÑO ENTRE JUGADORES', dFF: 'SI ESTÁ ACTIVADO, CON 2 JUGADORES LOS GOLPES TAMBIÉN LASTIMAN A TU COMPAÑERO.',
     oAspect: 'FORMATO', asp_retro: 'RETRO 4:3', asp_hd: 'HD 16:9', asp_ultra: 'ULTRA 21:9',
     oOutline: 'REBORDE DEL HÉROE', outNormal: 'NORMAL', outAlways: 'SIEMPRE', dOutline: 'NORMAL: EL REBORDE DEL COLOR DE TU PERSONAJE APARECE SOLO EN LAS PARTES QUE ALGO TE TAPA. SIEMPRE: ALREDEDOR DE TODO EL CUERPO.',
-    dAspect: 'RETRO: PANTALLA CUADRADA COMO LOS ARCADES. HD Y ULTRA: PANORÁMICA. NO CAMBIA DURANTE LA PARTIDA.',
+    dAspect: 'RETRO: PANTALLA CUADRADA (EN EL CELU APAISADO PASA SOLA A 16:9). HD Y ULTRA: PANORÁMICA.',
     oTut: 'TUTORIALES', oHints: 'PISTAS Y AYUDAS', oProl: 'PRÓLOGO AL EMPEZAR', oAsk: 'PREGUNTAR CAMBIO DE HÉROE',
     optHint: '←→ CAMBIAR · Q/E PESTAÑA · ESC VOLVER',
     dTab: '←→ CAMBIÁ DE PESTAÑA · ↓ ENTRÁ A LAS OPCIONES',
@@ -10959,7 +11405,7 @@ const OPT_TXT = {
     oFF: 'FRIENDLY FIRE', dFF: 'WHEN ON, WITH 2 PLAYERS YOUR HITS ALSO HURT YOUR PARTNER.',
     oAspect: 'ASPECT', asp_retro: 'RETRO 4:3', asp_hd: 'HD 16:9', asp_ultra: 'ULTRA 21:9',
     oOutline: 'HERO OUTLINE', outNormal: 'NORMAL', outAlways: 'ALWAYS', dOutline: 'NORMAL: YOUR CHARACTER COLOR OUTLINE SHOWS ONLY ON THE PARTS SOMETHING COVERS. ALWAYS: AROUND YOUR WHOLE BODY.',
-    dAspect: 'RETRO: SQUARE SCREEN LIKE THE ARCADES. HD AND ULTRA: WIDESCREEN. IT NEVER CHANGES MID-GAME.',
+    dAspect: 'RETRO: SQUARE ARCADE SCREEN (ON A PHONE HELD SIDEWAYS IT TURNS 16:9). HD AND ULTRA: WIDESCREEN.',
     oTut: 'TUTORIALS', oHints: 'HINTS AND HELP', oProl: 'PROLOGUE AT START', oAsk: 'ASK TO SWITCH HERO',
     optHint: '←→ CHANGE · Q/E TAB · ESC BACK',
     dTab: '←→ SWITCH TABS · ↓ GO INTO THE OPTIONS',
@@ -10976,57 +11422,89 @@ const OPT_TXT = {
 const ot = k => (OPT_TXT[OPT.lang] || OPT_TXT.es)[k] || k;
 
 // =====================================================================
-// v0.36: FINALES — uno por héroe (8). Misma estética de expediente que la
+// v0.37: FINALES — uno por héroe (8), 4 páginas cada uno. Misma estética de expediente que la
 // introducción: foto revelada, informe tipeado y sello. Después, créditos.
 // =====================================================================
 const END_TXT = {
   humano: {
-    es: [['LA CUMBRE', 'DERROTÓ A LOS ALIENS Y LLEGÓ A LA CUMBRE DE TODO. EL PLANETA LO NOMBRA SU NUEVO PRESIDENTE.'],
-         ['SEÑOR PRESIDENTE', 'ENTRE BILLETES, ARMAS, MILITARES, POLÍTICOS, CIENTÍFICOS Y EMPRESARIOS, DICE: "HAY QUE DEFENDER LA TIERRA Y EVITAR ESTO".']],
-    en: [['THE SUMMIT', 'HE BEAT THE ALIENS AND REACHED THE TOP OF EVERYTHING. THE WHOLE PLANET NAMES HIM ITS NEW PRESIDENT.'],
-         ['MISTER PRESIDENT', 'AMONG MONEY, GUNS, GENERALS, POLITICIANS, SCIENTISTS AND TYCOONS HE SMILES: "WE MUST DEFEND THE EARTH AND STOP THIS FROM HAPPENING".']],
+    es: [['EL NÚCLEO', 'ENTRÓ SOLO A LA NAVE MADRE. LA PROFECÍA HABLABA DE UN PUÑO QUE APAGARÍA SU CORAZÓN. ERA EL SUYO.'],
+         ['LA CUMBRE', 'DE PIE SOBRE LOS RESTOS DE LA FLOTA, DERROTÓ A LOS ALIENS Y LLEGÓ A LA CUMBRE DE TODO.'],
+         ['EL JURAMENTO', 'JURÓ COMO PRESIDENTE DEL PLANETA. NADIE LEYÓ LA LETRA CHICA: SU MANDATO NO TENÍA FECHA DE FIN.'],
+         ['SEÑOR PRESIDENTE', 'ENTRE DINERO Y ARMAS, CON MILITARES Y CIENTÍFICOS, DICE: "HAY QUE DEFENDER LA TIERRA Y EVITAR ESTO".']],
+    en: [['THE CORE', 'HE WALKED INTO THE MOTHERSHIP ALONE. THE PROPHECY SPOKE OF A FIST THAT WOULD STOP ITS HEART. IT WAS HIS.'],
+         ['THE SUMMIT', 'STANDING ON THE WRECKED FLEET, HE BEAT THE ALIENS AND REACHED THE TOP OF EVERYTHING.'],
+         ['THE OATH', 'HE WAS SWORN IN AS PRESIDENT OF THE PLANET. NOBODY READ THE FINE PRINT: HIS TERM HAD NO END.'],
+         ['MISTER PRESIDENT', 'AMONG MONEY AND GUNS, GENERALS AND SCIENTISTS, HE SMILES: "WE MUST DEFEND THE EARTH AND STOP THIS".']],
   },
   humana: {
-    es: [['MENTES LIBRES', 'UNO POR UNO ROMPIÓ LOS MINI OVNIS Y SALVÓ A TODOS LOS POSEÍDOS. NADIE QUEDÓ ATRÁS.'],
-         ['IMPERIO GALÁCTICO', 'NEGOCIÓ CON LOS LÍDERES ALIENS Y JUNTOS FUNDARON UN IMPERIO GALÁCTICO. LA HUMANIDAD NUNCA ESTUVO MEJOR.']],
-    en: [['FREE MINDS', 'ONE BY ONE SHE SMASHED THE MINI UFOS AND SAVED EVERY POSSESSED SOUL. NOBODY WAS LEFT BEHIND.'],
-         ['GALACTIC EMPIRE', 'SHE SAT DOWN WITH THE ALIEN LEADERS AND TOGETHER THEY FOUNDED A GALACTIC EMPIRE. HUMANKIND WAS NEVER BETTER.']],
+    es: [['LA CHISPA', 'CUANDO TODOS HUÍAN, ELLA SE QUEDÓ. PROTEGIENDO A UN CHICO DESCUBRIÓ QUE SU LUZ APAGABA LA POSESIÓN.'],
+         ['MENTES LIBRES', 'UNO POR UNO ROMPIÓ LOS MINI OVNIS Y SALVÓ A TODOS LOS POSEÍDOS. NADIE QUEDÓ ATRÁS.'],
+         ['LA MESA', 'PUDO ARRASARLOS Y ELIGIÓ SENTARSE A HABLAR. LOS LÍDERES ALIENS NUNCA HABÍAN VISTO ALGO ASÍ.'],
+         ['IMPERIO GALÁCTICO', 'DOS PUEBLOS, UNA SOLA FLOTA. BAJO SU CORONA NACE UN IMPERIO GALÁCTICO SIN AMOS NI POSEÍDOS.']],
+    en: [['THE SPARK', 'WHEN EVERYONE RAN, SHE STAYED. SHIELDING A CHILD SHE FOUND THAT HER LIGHT COULD BREAK THE POSSESSION.'],
+         ['FREE MINDS', 'ONE BY ONE SHE SMASHED THE MINI UFOS AND SAVED EVERY POSSESSED SOUL. NOBODY WAS LEFT BEHIND.'],
+         ['THE TABLE', 'SHE COULD HAVE WIPED THEM OUT. SHE SAT DOWN TO TALK. THE ALIEN LEADERS HAD NEVER SEEN THAT.'],
+         ['GALACTIC EMPIRE', 'TWO PEOPLES, ONE FLEET. UNDER HER CROWN A GALACTIC EMPIRE IS BORN, WITH NO MASTERS AND NO PUPPETS.']],
   },
   tacho: {
-    es: [['GUERRA TÓXICA', 'EL TACHO ABRIÓ LA TAPA E INTOXICÓ A TODA LA FLOTA. LOS ALIENS CAYERON... Y EL PLANETA TAMBIÉN.'],
-         ['EL REY', 'EL PRECIO FUE LA TIERRA. SOLO QUEDA VIVA UNA NUEVA SOCIEDAD DE TACHOS, Y TODOS SALUDAN A SU REY.']],
-    en: [['TOXIC WAR', 'THE CAN POPPED HIS LID AND POISONED THE WHOLE FLEET. THE ALIENS WENT DOWN... AND SO DID THE PLANET.'],
-         ['THE KING', 'THE PRICE WAS THE EARTH. ONLY A NEW SOCIETY OF TRASH CANS SURVIVES, AND THEY ALL HAIL THEIR KING.']],
+    es: [['EL DESCARTADO', 'NADIE ESPERABA NADA DE ÉL. EL EJÉRCITO ALIEN SE RIÓ CUANDO VIO QUE LO ÚNICO QUE FALTABA ERA UN TACHO.'],
+         ['GUERRA TÓXICA', 'ABRIÓ LA TAPA Y SOLTÓ AÑOS DE BASURA ACUMULADA. LA FLOTA CAYÓ INTOXICADA... Y EL PLANETA TAMBIÉN.'],
+         ['DE LA CHATARRA', 'DEL SILENCIO SE LEVANTARON OTROS TACHOS. CON LOS RESTOS DEL MUNDO CONSTRUYERON SU PRIMERA CIUDAD.'],
+         ['EL REY', 'LA TIERRA FUE EL PRECIO. SOBRE UN TRONO DE CHATARRA, LA NUEVA SOCIEDAD DE TACHOS SALUDA A SU REY.']],
+    en: [['THE DISCARDED', 'NOBODY EXPECTED A THING FROM HIM. THE ALIEN ARMY LAUGHED WHEN ALL THAT STOOD IN THE WAY WAS A CAN.'],
+         ['TOXIC WAR', 'HE POPPED HIS LID AND FREED YEARS OF ROTTEN TRASH. THE FLEET WENT DOWN POISONED... SO DID THE PLANET.'],
+         ['FROM THE SCRAP', 'OUT OF THE SILENCE OTHER CANS STOOD UP. FROM THE REMAINS OF THE WORLD THEY BUILT THEIR FIRST CITY.'],
+         ['THE KING', 'THE EARTH WAS THE PRICE. ON A THRONE OF SCRAP, THE NEW SOCIETY OF TRASH CANS HAILS ITS KING.']],
   },
   tacha: {
-    es: [['GUERRA TÓXICA', 'LA TACHA DESTAPÓ TODO SU ARSENAL E INTOXICÓ A LA FLOTA. LOS ALIENS NO AGUANTARON... EL PLANETA TAMPOCO.'],
-         ['LA REINA', 'EL PRECIO FUE LA TIERRA. SOLO QUEDA VIVA UNA NUEVA SOCIEDAD DE TACHOS. LARGA VIDA A LA REINA.']],
-    en: [['TOXIC WAR', 'THE CAN UNLEASHED HER WHOLE ARSENAL AND POISONED THE FLEET. THE ALIENS COULD NOT TAKE IT... NEITHER COULD THE PLANET.'],
-         ['THE QUEEN', 'THE PRICE WAS THE EARTH. ONLY A NEW SOCIETY OF TRASH CANS SURVIVES. LONG LIVE THE QUEEN.']],
+    es: [['LA ÚLTIMA LÍNEA', 'LA FLOTA BAJÓ POR EL PUERTO Y SOLO ELLA LA ESPERABA. CON MOÑO, FALDA Y MUY POCA PACIENCIA.'],
+         ['GUERRA TÓXICA', 'DESTAPÓ TODO SU ARSENAL E INTOXICÓ A LA FLOTA. LOS ALIENS NO AGUANTARON... EL PLANETA TAMPOCO.'],
+         ['LA PRIMERA FLOR', 'ENTRE LOS ESCOMBROS PLANTÓ UNA FLOR. ALREDEDOR, LOS TACHOS EMPEZARON A LEVANTAR SUS CASAS.'],
+         ['LA REINA', 'LA TIERRA FUE EL PRECIO. LA NUEVA SOCIEDAD DE TACHOS TIENE LEY, HOGAR Y REINA. LARGA VIDA.']],
+    en: [['THE LAST LINE', 'THE FLEET CAME DOWN OVER THE HARBOR AND ONLY SHE WAS WAITING. BOW, SKIRT AND VERY LITTLE PATIENCE.'],
+         ['TOXIC WAR', 'SHE UNLEASHED HER WHOLE ARSENAL AND POISONED THE FLEET. THE ALIENS BROKE... SO DID THE PLANET.'],
+         ['THE FIRST FLOWER', 'IN THE RUBBLE SHE PLANTED A FLOWER. ALL AROUND, THE CANS STARTED RAISING THEIR HOMES.'],
+         ['THE QUEEN', 'THE EARTH WAS THE PRICE. THE NEW SOCIETY OF CANS HAS LAW, HOME AND QUEEN. LONG MAY SHE REIGN.']],
   },
   palmero: {
-    es: [['PAZ Y HUMO', 'TERMINARON TODOS RE FUMADOS. SE COLGARON TANTO QUE SE OLVIDARON DE QUE ESTABAN PELEANDO.'],
-         ['LA MEJOR FIESTA', 'EN LA PLAYA, MILLONES DE PERSONAS Y ESPECIES BAILAN Y GOZAN CON EL PALMERO EN LA CABINA. LA MEJOR FIESTA DEL UNIVERSO.']],
-    en: [['PEACE AND SMOKE', 'EVERYBODY GOT SO STONED AND SPACED OUT THAT THEY FORGOT THEY WERE FIGHTING.'],
-         ['THE BEST PARTY', 'ON THE BEACH, MILLIONS OF PEOPLE AND SPECIES DANCE WHILE THE PALM PLAYS THE DECKS. THE BEST PARTY IN THE UNIVERSE.']],
+    es: [['LA NUBE', 'EN PLENA BATALLA EXHALÓ LA NUBE MÁS GRANDE DE LA HISTORIA. LOS ALIENS EMPEZARON A REÍRSE SOLOS.'],
+         ['PAZ Y HUMO', 'TERMINARON TODOS RE FUMADOS. SE COLGARON TANTO QUE SE OLVIDARON DE QUE ESTABAN PELEANDO.'],
+         ['LA MEJOR FIESTA', 'MILLONES DE PERSONAS Y ESPECIES BAILAN EN LA PLAYA CON EL PALMERO EN LA CABINA.'],
+         ['SIN LUNES', 'LOS PLATOS VOLADORES AHORA SON BARRAS. SALIÓ EL SOL Y NADIE SE FUE: LA FIESTA NO TERMINA NUNCA.']],
+    en: [['THE CLOUD', 'MID BATTLE HE BLEW THE BIGGEST CLOUD IN HISTORY. THE ALIENS STARTED GIGGLING FOR NO REASON.'],
+         ['PEACE AND SMOKE', 'EVERYBODY GOT SO STONED AND SPACED OUT THAT THEY FORGOT THEY WERE FIGHTING.'],
+         ['THE BEST PARTY', 'MILLIONS OF PEOPLE AND SPECIES DANCE ON THE BEACH WHILE THE PALM PLAYS THE DECKS.'],
+         ['NO MORE MONDAYS', 'THE SAUCERS ARE BEACH BARS NOW. THE SUN CAME UP AND NOBODY LEFT: THE PARTY NEVER ENDS.']],
   },
   palmera: {
-    es: [['PAZ Y HUMO', 'UNA RONDA AL LADO DEL FUEGO Y TODOS RE FUMADOS: NADIE SE ACUERDA DE POR QUÉ ESTABAN PELEANDO.'],
-         ['LA MEJOR FIESTA', 'EN LA PLAYA, MILLONES DE PERSONAS Y ESPECIES BAILAN Y GOZAN CON LA PALMERA. LA MEJOR FIESTA DEL UNIVERSO.']],
-    en: [['PEACE AND SMOKE', 'ONE ROUND BY THE FIRE AND EVERYBODY IS SO STONED THAT NOBODY REMEMBERS WHY THEY WERE FIGHTING.'],
-         ['THE BEST PARTY', 'ON THE BEACH, MILLIONS OF PEOPLE AND SPECIES DANCE WITH THE PALM. THE BEST PARTY IN THE UNIVERSE.']],
+    es: [['EL REMOLINO', 'GIRÓ SOBRE SÍ MISMA Y ENVOLVIÓ A TODO EL EJÉRCITO EN HUMO DE COLORES. BAJARON LAS ARMAS SONRIENDO.'],
+         ['EL FOGÓN', 'UNA RONDA AL LADO DEL FUEGO Y TODOS RE FUMADOS: NADIE SE ACUERDA DE POR QUÉ ESTABAN PELEANDO.'],
+         ['LA MEJOR FIESTA', 'MILLONES DE PERSONAS Y ESPECIES BAILAN Y GOZAN EN LA PLAYA CON LA PALMERA EN EL CENTRO.'],
+         ['PISTA CÓSMICA', 'LA PISTA SE DESPEGÓ DEL PLANETA. DE MARTE A ANDRÓMEDA, ES LA MEJOR FIESTA DEL UNIVERSO.']],
+    en: [['THE SWIRL', 'SHE SPUN AND WRAPPED THE WHOLE ARMY IN COLORED SMOKE. THEY LOWERED THEIR WEAPONS, SMILING.'],
+         ['THE BONFIRE', 'ONE ROUND BY THE FIRE AND EVERYBODY IS SO STONED THAT NOBODY REMEMBERS WHY THEY WERE FIGHTING.'],
+         ['THE BEST PARTY', 'MILLIONS OF PEOPLE AND SPECIES DANCE ON THE BEACH WITH THE PALM RIGHT IN THE MIDDLE.'],
+         ['COSMIC FLOOR', 'THE DANCE FLOOR LEFT THE PLANET. FROM MARS TO ANDROMEDA, IT IS THE BEST PARTY IN THE UNIVERSE.']],
   },
   gato: {
-    es: [['EL PLAN FELINO', 'CON UNA MIRADA EL GATO MANIPULÓ A LOS ALIENS: LA RAZA FELINA SE MUDA A SU PROPIO PLANETA. Y LO LOGRARON.'],
-         ['EL EMPERADOR', 'LOS HUMANOS, FELICES EN LA TIERRA. LOS GATOS, FELICES PARA SIEMPRE EN EL PLANETA ALIEN, ENTRE ESTATUAS DE SU EMPERADOR.']],
-    en: [['THE FELINE PLAN', 'ONE STARE AND THE CAT HAD THE ALIENS WRAPPED AROUND HIS PAW: CATKIND GETS ITS OWN PLANET. THEY PULLED IT OFF.'],
-         ['THE EMPEROR', 'HUMANS LIVE HAPPILY ON EARTH. CATS LIVE HAPPILY EVER AFTER ON THE ALIEN WORLD, AMONG STATUES OF THEIR EMPEROR.']],
+    es: [['REUNIÓN SECRETA', 'EN UNA AZOTEA, EL GATO DESPLEGÓ EL MAPA. LA PROFECÍA NO HABLABA DE HUMANOS: HABLABA DE UN PLANETA.'],
+         ['EL PLAN FELINO', 'CON UNA SOLA MIRADA MANIPULÓ A LOS ALIENS: LOS GATOS SE MERECEN UN MUNDO PROPIO.'],
+         ['LA MUDANZA', 'LOS ALIENS CARGARON LAS VALIJAS. LOS HUMANOS SALUDARON FELICES DESDE LA TIERRA. NINGÚN GATO MIRÓ ATRÁS.'],
+         ['EL EMPERADOR', 'EN EL PLANETA ALIEN VIVEN FELICES PARA SIEMPRE, ENTRE ESTATUAS DE ORO DE SU EMPERADOR.']],
+    en: [['SECRET MEETING', 'ON A ROOFTOP THE CAT UNROLLED THE MAP. THE PROPHECY WAS NOT ABOUT HUMANS: IT WAS ABOUT A PLANET.'],
+         ['THE FELINE PLAN', 'WITH A SINGLE STARE HE HAD THE ALIENS WRAPPED AROUND HIS PAW: CATS DESERVE A WORLD OF THEIR OWN.'],
+         ['MOVING DAY', 'THE ALIENS CARRIED THE BAGS. HUMANS WAVED HAPPILY FROM THE EARTH. NOT ONE CAT LOOKED BACK.'],
+         ['THE EMPEROR', 'ON THE ALIEN WORLD THEY LIVE HAPPILY EVER AFTER, AMONG GOLDEN STATUES OF THEIR EMPEROR.']],
   },
   gata: {
-    es: [['EL PLAN FELINO', 'CON UNA MIRADA LA GATA MANIPULÓ A LOS ALIENS: LA RAZA FELINA SE MUDA A SU PROPIO PLANETA. Y LO LOGRARON.'],
-         ['LA EMPERATRIZ', 'LOS HUMANOS, FELICES EN LA TIERRA. LOS GATOS, FELICES PARA SIEMPRE EN EL PLANETA ALIEN, ENTRE ESTATUAS DE SU EMPERATRIZ.']],
-    en: [['THE FELINE PLAN', 'ONE STARE AND THE CAT HAD THE ALIENS WRAPPED AROUND HER PAW: CATKIND GETS ITS OWN PLANET. THEY PULLED IT OFF.'],
-         ['THE EMPRESS', 'HUMANS LIVE HAPPILY ON EARTH. CATS LIVE HAPPILY EVER AFTER ON THE ALIEN WORLD, AMONG STATUES OF THEIR EMPRESS.']],
+    es: [['BAJO LA LUNA', 'LA GATA REUNIÓ A TODAS LAS COLONIAS Y DIBUJÓ EL CAMINO CON HUELLAS. NADIE DUDÓ EN SEGUIRLA.'],
+         ['EL PLAN FELINO', 'CON UNA SOLA MIRADA MANIPULÓ A LOS ALIENS: LA LLEVARON EN ALMOHADÓN HASTA SU PROPIA FLOTA.'],
+         ['PRIMERA HUELLA', 'BAJÓ PRIMERA AL PLANETA ALIEN. LUNAS COMO OVILLOS, JARDINES DE CRISTAL Y ALFOMBRA ROJA.'],
+         ['LA EMPERATRIZ', 'LOS HUMANOS, FELICES EN LA TIERRA. LOS GATOS, FELICES PARA SIEMPRE ENTRE ESTATUAS DE SU EMPERATRIZ.']],
+    en: [['UNDER THE MOON', 'SHE GATHERED EVERY COLONY AND DREW THE ROUTE IN PAW PRINTS. NOBODY HESITATED TO FOLLOW HER.'],
+         ['THE FELINE PLAN', 'ONE STARE AND SHE HAD THE ALIENS WRAPPED AROUND HER PAW: THEY CARRIED HER TO HER OWN FLEET.'],
+         ['FIRST PAW PRINT', 'SHE STEPPED OUT FIRST. MOONS LIKE BALLS OF YARN, CRYSTAL GARDENS AND A RED CARPET.'],
+         ['THE EMPRESS', 'HUMANS LIVE HAPPILY ON EARTH. CATS LIVE HAPPILY EVER AFTER AMONG STATUES OF THEIR EMPRESS.']],
   },
 };
 const END_IDS = Object.keys(END_TXT);
@@ -11040,7 +11518,7 @@ Scenes.finale = {
   enter(arg) {
     const ids = Array.isArray(arg) ? arg : (arg && arg.ids) || END_IDS;
     this.back = Array.isArray(arg) ? null : (arg && arg.back) || null;
-    this.list = []; ids.forEach(id => { this.list.push([id, 0], [id, 1]); LoreImg.get('lore/end1/' + id + '1'); LoreImg.get('lore/end1/' + id + '2'); });
+    this.list = []; ids.forEach(id => END_TXT[id].es.forEach((_, n) => { this.list.push([id, n]); LoreImg.get('lore/end2/' + id + (n + 1)); }));
     this.i = 0; this.t = 0; this.skip = false; Input.solo = true; Gfx.setMode(16); Music.play('credits');
   },
   page() {
@@ -11049,7 +11527,7 @@ Scenes.finale = {
   },
   total(P) { return P.lines.join(' ').length; },
   typed() { return this.skip ? 999 : Math.max(0, Math.floor((this.t - 30) * 0.9)); },
-  done() { if (this.back) go(this.back); else go('ending'); },
+  done() { if (this.back) go(this.back, 'keep'); else go('ending'); },
   next() { if (++this.i >= this.list.length) { this.i = this.list.length - 1; this.done(); return; } this.t = 0; this.skip = false; Sound.play('stamp'); },
   update() {
     beatMenus('credits'); this.t++;
@@ -11066,19 +11544,19 @@ Scenes.finale = {
     rect(6, 3, 244, 211, FOLDER); frame(6, 3, 244, 211, 0x9a7a38);
     rect(11, 7, 234, 203, PAPER); rect(11, 7, 234, 2, 0xfff8e4);
     text((en ? 'ENDING · ' : 'FINAL · ') + P.id, 18, 11, INK);
-    text((P.n + 1) + '/2', 238, 11, 0x6a5a3a, { align: 'right' });
+    text((P.n + 1) + '/' + END_TXT[P.id].es.length, 238, 11, 0x6a5a3a, { align: 'right' });
     text(P.title, W / 2, 21, INK_RED, { align: 'center' });
     // foto grande, con revelado y un acercamiento lento
     const px = 31, py = 33, pw = 194, ph = 129;
     rect(px - 3, py - 3, pw + 6, ph + 6, 0xfbf7ea); frame(px - 3, py - 3, pw + 6, ph + 6, 0xc8bc98);
-    const im = LoreImg.get('lore/end1/' + P.id + (P.n + 1));
+    const im = LoreImg.get('lore/end2/' + P.id + (P.n + 1));
     if (im) {
       const z = 1 + Math.min(0.08, t0 * 0.00016), dw = pw * z, dh = ph * z;
       clipRect(px, py, pw, ph, () => { G.imageSmoothingEnabled = true; G.drawImage(im, px - (dw - pw) / 2, py - (dh - ph) / 2, dw, dh); G.imageSmoothingEnabled = false; });
       const dev = Math.max(0, 1 - t0 / 26); if (dev > 0) withAlpha(dev, () => rect(px, py, pw, ph, 0xffffff));
     } else { rect(px, py, pw, ph, 0x2a2238); text('...', W / 2, py + ph / 2 - 4, K.lav, { align: 'center' }); }
     // sello en la última hoja
-    if (P.n === 1 && t0 > 46) {
+    if (P.n === END_TXT[P.id].es.length - 1 && t0 > 46) {
       const k = Math.max(0, 1 - (t0 - 46) / 6), sc = 1 + k * 1.5, lbl = en ? 'THE END' : 'FIN';
       G.save(); G.translate(px + pw - 28, py + ph - 14); G.rotate(-0.2); G.scale(sc, sc);
       withAlpha(0.95 - k * 0.5, () => { const w = textW(lbl) + 12; rect(-w / 2, -8, w, 16, PAPER); frame(-w / 2, -8, w, 16, INK_RED); frame(-w / 2 + 2, -6, w - 4, 12, INK_RED); text(lbl, 0, -3, INK_RED, { align: 'center' }); });
@@ -11091,7 +11569,7 @@ Scenes.finale = {
   },
 };
 
-const PRELOAD_LIST = ["bg/v1/beach_far.webp", "bg/v1/beach_floor.webp", "bg/v1/beach_mid.webp", "bg/v1/bridge_far.webp", "bg/v1/bridge_floor.webp", "bg/v1/bridge_mid.webp", "bg/v1/china_far.webp", "bg/v1/china_floor.webp", "bg/v1/china_mid.webp", "bg/v1/command_far.webp", "bg/v1/command_floor.webp", "bg/v1/command_mid.webp", "bg/v1/core_far.webp", "bg/v1/core_floor.webp", "bg/v1/core_mid.webp", "bg/v1/docks_far.webp", "bg/v1/docks_floor.webp", "bg/v1/docks_mid.webp", "bg/v1/dome_far.webp", "bg/v1/dome_floor.webp", "bg/v1/dome_mid.webp", "bg/v1/factory_far.webp", "bg/v1/factory_floor.webp", "bg/v1/factory_mid.webp", "bg/v1/fg/city_0.webp", "bg/v1/fg/city_1.webp", "bg/v1/fg/city_2.webp", "bg/v1/fg/city_3.webp", "bg/v1/fg/city_4.webp", "bg/v1/fg/city_5.webp", "bg/v1/fg/ind_0.webp", "bg/v1/fg/ind_1.webp", "bg/v1/fg/ind_2.webp", "bg/v1/fg/ind_3.webp", "bg/v1/fg/ind_4.webp", "bg/v1/fg/ind_5.webp", "bg/v1/fg/scifi_0.webp", "bg/v1/fg/scifi_1.webp", "bg/v1/fg/scifi_2.webp", "bg/v1/fg/scifi_3.webp", "bg/v1/fg/scifi_4.webp", "bg/v1/fg/scifi_5.webp", "bg/v1/fg/sea_0.webp", "bg/v1/fg/sea_1.webp", "bg/v1/fg/sea_2.webp", "bg/v1/fg/sea_3.webp", "bg/v1/fg/sea_4.webp", "bg/v1/fg/under_0.webp", "bg/v1/fg/under_1.webp", "bg/v1/fg/under_2.webp", "bg/v1/fg/under_3.webp", "bg/v1/fg/under_4.webp", "bg/v1/fg/under_5.webp", "bg/v1/platform_far.webp", "bg/v1/platform_floor.webp", "bg/v1/platform_mid.webp", "bg/v1/props/acunit.webp", "bg/v1/props/antenna.webp", "bg/v1/props/barrel.webp", "bg/v1/props/barrier.webp", "bg/v1/props/bin.webp", "bg/v1/props/buoyf.webp", "bg/v1/props/capsule.webp", "bg/v1/props/chimney.webp", "bg/v1/props/cone.webp", "bg/v1/props/cooler.webp", "bg/v1/props/crate.webp", "bg/v1/props/cryo.webp", "bg/v1/props/crystal.webp", "bg/v1/props/debris.webp", "bg/v1/props/dimsum.webp", "bg/v1/props/drum.webp", "bg/v1/props/duck.webp", "bg/v1/props/fcrate.webp", "bg/v1/props/gas.webp", "bg/v1/props/greenbin.webp", "bg/v1/props/lampstand.webp", "bg/v1/props/lifebox.webp", "bg/v1/props/lobster.webp", "bg/v1/props/lounger.webp", "bg/v1/props/mcrate.webp", "bg/v1/props/newsbox.webp", "bg/v1/props/payphone.webp", "bg/v1/props/pod.webp", "bg/v1/props/satf.webp", "bg/v1/props/server.webp", "bg/v1/props/sludge.webp", "bg/v1/props/terminal.webp", "bg/v1/props/toxic.webp", "bg/v1/props/umbrella.webp", "bg/v1/props/vase.webp", "bg/v1/props/vending.webp", "bg/v1/props/w_bat.webp", "bg/v1/props/w_bottle.webp", "bg/v1/props/w_pipe.webp", "bg/v1/props/w_plank.webp", "bg/v1/ps1tex.webp", "bg/v1/roofs_far.webp", "bg/v1/roofs_floor.webp", "bg/v1/roofs_mid.webp", "bg/v1/sewer_far.webp", "bg/v1/sewer_floor.webp", "bg/v1/sewer_mid.webp", "bg/v1/ship_far.webp", "bg/v1/ship_floor.webp", "bg/v1/ship_mid.webp", "bg/v1/space_far.webp", "bg/v1/space_floor.webp", "bg/v1/space_mid.webp", "bg/v1/subway_far.webp", "bg/v1/subway_floor.webp", "bg/v1/subway_mid.webp", "bg/v1/surf_far.webp", "bg/v1/surf_floor.webp", "bg/v1/surf_mid.webp", "bg/v1/title_far.webp", "bg/v1/title_mid.webp", "bg/v1/ui/bar.webp", "bg/v1/ui/fin_en.webp", "bg/v1/ui/fin_es.webp", "bg/v1/ui/kind_disco.webp", "bg/v1/ui/kind_gede.webp", "bg/v1/ui/kind_gun.webp", "bg/v1/ui/kind_invest.webp", "bg/v1/ui/kind_normal.webp", "bg/v1/ui/kind_track.webp", "bg/v1/ui/logo.webp", "bg/v1/ui/mantrixa.webp", "bg/v1/ui/panel.webp", "bg/v1/ui/vv_emblem.webp", "sprites/w1/av_crowd_32_sp.webp", "sprites/w1/av_crowd_sp.webp", "sprites/w1/av_pigeons_32_sp.webp", "sprites/w1/av_pigeons_sp.webp", "sprites/w1/av_rats_32_sp.webp", "sprites/w1/av_rats_sp.webp", "sprites/w1/av_roaches_32_sp.webp", "sprites/w1/av_roaches_sp.webp", "sprites/w1/b_abogado_wk2.webp", "sprites/w1/b_abogado_wk32.webp", "sprites/w1/b_antenista_wk2.webp", "sprites/w1/b_antenista_wk32.webp", "sprites/w1/b_barrendero_wk2.webp", "sprites/w1/b_barrendero_wk32.webp", "sprites/w1/b_capataz_wk2.webp", "sprites/w1/b_capataz_wk32.webp", "sprites/w1/b_capitan_wk2.webp", "sprites/w1/b_capitan_wk32.webp", "sprites/w1/b_cerebro_wk2.webp", "sprites/w1/b_cerebro_wk32.webp", "sprites/w1/b_conspi_wk2.webp", "sprites/w1/b_conspi_wk32.webp", "sprites/w1/b_plomero_wk2.webp", "sprites/w1/b_plomero_wk32.webp", "sprites/w1/b_profeta_wk2.webp", "sprites/w1/b_profeta_wk32.webp", "sprites/w1/b_ratagigante2_32_sp.webp", "sprites/w1/b_ratagigante2_sp.webp", "sprites/w1/b_ratagigante_32_sp.webp", "sprites/w1/b_ratagigante_sp.webp", "sprites/w1/b_salvavidas_wk2.webp", "sprites/w1/b_salvavidas_wk32.webp", "sprites/w1/b_superprofeta_wk2.webp", "sprites/w1/b_superprofeta_wk32.webp", "sprites/w1/b_vagabundo_wk2.webp", "sprites/w1/b_vagabundo_wk32.webp", "sprites/w1/e_bionic.webp", "sprites/w1/e_bionic_mv.webp", "sprites/w1/e_bionic_wk.webp", "sprites/w1/e_bionic_wk2.webp", "sprites/w1/e_boomer_wk.webp", "sprites/w1/e_boomer_wk2.webp", "sprites/w1/e_carrier.webp", "sprites/w1/e_carrier_mv.webp", "sprites/w1/e_carrier_wk.webp", "sprites/w1/e_carrier_wk2.webp", "sprites/w1/e_grunt.webp", "sprites/w1/e_grunt2.webp", "sprites/w1/e_grunt2_mv.webp", "sprites/w1/e_grunt2_wk.webp", "sprites/w1/e_grunt2_wk2.webp", "sprites/w1/e_grunt_mv.webp", "sprites/w1/e_grunt_wk.webp", "sprites/w1/e_grunt_wk2.webp", "sprites/w1/e_gunner_wk.webp", "sprites/w1/e_gunner_wk2.webp", "sprites/w1/e_heavy_wk.webp", "sprites/w1/e_heavy_wk2.webp", "sprites/w1/e_hover_wk.webp", "sprites/w1/e_jetalien_wk.webp", "sprites/w1/e_jumper_wk.webp", "sprites/w1/e_jumper_wk2.webp", "sprites/w1/e_knife_wk.webp", "sprites/w1/e_knife_wk2.webp", "sprites/w1/e_rocket_wk.webp", "sprites/w1/e_rocket_wk2.webp", "sprites/w1/e_roller_wk.webp", "sprites/w1/e_sand_wk.webp", "sprites/w1/e_sand_wk2.webp", "sprites/w1/e_shuriken_wk.webp", "sprites/w1/e_shuriken_wk2.webp", "sprites/w1/e_spear_wk.webp", "sprites/w1/e_spear_wk2.webp", "sprites/w1/e_super_wk.webp", "sprites/w1/e_super_wk2.webp", "sprites/w1/e_sword_wk.webp", "sprites/w1/e_sword_wk2.webp", "sprites/w1/e_whip_wk.webp", "sprites/w1/e_whip_wk2.webp", "sprites/w1/e_zapper_wk.webp", "sprites/w1/e_zapper_wk2.webp", "sprites/w1/gata.webp", "sprites/w1/gata_mv.webp", "sprites/w1/gata_wk.webp", "sprites/w1/gata_wk2.webp", "sprites/w1/gato.webp", "sprites/w1/gato_mv.webp", "sprites/w1/gato_wk.webp", "sprites/w1/gato_wk2.webp", "sprites/w1/gunhud_sp.webp", "sprites/w1/gunw_sp.webp", "sprites/w1/humana.webp", "sprites/w1/humana_mv.webp", "sprites/w1/humana_wk.webp", "sprites/w1/humana_wk2.webp", "sprites/w1/humano.webp", "sprites/w1/humano_mv.webp", "sprites/w1/humano_wk.webp", "sprites/w1/humano_wk2.webp", "sprites/w1/objs_32_sp.webp", "sprites/w1/objs_sp.webp", "sprites/w1/palmera.webp", "sprites/w1/palmera_mv.webp", "sprites/w1/palmera_wk.webp", "sprites/w1/palmera_wk2.webp", "sprites/w1/palmero.webp", "sprites/w1/palmero_mv.webp", "sprites/w1/palmero_wk.webp", "sprites/w1/palmero_wk2.webp", "sprites/w1/ride_gata_32_sp.webp", "sprites/w1/ride_gata_sp.webp", "sprites/w1/ride_gato_32_sp.webp", "sprites/w1/ride_gato_sp.webp", "sprites/w1/ride_humana_32_sp.webp", "sprites/w1/ride_humana_sp.webp", "sprites/w1/ride_humano_32_sp.webp", "sprites/w1/ride_humano_sp.webp", "sprites/w1/ride_palmera_32_sp.webp", "sprites/w1/ride_palmera_sp.webp", "sprites/w1/ride_palmero_32_sp.webp", "sprites/w1/ride_palmero_sp.webp", "sprites/w1/ride_tacha_32_sp.webp", "sprites/w1/ride_tacha_sp.webp", "sprites/w1/ride_tacho_32_sp.webp", "sprites/w1/ride_tacho_sp.webp", "sprites/w1/t_abuela_sp.webp", "sprites/w1/t_cocinero_sp.webp", "sprites/w1/t_drone_32_sp.webp", "sprites/w1/t_drone_sp.webp", "sprites/w1/t_flood_32_sp.webp", "sprites/w1/t_flood_sp.webp", "sprites/w1/t_ladron_sp.webp", "sprites/w1/t_paloma_sp.webp", "sprites/w1/t_pibe_sp.webp", "sprites/w1/t_probe_32_sp.webp", "sprites/w1/t_probe_sp.webp", "sprites/w1/t_rat_32_sp.webp", "sprites/w1/t_rat_sp.webp", "sprites/w1/t_ratita_sp.webp", "sprites/w1/t_ufoctl_32_sp.webp", "sprites/w1/t_ufoctl_sp.webp", "sprites/w1/tacha.webp", "sprites/w1/tacha_mv.webp", "sprites/w1/tacha_wk.webp", "sprites/w1/tacha_wk2.webp", "sprites/w1/tacho.webp", "sprites/w1/tacho_mv.webp", "sprites/w1/tacho_wk.webp", "sprites/w1/tacho_wk2.webp", "lore/v8/arca.webp", "lore/v8/ciclo.webp", "lore/v8/frecuencia.webp", "lore/v8/hero_gato.webp", "lore/v8/hero_humano.webp", "lore/v8/hero_palmera.webp", "lore/v8/hero_tacho.webp", "lore/v8/manipulacion.webp", "lore/v8/melomanos.webp", "lore/v8/reinicio.webp", "lore/end1/gata1.webp", "lore/end1/gata2.webp", "lore/end1/gato1.webp", "lore/end1/gato2.webp", "lore/end1/humana1.webp", "lore/end1/humana2.webp", "lore/end1/humano1.webp", "lore/end1/humano2.webp", "lore/end1/palmera1.webp", "lore/end1/palmera2.webp", "lore/end1/palmero1.webp", "lore/end1/palmero2.webp", "lore/end1/tacha1.webp", "lore/end1/tacha2.webp", "lore/end1/tacho1.webp", "lore/end1/tacho2.webp", "sel/v11/gata_cover.webp", "sel/v11/gata_win.webp", "sel/v11/gato_cover.webp", "sel/v11/gato_win.webp", "sel/v11/humana_cover.webp", "sel/v11/humana_win.webp", "sel/v11/humano_cover.webp", "sel/v11/humano_win.webp", "sel/v11/palmera_cover.webp", "sel/v11/palmera_win.webp", "sel/v11/palmero_cover.webp", "sel/v11/palmero_win.webp", "sel/v11/tacha_cover.webp", "sel/v11/tacha_win.webp", "sel/v11/tacho_cover.webp", "sel/v11/tacho_win.webp", "sprites/v11/bosses_x1.webp", "sprites/v11/bosswalk_x1.webp", "sprites/v11/enemies_x1.webp", "sprites/v11/gata_x1.webp", "sprites/v11/gata_x2.webp", "sprites/v11/gato_x1.webp", "sprites/v11/gato_x2.webp", "sprites/v11/humana_x1.webp", "sprites/v11/humana_x2.webp", "sprites/v11/humano_x1.webp", "sprites/v11/humano_x2.webp", "sprites/v11/palmera_x1.webp", "sprites/v11/palmera_x2.webp", "sprites/v11/palmero_x1.webp", "sprites/v11/palmero_x2.webp", "sprites/v11/select_x1.webp", "sprites/v11/select_x2.webp", "sprites/v11/tacha_x1.webp", "sprites/v11/tacha_x2.webp", "sprites/v11/tacho_x1.webp", "sprites/v11/tacho_x2.webp", "sprites/v11/vehicles_x1.webp", "sprites/v11/vehicles_x2.webp", "sprites/v12/bosses_x2.webp", "sprites/v12/bosswalk_x2.webp", "sprites/v12/enemies_x2.webp", "sprites/v13/bosses_x2.webp", "sprites/w36/b_abogado_x1.webp", "sprites/w36/b_abogado_x2.webp", "sprites/w36/b_antenista_x1.webp", "sprites/w36/b_antenista_x2.webp", "sprites/w36/b_barrendero_x1.webp", "sprites/w36/b_barrendero_x2.webp", "sprites/w36/b_capataz_x1.webp", "sprites/w36/b_capataz_x2.webp", "sprites/w36/b_capitan_x1.webp", "sprites/w36/b_capitan_x2.webp", "sprites/w36/b_cerebro_x1.webp", "sprites/w36/b_cerebro_x2.webp", "sprites/w36/b_conspi_x1.webp", "sprites/w36/b_conspi_x2.webp", "sprites/w36/b_plomero_x1.webp", "sprites/w36/b_plomero_x2.webp", "sprites/w36/b_profeta_x1.webp", "sprites/w36/b_profeta_x2.webp", "sprites/w36/b_salvavidas_x1.webp", "sprites/w36/b_salvavidas_x2.webp", "sprites/w36/b_superprofeta_x1.webp", "sprites/w36/b_superprofeta_x2.webp", "sprites/w36/b_vagabundo_x1.webp", "sprites/w36/b_vagabundo_x2.webp", "sprites/w36/e_bionic_x1.webp", "sprites/w36/e_bionic_x2.webp", "sprites/w36/e_boomer_x1.webp", "sprites/w36/e_boomer_x2.webp", "sprites/w36/e_carrier_x1.webp", "sprites/w36/e_carrier_x2.webp", "sprites/w36/e_grunt2_x1.webp", "sprites/w36/e_grunt2_x2.webp", "sprites/w36/e_grunt_x1.webp", "sprites/w36/e_grunt_x2.webp", "sprites/w36/e_gunner_x1.webp", "sprites/w36/e_gunner_x2.webp", "sprites/w36/e_heavy_x1.webp", "sprites/w36/e_heavy_x2.webp", "sprites/w36/e_hover_x1.webp", "sprites/w36/e_hover_x2.webp", "sprites/w36/e_jetalien_x1.webp", "sprites/w36/e_jetalien_x2.webp", "sprites/w36/e_jumper_x1.webp", "sprites/w36/e_jumper_x2.webp", "sprites/w36/e_knife_x1.webp", "sprites/w36/e_knife_x2.webp", "sprites/w36/e_rocket_x1.webp", "sprites/w36/e_rocket_x2.webp", "sprites/w36/e_roller_x1.webp", "sprites/w36/e_roller_x2.webp", "sprites/w36/e_sand_x1.webp", "sprites/w36/e_sand_x2.webp", "sprites/w36/e_shuriken_x1.webp", "sprites/w36/e_shuriken_x2.webp", "sprites/w36/e_spear_x1.webp", "sprites/w36/e_spear_x2.webp", "sprites/w36/e_super_x1.webp", "sprites/w36/e_super_x2.webp", "sprites/w36/e_sword_x1.webp", "sprites/w36/e_sword_x2.webp", "sprites/w36/e_whip_x1.webp", "sprites/w36/e_whip_x2.webp", "sprites/w36/e_zapper_x1.webp", "sprites/w36/e_zapper_x2.webp"];
+const PRELOAD_LIST = ["bg/v1/beach_far.webp", "bg/v1/beach_floor.webp", "bg/v1/beach_mid.webp", "bg/v1/bridge_far.webp", "bg/v1/bridge_floor.webp", "bg/v1/bridge_mid.webp", "bg/v1/china_far.webp", "bg/v1/china_floor.webp", "bg/v1/china_mid.webp", "bg/v1/command_far.webp", "bg/v1/command_floor.webp", "bg/v1/command_mid.webp", "bg/v1/core_far.webp", "bg/v1/core_floor.webp", "bg/v1/core_mid.webp", "bg/v1/docks_far.webp", "bg/v1/docks_floor.webp", "bg/v1/docks_mid.webp", "bg/v1/dome_far.webp", "bg/v1/dome_floor.webp", "bg/v1/dome_mid.webp", "bg/v1/factory_far.webp", "bg/v1/factory_floor.webp", "bg/v1/factory_mid.webp", "bg/v1/fg/city_0.webp", "bg/v1/fg/city_1.webp", "bg/v1/fg/city_2.webp", "bg/v1/fg/city_3.webp", "bg/v1/fg/city_4.webp", "bg/v1/fg/city_5.webp", "bg/v1/fg/ind_0.webp", "bg/v1/fg/ind_1.webp", "bg/v1/fg/ind_2.webp", "bg/v1/fg/ind_3.webp", "bg/v1/fg/ind_4.webp", "bg/v1/fg/ind_5.webp", "bg/v1/fg/scifi_0.webp", "bg/v1/fg/scifi_1.webp", "bg/v1/fg/scifi_2.webp", "bg/v1/fg/scifi_3.webp", "bg/v1/fg/scifi_4.webp", "bg/v1/fg/scifi_5.webp", "bg/v1/fg/sea_0.webp", "bg/v1/fg/sea_1.webp", "bg/v1/fg/sea_2.webp", "bg/v1/fg/sea_3.webp", "bg/v1/fg/sea_4.webp", "bg/v1/fg/under_0.webp", "bg/v1/fg/under_1.webp", "bg/v1/fg/under_2.webp", "bg/v1/fg/under_3.webp", "bg/v1/fg/under_4.webp", "bg/v1/fg/under_5.webp", "bg/v1/platform_far.webp", "bg/v1/platform_floor.webp", "bg/v1/platform_mid.webp", "bg/v1/props/acunit.webp", "bg/v1/props/antenna.webp", "bg/v1/props/barrel.webp", "bg/v1/props/barrier.webp", "bg/v1/props/bin.webp", "bg/v1/props/buoyf.webp", "bg/v1/props/capsule.webp", "bg/v1/props/chimney.webp", "bg/v1/props/cone.webp", "bg/v1/props/cooler.webp", "bg/v1/props/crate.webp", "bg/v1/props/cryo.webp", "bg/v1/props/crystal.webp", "bg/v1/props/debris.webp", "bg/v1/props/dimsum.webp", "bg/v1/props/drum.webp", "bg/v1/props/duck.webp", "bg/v1/props/fcrate.webp", "bg/v1/props/gas.webp", "bg/v1/props/greenbin.webp", "bg/v1/props/lampstand.webp", "bg/v1/props/lifebox.webp", "bg/v1/props/lobster.webp", "bg/v1/props/lounger.webp", "bg/v1/props/mcrate.webp", "bg/v1/props/newsbox.webp", "bg/v1/props/payphone.webp", "bg/v1/props/pod.webp", "bg/v1/props/satf.webp", "bg/v1/props/server.webp", "bg/v1/props/sludge.webp", "bg/v1/props/terminal.webp", "bg/v1/props/toxic.webp", "bg/v1/props/umbrella.webp", "bg/v1/props/vase.webp", "bg/v1/props/vending.webp", "bg/v1/props/w_bat.webp", "bg/v1/props/w_bottle.webp", "bg/v1/props/w_pipe.webp", "bg/v1/props/w_plank.webp", "bg/v1/ps1tex.webp", "bg/v1/roofs_far.webp", "bg/v1/roofs_floor.webp", "bg/v1/roofs_mid.webp", "bg/v1/sewer_far.webp", "bg/v1/sewer_floor.webp", "bg/v1/sewer_mid.webp", "bg/v1/ship_far.webp", "bg/v1/ship_floor.webp", "bg/v1/ship_mid.webp", "bg/v1/space_far.webp", "bg/v1/space_floor.webp", "bg/v1/space_mid.webp", "bg/v1/subway_far.webp", "bg/v1/subway_floor.webp", "bg/v1/subway_mid.webp", "bg/v1/surf_far.webp", "bg/v1/surf_floor.webp", "bg/v1/surf_mid.webp", "bg/v1/title_far.webp", "bg/v1/title_mid.webp", "bg/v1/ui/bar.webp", "bg/v1/ui/fin_en.webp", "bg/v1/ui/fin_es.webp", "bg/v1/ui/kind_disco.webp", "bg/v1/ui/kind_gede.webp", "bg/v1/ui/kind_gun.webp", "bg/v1/ui/kind_invest.webp", "bg/v1/ui/kind_normal.webp", "bg/v1/ui/kind_track.webp", "bg/v1/ui/logo.webp", "bg/v1/ui/mantrixa.webp", "bg/v1/ui/panel.webp", "bg/v1/ui/vv_emblem.webp", "sprites/w1/av_crowd_32_sp.webp", "sprites/w1/av_crowd_sp.webp", "sprites/w1/av_pigeons_32_sp.webp", "sprites/w1/av_pigeons_sp.webp", "sprites/w1/av_rats_32_sp.webp", "sprites/w1/av_rats_sp.webp", "sprites/w1/av_roaches_32_sp.webp", "sprites/w1/av_roaches_sp.webp", "sprites/w1/b_abogado_wk2.webp", "sprites/w1/b_abogado_wk32.webp", "sprites/w1/b_antenista_wk2.webp", "sprites/w1/b_antenista_wk32.webp", "sprites/w1/b_barrendero_wk2.webp", "sprites/w1/b_barrendero_wk32.webp", "sprites/w1/b_capataz_wk2.webp", "sprites/w1/b_capataz_wk32.webp", "sprites/w1/b_capitan_wk2.webp", "sprites/w1/b_capitan_wk32.webp", "sprites/w1/b_cerebro_wk2.webp", "sprites/w1/b_cerebro_wk32.webp", "sprites/w1/b_conspi_wk2.webp", "sprites/w1/b_conspi_wk32.webp", "sprites/w1/b_plomero_wk2.webp", "sprites/w1/b_plomero_wk32.webp", "sprites/w1/b_profeta_wk2.webp", "sprites/w1/b_profeta_wk32.webp", "sprites/w1/b_ratagigante2_32_sp.webp", "sprites/w1/b_ratagigante2_sp.webp", "sprites/w1/b_ratagigante_32_sp.webp", "sprites/w1/b_ratagigante_sp.webp", "sprites/w1/b_salvavidas_wk2.webp", "sprites/w1/b_salvavidas_wk32.webp", "sprites/w1/b_superprofeta_wk2.webp", "sprites/w1/b_superprofeta_wk32.webp", "sprites/w1/b_vagabundo_wk2.webp", "sprites/w1/b_vagabundo_wk32.webp", "sprites/w1/e_bionic.webp", "sprites/w1/e_bionic_mv.webp", "sprites/w1/e_bionic_wk.webp", "sprites/w1/e_bionic_wk2.webp", "sprites/w1/e_boomer_wk.webp", "sprites/w1/e_boomer_wk2.webp", "sprites/w1/e_carrier.webp", "sprites/w1/e_carrier_mv.webp", "sprites/w1/e_carrier_wk.webp", "sprites/w1/e_carrier_wk2.webp", "sprites/w1/e_grunt.webp", "sprites/w1/e_grunt2.webp", "sprites/w1/e_grunt2_mv.webp", "sprites/w1/e_grunt2_wk.webp", "sprites/w1/e_grunt2_wk2.webp", "sprites/w1/e_grunt_mv.webp", "sprites/w1/e_grunt_wk.webp", "sprites/w1/e_grunt_wk2.webp", "sprites/w1/e_gunner_wk.webp", "sprites/w1/e_gunner_wk2.webp", "sprites/w1/e_heavy_wk.webp", "sprites/w1/e_heavy_wk2.webp", "sprites/w1/e_hover_wk.webp", "sprites/w1/e_jetalien_wk.webp", "sprites/w1/e_jumper_wk.webp", "sprites/w1/e_jumper_wk2.webp", "sprites/w1/e_knife_wk.webp", "sprites/w1/e_knife_wk2.webp", "sprites/w1/e_rocket_wk.webp", "sprites/w1/e_rocket_wk2.webp", "sprites/w1/e_roller_wk.webp", "sprites/w1/e_sand_wk.webp", "sprites/w1/e_sand_wk2.webp", "sprites/w1/e_shuriken_wk.webp", "sprites/w1/e_shuriken_wk2.webp", "sprites/w1/e_spear_wk.webp", "sprites/w1/e_spear_wk2.webp", "sprites/w1/e_super_wk.webp", "sprites/w1/e_super_wk2.webp", "sprites/w1/e_sword_wk.webp", "sprites/w1/e_sword_wk2.webp", "sprites/w1/e_whip_wk.webp", "sprites/w1/e_whip_wk2.webp", "sprites/w1/e_zapper_wk.webp", "sprites/w1/e_zapper_wk2.webp", "sprites/w1/gata.webp", "sprites/w1/gata_mv.webp", "sprites/w1/gata_wk.webp", "sprites/w1/gata_wk2.webp", "sprites/w1/gato.webp", "sprites/w1/gato_mv.webp", "sprites/w1/gato_wk.webp", "sprites/w1/gato_wk2.webp", "sprites/w1/gunhud_sp.webp", "sprites/w1/gunw_sp.webp", "sprites/w1/humana.webp", "sprites/w1/humana_mv.webp", "sprites/w1/humana_wk.webp", "sprites/w1/humana_wk2.webp", "sprites/w1/humano.webp", "sprites/w1/humano_mv.webp", "sprites/w1/humano_wk.webp", "sprites/w1/humano_wk2.webp", "sprites/w1/objs_32_sp.webp", "sprites/w1/objs_sp.webp", "sprites/w1/palmera.webp", "sprites/w1/palmera_mv.webp", "sprites/w1/palmera_wk.webp", "sprites/w1/palmera_wk2.webp", "sprites/w1/palmero.webp", "sprites/w1/palmero_mv.webp", "sprites/w1/palmero_wk.webp", "sprites/w1/palmero_wk2.webp", "sprites/w1/ride_gata_32_sp.webp", "sprites/w1/ride_gata_sp.webp", "sprites/w1/ride_gato_32_sp.webp", "sprites/w1/ride_gato_sp.webp", "sprites/w1/ride_humana_32_sp.webp", "sprites/w1/ride_humana_sp.webp", "sprites/w1/ride_humano_32_sp.webp", "sprites/w1/ride_humano_sp.webp", "sprites/w1/ride_palmera_32_sp.webp", "sprites/w1/ride_palmera_sp.webp", "sprites/w1/ride_palmero_32_sp.webp", "sprites/w1/ride_palmero_sp.webp", "sprites/w1/ride_tacha_32_sp.webp", "sprites/w1/ride_tacha_sp.webp", "sprites/w1/ride_tacho_32_sp.webp", "sprites/w1/ride_tacho_sp.webp", "sprites/w1/t_abuela_sp.webp", "sprites/w1/t_cocinero_sp.webp", "sprites/w1/t_drone_32_sp.webp", "sprites/w1/t_drone_sp.webp", "sprites/w1/t_flood_32_sp.webp", "sprites/w1/t_flood_sp.webp", "sprites/w1/t_ladron_sp.webp", "sprites/w1/t_paloma_sp.webp", "sprites/w1/t_pibe_sp.webp", "sprites/w1/t_probe_32_sp.webp", "sprites/w1/t_probe_sp.webp", "sprites/w1/t_rat_32_sp.webp", "sprites/w1/t_rat_sp.webp", "sprites/w1/t_ratita_sp.webp", "sprites/w1/t_ufoctl_32_sp.webp", "sprites/w1/t_ufoctl_sp.webp", "sprites/w1/tacha.webp", "sprites/w1/tacha_mv.webp", "sprites/w1/tacha_wk.webp", "sprites/w1/tacha_wk2.webp", "sprites/w1/tacho.webp", "sprites/w1/tacho_mv.webp", "sprites/w1/tacho_wk.webp", "sprites/w1/tacho_wk2.webp", "lore/v8/arca.webp", "lore/v8/ciclo.webp", "lore/v8/frecuencia.webp", "lore/v8/hero_gato.webp", "lore/v8/hero_humano.webp", "lore/v8/hero_palmera.webp", "lore/v8/hero_tacho.webp", "lore/v8/manipulacion.webp", "lore/v8/melomanos.webp", "lore/v8/reinicio.webp", "lore/end2/gata1.webp", "lore/end2/gata2.webp", "lore/end2/gata3.webp", "lore/end2/gata4.webp", "lore/end2/gato1.webp", "lore/end2/gato2.webp", "lore/end2/gato3.webp", "lore/end2/gato4.webp", "lore/end2/humana1.webp", "lore/end2/humana2.webp", "lore/end2/humana3.webp", "lore/end2/humana4.webp", "lore/end2/humano1.webp", "lore/end2/humano2.webp", "lore/end2/humano3.webp", "lore/end2/humano4.webp", "lore/end2/palmera1.webp", "lore/end2/palmera2.webp", "lore/end2/palmera3.webp", "lore/end2/palmera4.webp", "lore/end2/palmero1.webp", "lore/end2/palmero2.webp", "lore/end2/palmero3.webp", "lore/end2/palmero4.webp", "lore/end2/tacha1.webp", "lore/end2/tacha2.webp", "lore/end2/tacha3.webp", "lore/end2/tacha4.webp", "lore/end2/tacho1.webp", "lore/end2/tacho2.webp", "lore/end2/tacho3.webp", "lore/end2/tacho4.webp", "sel/v11/gata_cover.webp", "sel/v11/gata_win.webp", "sel/v11/gato_cover.webp", "sel/v11/gato_win.webp", "sel/v11/humana_cover.webp", "sel/v11/humana_win.webp", "sel/v11/humano_cover.webp", "sel/v11/humano_win.webp", "sel/v11/palmera_cover.webp", "sel/v11/palmera_win.webp", "sel/v11/palmero_cover.webp", "sel/v11/palmero_win.webp", "sel/v11/tacha_cover.webp", "sel/v11/tacha_win.webp", "sel/v11/tacho_cover.webp", "sel/v11/tacho_win.webp", "sprites/v11/bosses_x1.webp", "sprites/v11/bosswalk_x1.webp", "sprites/v11/enemies_x1.webp", "sprites/v11/gata_x1.webp", "sprites/v11/gata_x2.webp", "sprites/v11/gato_x1.webp", "sprites/v11/gato_x2.webp", "sprites/v11/humana_x1.webp", "sprites/v11/humana_x2.webp", "sprites/v11/humano_x1.webp", "sprites/v11/humano_x2.webp", "sprites/v11/palmera_x1.webp", "sprites/v11/palmera_x2.webp", "sprites/v11/palmero_x1.webp", "sprites/v11/palmero_x2.webp", "sprites/v11/select_x1.webp", "sprites/v11/select_x2.webp", "sprites/v11/tacha_x1.webp", "sprites/v11/tacha_x2.webp", "sprites/v11/tacho_x1.webp", "sprites/v11/tacho_x2.webp", "sprites/v11/vehicles_x1.webp", "sprites/v11/vehicles_x2.webp", "sprites/v12/bosses_x2.webp", "sprites/v12/bosswalk_x2.webp", "sprites/v12/enemies_x2.webp", "sprites/v13/bosses_x2.webp", "sprites/w36/b_abogado_x1.webp", "sprites/w36/b_abogado_x2.webp", "sprites/w36/b_antenista_x1.webp", "sprites/w36/b_antenista_x2.webp", "sprites/w36/b_barrendero_x1.webp", "sprites/w36/b_barrendero_x2.webp", "sprites/w36/b_capataz_x1.webp", "sprites/w36/b_capataz_x2.webp", "sprites/w36/b_capitan_x1.webp", "sprites/w36/b_capitan_x2.webp", "sprites/w36/b_cerebro_x1.webp", "sprites/w36/b_cerebro_x2.webp", "sprites/w36/b_conspi_x1.webp", "sprites/w36/b_conspi_x2.webp", "sprites/w36/b_plomero_x1.webp", "sprites/w36/b_plomero_x2.webp", "sprites/w36/b_profeta_x1.webp", "sprites/w36/b_profeta_x2.webp", "sprites/w36/b_salvavidas_x1.webp", "sprites/w36/b_salvavidas_x2.webp", "sprites/w36/b_superprofeta_x1.webp", "sprites/w36/b_superprofeta_x2.webp", "sprites/w36/b_vagabundo_x1.webp", "sprites/w36/b_vagabundo_x2.webp", "sprites/w36/e_bionic_x1.webp", "sprites/w36/e_bionic_x2.webp", "sprites/w36/e_boomer_x1.webp", "sprites/w36/e_boomer_x2.webp", "sprites/w36/e_carrier_x1.webp", "sprites/w36/e_carrier_x2.webp", "sprites/w36/e_grunt2_x1.webp", "sprites/w36/e_grunt2_x2.webp", "sprites/w36/e_grunt_x1.webp", "sprites/w36/e_grunt_x2.webp", "sprites/w36/e_gunner_x1.webp", "sprites/w36/e_gunner_x2.webp", "sprites/w36/e_heavy_x1.webp", "sprites/w36/e_heavy_x2.webp", "sprites/w36/e_hover_x1.webp", "sprites/w36/e_hover_x2.webp", "sprites/w36/e_jetalien_x1.webp", "sprites/w36/e_jetalien_x2.webp", "sprites/w36/e_jumper_x1.webp", "sprites/w36/e_jumper_x2.webp", "sprites/w36/e_knife_x1.webp", "sprites/w36/e_knife_x2.webp", "sprites/w36/e_rocket_x1.webp", "sprites/w36/e_rocket_x2.webp", "sprites/w36/e_roller_x1.webp", "sprites/w36/e_roller_x2.webp", "sprites/w36/e_sand_x1.webp", "sprites/w36/e_sand_x2.webp", "sprites/w36/e_shuriken_x1.webp", "sprites/w36/e_shuriken_x2.webp", "sprites/w36/e_spear_x1.webp", "sprites/w36/e_spear_x2.webp", "sprites/w36/e_super_x1.webp", "sprites/w36/e_super_x2.webp", "sprites/w36/e_sword_x1.webp", "sprites/w36/e_sword_x2.webp", "sprites/w36/e_whip_x1.webp", "sprites/w36/e_whip_x2.webp", "sprites/w36/e_zapper_x1.webp", "sprites/w36/e_zapper_x2.webp"];
 const MODELS3D = new Set(["e_bionic", "e_boomer", "e_carrier", "e_grunt", "e_grunt2", "e_gunner", "e_heavy", "e_hover", "e_jetalien", "e_jumper", "e_knife", "e_rocket", "e_roller", "e_sand", "e_shuriken", "e_spear", "e_super", "e_sword", "e_whip", "e_zapper", "gata", "gato", "humana", "humano", "palmera", "palmero", "tacha", "tacho"]);
 main();
 
