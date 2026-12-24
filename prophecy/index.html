@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.39</title>
+<title>PROPHECY — prototipo v0.40</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -675,6 +675,7 @@ const FONT = {
   '?': ['.###.', '#...#', '....#', '...#.', '..#..', '.....', '..#..'],
   '¿': ['..#..', '.....', '..#..', '.#...', '#....', '#...#', '.###.'],
   '-': ['.....', '.....', '.....', '#####', '.....', '.....', '.....'],
+  '—': ['.....', '.....', '.....', '#####', '.....', '.....', '.....'],
   '+': ['.....', '..#..', '..#..', '#####', '..#..', '..#..', '.....'],
   '/': ['....#', '....#', '...#.', '..#..', '.#...', '#....', '#....'],
   '(': ['...#.', '..#..', '.#...', '.#...', '.#...', '..#..', '...#.'],
@@ -1011,6 +1012,7 @@ const Sound = {
       case 'coin': this.tone(988, 0.07, 'square', 0.2); this.tone(1319, 0.25, 'square', 0.2, null, 0.07); break;
       case 'sel': this.tone(880, 0.04, 'square', 0.12); break;
       case 'type': this.noise(0.018, 0.12, 3200); this.tone(1800 + Math.random() * 400, 0.012, 'square', 0.03); break;
+      case 'cine': this.noise(0.4, 0.1, 380); this.tone(58, 0.55, 'triangle', 0.16, 36); break;
       case 'stamp': this.noise(0.12, 0.5, 600); this.tone(90, 0.12, 'square', 0.3, 40); break;
       case 'bitloss': this.tone(1600, 0.5, 'square', 0.12, 60); this.noise(0.4, 0.2, 1200, 0.1); break;
       case 'bitdown': this.tone(900, 0.35, 'square', 0.12, 110); this.noise(0.25, 0.14, 900, 0.05); break;
@@ -1265,7 +1267,7 @@ const Music = {
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.39', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.40', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'CRÉDITOS', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1311,7 +1313,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.39', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.40', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'CREDITS', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -1368,34 +1370,7 @@ function t(k, vars) {
 // texto de datos que puede venir como {es, en}
 function tn(v) { if (v && typeof v === 'object') return v[(typeof OPT !== 'undefined' && OPT.lang) || 'es'] || v.es; return v; }
 
-// Historia: expedientes clasificados (lore de Mike)
-const LORE = [
-  { img: 'ciclo', t: { es: 'EL CICLO', en: 'THE CYCLE' },
-    x: { es: 'CADA 2030 AÑOS, ELLOS VUELVEN. UNA FLOTA ALIENÍGENA BAJA DEL ESPACIO PROFUNDO CON UNA SOLA MISIÓN: REINICIAR EL PLANETA.',
-         en: 'EVERY 2030 YEARS, THEY COME BACK. AN ALIEN FLEET DESCENDS FROM DEEP SPACE WITH A SINGLE MISSION: TO RESET THE PLANET.' } },
-  { img: 'reinicio', t: { es: 'EL REINICIO', en: 'THE RESET' },
-    x: { es: 'ANIQUILAN A TODOS LOS SERES VIVOS DEL PLANETA: HUMANOS, FLORA, FAUNA Y HASTA LOS SERES MÁGICOS Y MÍSTICOS. NO QUEDA NADA EN PIE.',
-         en: 'THEY WIPE OUT EVERY LIVING BEING ON THE PLANET: HUMANS, FLORA, FAUNA AND EVEN THE MAGICAL AND MYSTIC BEINGS. NOTHING IS LEFT STANDING.' } },
-  { img: 'arca', t: { es: 'DOS DE CADA ESPECIE', en: 'TWO OF EACH KIND' },
-    x: { es: 'SOLO DEJAN DOS SERES VIVOS DE CADA ESPECIE, PARA QUE PROCREEN Y EL MUNDO RENAZCA. ASÍ EMPIEZA UN NUEVO CICLO.',
-         en: 'THEY LEAVE ONLY TWO LIVING BEINGS OF EACH SPECIES, SO THEY CAN BREED AND THE WORLD IS REBORN. THAT IS HOW A NEW CYCLE BEGINS.' } },
-  { img: 'manipulacion', t: { es: 'LA MANIPULACIÓN', en: 'THE MIND CONTROL' },
-    x: { es: 'EL PLAN PARA REINICIAR EL PLANETA YA ESTÁ EN MARCHA. MINI OVNIS CONTROLAN LA MENTE DE LA GENTE: SALVAVIDAS, ABOGADOS, PLOMEROS... TODOS OBEDECEN.',
-         en: 'THE PLAN TO RESET THE PLANET IS ALREADY UNDER WAY. MINI UFOS CONTROL PEOPLE\'S MINDS: LIFEGUARDS, LAWYERS, PLUMBERS... ALL OF THEM OBEY.' } },
-  { img: 'melomanos', t: { es: 'LOS MELÓMANOS', en: 'THE MUSIC LOVERS' },
-    x: { es: 'PERO UNOS POCOS SON LIBRES DE LA MANIPULACIÓN ALIENÍGENA: LOS MELÓMANOS. LA MÚSICA LES BLINDA LA MENTE.',
-         en: 'BUT A FEW ARE FREE FROM THE ALIEN MIND CONTROL: THE MUSIC LOVERS. MUSIC SHIELDS THEIR MINDS.' } },
-  { heroes: true, t: { es: 'LOS HÉROES', en: 'THE HEROES' },
-    x: { es: 'ENTRE ELLOS, CUATRO HÉROES, UNO POR CADA REINO: UN SER MÁGICO, EL TACHO. UN ANIMAL, EL GATO. UN HUMANO. Y LA FLORA, LA PALMERA.',
-         en: 'AMONG THEM, FOUR HEROES, ONE FOR EACH REALM: A MAGICAL BEING, THE TRASH CAN. AN ANIMAL, THE CAT. A HUMAN. AND THE FLORA, THE PALM TREE.' } },
-  { img: 'frecuencia', t: { es: 'LA FRECUENCIA ABSOLUTA', en: 'THE ABSOLUTE FREQUENCY' },
-    x: { es: 'CON EL PODER MUSICAL Y LA FRECUENCIA ABSOLUTA VAN A DESTRUIR A LOS ALIENS Y EVITAR EL REINICIO DEL PLANETA. LA PROFECÍA EMPIEZA AHORA.',
-         en: 'WITH THE POWER OF MUSIC AND THE ABSOLUTE FREQUENCY THEY WILL DESTROY THE ALIENS AND STOP THE PLANET FROM BEING RESET. THE PROPHECY BEGINS NOW.' } },
-];
-const LORE_UI = {
-  es: { file: 'EXPEDIENTE', cls: 'CLASIFICADO', state: 'ESTADO: ACTIVO', cycle: 'CICLO Nº 2030', proof: 'PRUEBA', hint: 'ATQ: SIGUIENTE · START: SALTAR', realms: ['SER MÁGICO', 'ANIMAL', 'HUMANO', 'FLORA'] },
-  en: { file: 'FILE', cls: 'CLASSIFIED', state: 'STATUS: ACTIVE', cycle: 'CYCLE Nº 2030', proof: 'EXHIBIT', hint: 'ATK: NEXT · START: SKIP', realms: ['MAGICAL BEING', 'ANIMAL', 'HUMAN', 'FLORA'] },
-};
+// La historia (guion de la introducción, aperturas y finales) está en 54_cine.js
 // Créditos finales
 const CREDITS_TEXT = {
   es: ['PROPHECY', '', 'EL MUNDO RECUPERÓ SUS BITS.', 'LOS OVNIS SE FUERON.', 'LA PROFECÍA SE ROMPIÓ.', '', '',
@@ -8446,127 +8421,14 @@ Scenes.debug = {
     boxLines([t('dStart'), 'º / F2: ' + (OPT.lang === 'en' ? 'DEV OVERLAY' : 'PANEL DE DESARROLLO')], 180 - FOOT(), boxH(2, 11), [K.lav, K.lgray], 11);
   },
 };
-// ---------- intro: expedientes clasificados del lore ----------
-const LoreImg = {
-  img: {},
-  get(n) {
-    let im = this.img[n];
-    if (!im) {
-      im = this.img[n] = new Image();
-      fetch((n.includes('/') ? n : 'lore/v8/' + n) + '.webp').then(r => (r.ok ? r.blob() : Promise.reject(r.status))).then(b => { im.src = URL.createObjectURL(b); }).catch(() => {});
-    }
-    return im.complete && im.naturalWidth ? im : null;
-  },
-};
 function wrapLines(str, n) {
   const out = []; let line = '';
   for (const w of str.split(' ')) { if ((line + ' ' + w).trim().length > n) { out.push(line.trim()); line = w; } else line += ' ' + w; }
   if (line.trim()) out.push(line.trim());
   return out;
 }
-const PAPER = 0xefe6cc, FOLDER = 0xd8b56c, INK = 0x2e2216, INK_RED = 0xa01c1c;
-Scenes.intro = {
-  enter() { Juke.stopForGame(); this.pages = prologuePages(); this.page = 0; this.t = 0; this.scroll = 0; Input.solo = true; this.pages.forEach(p => { if (p.img) LoreImg.get(p.img); if (p.heroes) ['tacho', 'gato', 'humano', 'palmera'].forEach(h => LoreImg.get('hero_' + h)); }); },
-  next() { this.page++; this.t = 0; this.scroll = 0; Sound.play('sel'); if (this.page >= this.pages.length) afterPrologue(); },
-  lines() { const P = this.pages[Math.min(this.page, this.pages.length - 1)]; return wrapLines(tn(P.x), 35); },
-  typed() { return Math.max(0, Math.floor((this.t - 22) * 1.15)); },
-  total() { return this.lines().join(' ').length; },
-  update() {
-    beatMenus('title');
-    this.t++;
-    if (Input.m('start')) { Sound.play('ok'); afterPrologue(); return; }
-    if (Input.keyEdge('Escape') || Input.keyEdge('Backspace') || padEdgeAny(1)) { Sound.play('back'); go('title'); return; }
-    const done = this.typed() >= this.total();
-    if (Input.m('atk') || Input.m('jmp') || Input.m('ok')) { if (!done) this.t = 9999; else { this.next(); return; } }
-    if (this.t === 14) Sound.play('stamp');
-    if (!done && this.t > 22 && this.t % 2 === 0) { const L = this.lines().join(' '), c = L[this.typed()]; if (c && c !== ' ') Sound.play('type'); }
-    if (done && this.t > 22 + this.total() / 1.15 + 260) this.next();
-  },
-  drawWorld() {
-    // escritorio de noche bajo la lámpara
-    rect(0, 0, W, H, 0x140a1c);
-    for (let y = 0; y < H; y += 7) rect(0, y, W, 1, 0x1c1026);
-    if (Q >= 2) { const g = G.createRadialGradient(W * 0.3, 20, 10, W * 0.4, 90, 260); g.addColorStop(0, 'rgba(255,214,150,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); G.fillStyle = g; G.fillRect(0, 0, W, H); }
-  },
-  drawUI() {
-    const PG = this.pages, P = PG[Math.min(this.page, PG.length - 1)], U = LORE_UI[OPT.lang] || LORE_UI.es, t0 = this.t;
-    const n = String(this.page + 1).padStart(3, '0');
-    // carpeta y hoja
-    rect(14, 1, 84, 11, FOLDER); frame(14, 1, 84, 11, 0x9a7a38); text(U.file + ' ' + n, 18, 3, INK);
-    rect(6, 11, 244, 199, FOLDER); frame(6, 11, 244, 199, 0x9a7a38);
-    rect(11, 15, 234, 191, PAPER); rect(11, 15, 234, 2, 0xfff8e4);
-    for (let y = 140; y < 202; y += 10) rect(18, y + 8, 220, 1, 0xd6cba8);
-    // foto (o las cuatro fichas de los héroes)
-    if (P.heroes) this.drawHeroes(U, t0);
-    else this.drawPhoto(P, U, t0, n);
-    // columna derecha: datos y sello
-    const cx = 158;
-    text(U.file, cx, 22, 0x6a5a3a);
-    text(n, cx, 31, INK, { scale: 2 });
-    wrapLines(tn(P.t), 14).forEach((l, i) => text(l, cx, 51 + i * 9, INK_RED));
-    text(U.cycle, cx, 82, 0x6a5a3a); text(U.state, cx, 91, 0x6a5a3a);
-    if (t0 > 12) {
-      const k = Math.max(0, 1 - (t0 - 12) / 6), sc = 1 + k * 1.5;
-      G.save(); G.translate(197, 114); G.rotate(-0.22); G.scale(sc, sc);
-      withAlpha(0.85 - k * 0.5, () => { const w = textW(U.cls) + 8; frame(-w / 2, -7, w, 14, INK_RED); frame(-w / 2 + 1, -6, w - 2, 12, INK_RED); text(U.cls, 0, -3, INK_RED, { align: 'center' }); });
-      G.restore();
-    }
-    rect(18, 132, 220, 1, 0xa89870);
-    // informe tipeado que se desliza hacia arriba
-    const L = this.lines(), typed = this.typed(); let left = typed, cur = 0;
-    const shown = L.map((l, i) => { const k = Math.max(0, Math.min(l.length, left)); left -= l.length + 1; if (k > 0) cur = i; return l.slice(0, k); });
-    const target = Math.max(0, cur - 5) * 10; this.scroll += (target - this.scroll) * 0.15;
-    clipRect(16, 136, 224, 66, () => {
-      shown.forEach((l, i) => { if (l) text(l, 20, 139 + i * 10 - this.scroll, INK); });
-      if (typed < this.total() || GT % 30 < 15) { const l = shown[cur] || ''; rect(20 + l.length * 6, 139 + cur * 10 - this.scroll, 5, 7, INK); }
-    });
-    // pie: páginas y ayuda
-    for (let i = 0; i < PG.length; i++) rect(W / 2 - PG.length * 4 + i * 8, 203, 5, 3, i === this.page ? INK_RED : 0xb0a078);
-    text(U.hint, W / 2, 214, K.lav, { align: 'center', shadow: true });
-  },
-  drawPhoto(P, U, t0, n) {
-    G.save(); G.translate(84, 75); G.rotate(-0.04);
-    rect(-66, -52, 132, 104, 0xfbf7ea); frame(-66, -52, 132, 104, 0xc8bc98);
-    const im = LoreImg.get(P.img);
-    if (im) {
-      G.imageSmoothingEnabled = true; G.drawImage(im, -62, -48, 124, 93); G.imageSmoothingEnabled = false;
-      // revelado + grano de foto vieja
-      const dev = Math.max(0, 1 - t0 / 24); if (dev > 0) withAlpha(dev, () => rect(-62, -48, 124, 93, 0xffffff));
-      withAlpha(0.12, () => { for (let i = 0; i < 40; i++) rect(-62 + ((i * 37 + GT * 13) % 124), -48 + ((i * 53 + GT * 7) % 93), 1, 1, i % 2 ? K.white : K.black); });
-      withAlpha(0.08, () => rect(-62, -48 + ((GT * 0.7) % 93), 124, 3, K.white));
-    } else { rect(-62, -48, 124, 93, 0x2a2238); text('...', 0, -4, K.lav, { align: 'center' }); }
-    text(U.proof + ' ' + n + '-' + String.fromCharCode(65 + (this.page % 26)), -60, 46, 0x6a5a3a);
-    G.restore();
-    // clip
-    seg(26, 18, 26, 40, 0x8a8a94, 2); seg(30, 20, 30, 34, 0xb8b8c4, 1.5);
-  },
-  drawHeroes(U, t0) {
-    // v0.26: cuatro fotos de expediente (Magnific, a partir de la selección de personajes), más grandes y desparramadas sobre la hoja
-    const ids = ['tacho', 'gato', 'humano', 'palmera'], PW = 70, PH = 55, IW = 64, IH = 41;
-    const CX = [45, 117], CY = [45, 102], ROT = [-0.045, 0.035, 0.03, -0.04];
-    for (let i = 0; i < 4; i++) {
-      const cx = CX[i % 2] + (i > 1 ? 2 : 0), cy = CY[i >> 1], rot = ROT[i];
-      const k = Math.max(0, Math.min(1, (t0 - i * 8) / 10)); if (k <= 0) continue;
-      G.save(); G.translate(cx, cy); G.rotate(rot);
-      withAlpha(k, () => {
-        G.fillStyle = 'rgba(40,20,0,0.25)'; G.fillRect(-PW / 2 + 2, -PH / 2 + 2, PW, PH);   // sombra sobre el papel
-        rect(-PW / 2, -PH / 2, PW, PH, 0xfbf7ea); frame(-PW / 2, -PH / 2, PW, PH, 0xc8bc98);
-        const x0 = -IW / 2, y0 = -PH / 2 + 3;
-        rect(x0, y0, IW, IH, [K.purple, K.navy, K.orange, K.forest][i]);
-        const ph = LoreImg.get('hero_' + ids[i]);
-        clipRect(x0, y0, IW, IH, () => {
-          if (ph) {
-            const k2 = Math.max(IW / ph.naturalWidth, IH / ph.naturalHeight), dw = ph.naturalWidth * k2, dh = ph.naturalHeight * k2;
-            G.imageSmoothingEnabled = true; G.drawImage(ph, -dw / 2, y0 + (IH - dh) / 2, dw, dh); G.imageSmoothingEnabled = false;
-            const dev = Math.max(0, 1 - (t0 - i * 8) / 26); if (dev > 0) withAlpha(dev, () => rect(x0, y0, IW, IH, K.white));   // revelado
-          } else if (!SPR.draw('s_' + ids[i], 'f', Math.floor(GT / 10) % 4, 0, y0 + IH - 2, 1, { sc: 0.6 })) drawSprite(0, y0 + IH - 4, 1, { c: CHARS[i].col, d: CHARS[i].dark, a: CHARS[i].acc, w: CHARS[i].w, h: CHARS[i].h, t: GT, pose: 'idle' }, PLAYER_SHAPES[CHARS[i].id], {});
-        });
-        text(U.realms[i], 0, PH / 2 - 9, INK_RED, { align: 'center' });
-      });
-      G.restore();
-    }
-  },
-};
+
+const PAPER = 0xefe6cc, INK = 0x2e2216, INK_RED = 0xa01c1c;   // papel de las pistas (modo investigación)
 
 // ---------- selección de personaje ----------
 Scenes.select = {
@@ -9391,7 +9253,7 @@ MENU_BIT_SCENES.add('diff');
 Scenes.diff = {
   sel: 1, t: 0,
   n() { return hellOpen() ? 4 : 3; },
-  enter() { Input.solo = true; Ptr.init(); this.t = 0; this.sel = clamp(OPT.diff, 0, this.n() - 1); },
+  enter() { cinePrefetch(); Input.solo = true; Ptr.init(); this.t = 0; this.sel = clamp(OPT.diff, 0, this.n() - 1); },
   // un panel con un renglón por nivel (igual que el menú del título)
   geo(i) { const rh = 15, y0 = 62; return { x: 24, y: y0 + 6 + i * rh, w: W - 48, h: rh }; },
   update() {
@@ -10830,43 +10692,6 @@ function startGameFlow() { if (OPT.prologue !== false) go('intro'); else afterPr
 function afterPrologue() { if (Game.kind === 'invest') toGame('invest'); else go('select'); }
 function toGame(next) { if (OPT.tutorial !== false && !World.debugStart) go('tutorial', next); else go(next); }
 
-// ---------- prólogos: expedientes cortos para cada modo (el NORMAL cuenta la historia completa) ----------
-const PROLOGUES = {
-  gede: [
-    { img: 'manipulacion', t: { es: 'CIUDAD TOMADA', en: 'CITY UNDER SIEGE' },
-      x: { es: 'LOS MINI OVNIS YA NO SOLO CONTROLAN MENTES: AHORA MANEJAN EL TRÁFICO. AUTOS, CUATRIS Y MONTACARGAS QUE NO FRENAN NUNCA.',
-           en: 'THE MINI UFOS DO NOT JUST CONTROL MINDS ANYMORE: NOW THEY DRIVE THE TRAFFIC. CARS, QUADS AND FORKLIFTS THAT NEVER STOP.' } },
-    { img: 'reinicio', t: { es: 'NO HAY RESPIRO', en: 'NO BREAK' },
-      x: { es: 'LOS ALIENS SE ESCONDIERON Y LA CIUDAD QUEDÓ EN HORA PICO PARA SIEMPRE. HAY QUE CRUZAR TODO ESQUIVANDO: LA MÚSICA NO SE NEGOCIA.',
-           en: 'THE ALIENS WENT INTO HIDING AND THE CITY IS STUCK IN RUSH HOUR FOREVER. CROSS IT ALL DODGING: THE MUSIC IS NOT NEGOTIABLE.' } },
-  ],
-  disco: [
-    { img: 'melomanos', t: { es: 'OTRA FORMA DE PELEAR', en: 'ANOTHER WAY TO FIGHT' },
-      x: { es: 'LA MÚSICA BLINDA LA MENTE DE LOS MELÓMANOS. ¿Y SI TAMBIÉN PUDIERA DESPERTAR A LOS MANIPULADOS?',
-           en: 'MUSIC SHIELDS THE MINDS OF THE MUSIC LOVERS. WHAT IF IT COULD ALSO WAKE UP THE CONTROLLED ONES?' } },
-    { img: 'frecuencia', t: { es: 'OPERACIÓN PISTA DE BAILE', en: 'OPERATION DANCEFLOOR' },
-      x: { es: 'NADA DE PIÑAS. CADA PASO DE BAILE CERCA DE UN MANIPULADO LE DEVUELVE EL GROOVE. CUANDO LO RECUPERA, SE SUMA A LA FIESTA.',
-           en: 'NO PUNCHES. EVERY DANCE STEP NEXT TO A CONTROLLED ONE GIVES THEM THEIR GROOVE BACK. ONCE THEY GET IT, THEY JOIN THE PARTY.' } },
-  ],
-  invest: [
-    { img: 'arca', t: { es: 'DESAPARECIDOS', en: 'MISSING' },
-      x: { es: 'LOS OVNIS SE LLEVAN DOS DE CADA ESPECIE PARA EL ARCA. EN EL CAOS, UNO DE LOS HÉROES QUEDÓ PERDIDO ENTRE LA MULTITUD.',
-           en: 'THE UFOS ARE TAKING TWO OF EACH KIND FOR THE ARK. IN THE CHAOS, ONE OF THE HEROES GOT LOST IN THE CROWD.' } },
-    { heroes: true, t: { es: 'CASO ABIERTO', en: 'OPEN CASE' },
-      x: { es: 'TU TRABAJO: REVISAR CADA RINCÓN CON LA LUPA, ENCONTRAR AL HÉROE Y JUNTAR LAS PRUEBAS ANTES DE QUE LLEGUE EL REINICIO.',
-           en: 'YOUR JOB: CHECK EVERY CORNER WITH THE MAGNIFIER, FIND THE HERO AND COLLECT THE EVIDENCE BEFORE THE RESET ARRIVES.' } },
-  ],
-  gun: [
-    { img: 'ciclo', t: { es: 'LA ÚLTIMA LÍNEA', en: 'THE LAST LINE' },
-      x: { es: 'LA FLOTA YA ATERRIZÓ. NO HAY TIEMPO PARA COMBOS: HAY QUE CRUZAR LA CIUDAD SOBRE RIELES, DE PUESTO EN PUESTO.',
-           en: 'THE FLEET HAS LANDED. NO TIME FOR COMBOS: CROSS THE CITY ON RAILS, FROM STATION TO STATION.' } },
-    { img: 'frecuencia', t: { es: 'LÁSERES DE FRECUENCIA', en: 'FREQUENCY BLASTERS' },
-      x: { es: 'LOS HÉROES CARGARON LA FRECUENCIA ABSOLUTA EN SEIS BALAS. APUNTÁ, DISPARÁ Y CUBRITE CUANDO TE APUNTEN.',
-           en: 'THE HEROES LOADED THE ABSOLUTE FREQUENCY INTO SIX ROUNDS. AIM, SHOOT AND TAKE COVER WHEN THEY AIM AT YOU.' } },
-  ],
-};
-const prologuePages = () => PROLOGUES[Game.kind] || LORE;
-
 // ---------- textos ----------
 const TUT_TXT = {
   es: {
@@ -11386,92 +11211,275 @@ const OPT_TXT = {
 const ot = k => (OPT_TXT[OPT.lang] || OPT_TXT.es)[k] || k;
 
 // =====================================================================
-// v0.37: FINALES — uno por héroe (8), 4 páginas cada uno. Misma estética de expediente que la
-// introducción: foto revelada, informe tipeado y sello. Después, créditos.
+// v0.40 · CINEMÁTICAS: introducción, aperturas de cada modo y finales.
+// Pantalla completa, escenas animadas (Magnific) y subtítulos por golpes: cada escena tiene 2 o 3 textos cortos.
+// Hojas en lore/v40/<id>.webp (las arma tools/cine_sheets.py): celda 0 = fondo fijo, celdas 1 a 60 = lo que se mueve.
 // =====================================================================
+
+// ---------- guion ----------
+// [imagen, título, [golpes]] · la raya (—) marca que alguien habla
+const CINE_INTRO = {
+  es: [
+    ['i1', 'EL CICLO', ['CADA 2030 AÑOS, LAS LUCES DEL CIELO SE MUEVEN.', 'NO VIENEN A CONQUISTARNOS. VIENEN A BORRARNOS Y EMPEZAR DE CERO.']],
+    ['i2', 'EL REINICIO', ['YA LO HICIERON ANTES. LA ATLÁNTIDA DURÓ UNA TARDE.', 'NOSOTROS LE DECIMOS FIN DEL MUNDO. ELLOS LE DICEN REINICIO.']],
+    ['i3', 'DOS DE CADA UNO', ['DE CADA ESPECIE GUARDAN DOS. DOS PERSONAS. DOS GATOS. DOS PALMERAS.', 'EL RESTO OCUPA ESPACIO.']],
+    ['i4', 'EL DISCO', ['PERO ALGUIEN DEL CICLO ANTERIOR NOS DEJÓ UN MENSAJE. NO LO ESCRIBIÓ: LO GRABÓ.', 'QUINCE PISTAS EN UN VINILO SIN NOMBRE. LE DECIMOS LA PROFECÍA.']],
+    ['i5', 'LA MANIPULACIÓN', ['ESTA VEZ LLEGARON SIN HACER RUIDO. UN MINI OVNI SOBRE CADA CABEZA.', 'EL SALVAVIDAS. LA ABOGADA. EL PLOMERO. TU VECINA. TODOS SONRÍEN. ADENTRO NO HAY NADIE.']],
+    ['i6', 'LOS MELÓMANOS', ['HAY GENTE EN LA QUE NO PUEDEN ENTRAR: LA QUE VIVE CON LA MÚSICA PUESTA.', 'CON EL VOLUMEN ALTO, LA SEÑAL NO PASA.']],
+    ['i7', 'CUATRO REINOS', ['LA PROFECÍA NOMBRA A CUATRO, UNO POR CADA REINO DE ESTE MUNDO.', 'UN HUMANO. UN GATO. UNA PALMERA. Y UN SER MÁGICO, QUE RESULTÓ SER UN TACHO DE BASURA.', 'NADIE DIJO QUE TENÍA QUE TENER SENTIDO.']],
+    ['i8', 'LA FRECUENCIA ABSOLUTA', ['SI EL DISCO SUENA ENTERO, EL CICLO SE ROMPE. LA ÚLTIMA PISTA SE LLAMA NUNCA MORIR.', 'BAJÁ LA PÚA. SUBÍ EL VOLUMEN. LA PROFECÍA EMPIEZA AHORA.']],
+  ],
+  en: [
+    ['i1', 'THE CYCLE', ['EVERY 2030 YEARS, THE LIGHTS IN THE SKY START TO MOVE.', 'THEY DO NOT COME TO CONQUER US. THEY COME TO ERASE US AND START OVER.']],
+    ['i2', 'THE RESET', ['THEY HAVE DONE IT BEFORE. ATLANTIS LASTED ONE AFTERNOON.', 'WE CALL IT THE END OF THE WORLD. THEY CALL IT A RESET.']],
+    ['i3', 'TWO OF EACH', ['THEY KEEP TWO OF EVERY SPECIES. TWO PEOPLE. TWO CATS. TWO PALM TREES.', 'THE REST IS TAKING UP SPACE.']],
+    ['i4', 'THE RECORD', ['BUT SOMEONE FROM THE LAST CYCLE LEFT US A MESSAGE. THEY DID NOT WRITE IT DOWN: THEY RECORDED IT.', 'FIFTEEN TRACKS ON A VINYL WITH NO NAME. WE CALL IT THE PROPHECY.']],
+    ['i5', 'THE TAKEOVER', ['THIS TIME THEY CAME WITHOUT A SOUND. ONE MINI UFO OVER EVERY HEAD.', 'THE LIFEGUARD. THE LAWYER. THE PLUMBER. THE LADY NEXT DOOR. THEY ALL SMILE. NOBODY IS HOME.']],
+    ['i6', 'THE MUSIC LOVERS', ['THERE ARE PEOPLE THEY CANNOT GET INTO: THE ONES WHO LIVE WITH THE MUSIC ON.', 'TURN IT UP AND THE SIGNAL CANNOT GET THROUGH.']],
+    ['i7', 'FOUR REALMS', ['THE PROPHECY NAMES FOUR OF THEM, ONE FOR EACH REALM OF THIS WORLD.', 'A HUMAN. A CAT. A PALM TREE. AND A MAGICAL BEING, WHO TURNED OUT TO BE A TRASH CAN.', 'NOBODY SAID IT HAD TO MAKE SENSE.']],
+    ['i8', 'THE ABSOLUTE FREQUENCY', ['PLAY THE WHOLE RECORD AND THE CYCLE BREAKS. THE LAST TRACK IS CALLED NUNCA MORIR: NEVER DIE.', 'DROP THE NEEDLE. TURN IT UP. THE PROPHECY STARTS NOW.']],
+  ],
+};
+// apertura corta de cada modo (el NORMAL cuenta la historia completa)
+const CINE_MODES = {
+  gede: {
+    es: [['m_gede', 'HORA PICO', ['LOS MINI OVNIS APRENDIERON A MANEJAR. NINGUNO APRENDIÓ A FRENAR.', 'OCHO CARRILES, NINGÚN SEMÁFORO Y VOS DEL LADO EQUIVOCADO DE LA AVENIDA.']],
+      ['i8', 'DEL OTRO LADO', ['EL DISCO ESTÁ CRUZANDO LA CIUDAD.', 'MIRÁ PARA LOS DOS LADOS. DESPUÉS CORRÉ.']]],
+    en: [['m_gede', 'RUSH HOUR', ['THE MINI UFOS LEARNED HOW TO DRIVE. NOT ONE OF THEM LEARNED HOW TO BRAKE.', 'EIGHT LANES, NO TRAFFIC LIGHTS AND YOU ON THE WRONG SIDE OF THE AVENUE.']],
+      ['i8', 'THE OTHER SIDE', ['THE RECORD IS ACROSS TOWN.', 'LOOK BOTH WAYS. THEN RUN.']]],
+  },
+  disco: {
+    es: [['i6', 'OTRA FORMA DE PELEAR', ['LA MÚSICA CIERRA LA CABEZA DEL QUE ESCUCHA. NADIE ENTRA.', 'LA PREGUNTA ERA SI TAMBIÉN PODÍA ABRIR LA DE LOS DEMÁS.']],
+      ['m_disco', 'PISTA DE BAILE', ['PODÍA. BAILÁ CERCA DE UN POSEÍDO Y FIJATE EN EL PIE: EMPIEZA A SEGUIRTE.', 'HOY NO SE PEGA. HOY SE BAILA.']]],
+    en: [['i6', 'ANOTHER WAY TO FIGHT', ['MUSIC LOCKS THE MIND OF WHOEVER IS LISTENING. NOBODY GETS IN.', 'THE QUESTION WAS WHETHER IT COULD ALSO UNLOCK EVERYBODY ELSE.']],
+      ['m_disco', 'DANCEFLOOR', ['IT COULD. DANCE NEXT TO A CONTROLLED ONE AND WATCH THE FOOT: IT STARTS TO FOLLOW YOU.', 'NO PUNCHES TONIGHT. TONIGHT WE DANCE.']]],
+  },
+  invest: {
+    es: [['i3', 'FALTA UNO', ['SE ESTÁN LLEVANDO DOS DE CADA ESPECIE.', 'EN EL APURO, UNO DE LOS NUESTROS QUEDÓ PERDIDO ENTRE LA GENTE.']],
+      ['m_invest', 'CASO ABIERTO', ['CUATRO FOTOS, UN MAPA Y UN LUGAR VACÍO EN EL CORCHO.', 'AGARRÁ LA LUPA. ENCONTRÁ AL HÉROE Y JUNTÁ LAS PRUEBAS ANTES DEL REINICIO.']]],
+    en: [['i3', 'ONE IS MISSING', ['THEY ARE TAKING TWO OF EVERY SPECIES.', 'IN THE RUSH, ONE OF OURS GOT LOST IN THE CROWD.']],
+      ['m_invest', 'OPEN CASE', ['FOUR PHOTOS, A MAP AND ONE EMPTY SPOT ON THE BOARD.', 'GRAB THE MAGNIFIER. FIND THE HERO AND THE EVIDENCE BEFORE THE RESET.']]],
+  },
+  gun: {
+    es: [['i1', 'LA ÚLTIMA LÍNEA', ['LA FLOTA ATERRIZÓ. YA NO QUEDA TIEMPO PARA COMBOS.']],
+      ['m_gun', 'SEIS BALAS', ['CARGARON LA FRECUENCIA ABSOLUTA EN SEIS BALAS. CADA UNA SUENA DISTINTO.', 'APUNTÁ, DISPARÁ Y CUBRITE CUANDO TE APUNTEN A VOS.']]],
+    en: [['i1', 'THE LAST LINE', ['THE FLEET HAS LANDED. THERE IS NO TIME LEFT FOR COMBOS.']],
+      ['m_gun', 'SIX ROUNDS', ['THEY LOADED THE ABSOLUTE FREQUENCY INTO SIX ROUNDS. EACH ONE SOUNDS DIFFERENT.', 'AIM, SHOOT AND TAKE COVER WHEN THEY AIM AT YOU.']]],
+  },
+};
+// finales: uno por héroe, cuatro escenas cada uno
 const END_TXT = {
   humano: {
-    es: [['EL NÚCLEO', 'ENTRÓ SOLO A LA NAVE MADRE. LA PROFECÍA HABLABA DE UN PUÑO QUE APAGARÍA SU CORAZÓN. ERA EL SUYO.'],
-         ['LA CUMBRE', 'DE PIE SOBRE LOS RESTOS DE LA FLOTA, DERROTÓ A LOS ALIENS Y LLEGÓ A LA CUMBRE DE TODO.'],
-         ['EL JURAMENTO', 'JURÓ COMO PRESIDENTE DEL PLANETA. NADIE LEYÓ LA LETRA CHICA: SU MANDATO NO TENÍA FECHA DE FIN.'],
-         ['SEÑOR PRESIDENTE', 'ENTRE DINERO Y ARMAS, CON MILITARES Y CIENTÍFICOS, DICE: "HAY QUE DEFENDER LA TIERRA Y EVITAR ESTO".']],
-    en: [['THE CORE', 'HE WALKED INTO THE MOTHERSHIP ALONE. THE PROPHECY SPOKE OF A FIST THAT WOULD STOP ITS HEART. IT WAS HIS.'],
-         ['THE SUMMIT', 'STANDING ON THE WRECKED FLEET, HE BEAT THE ALIENS AND REACHED THE TOP OF EVERYTHING.'],
-         ['THE OATH', 'HE WAS SWORN IN AS PRESIDENT OF THE PLANET. NOBODY READ THE FINE PRINT: HIS TERM HAD NO END.'],
-         ['MISTER PRESIDENT', 'AMONG MONEY AND GUNS, GENERALS AND SCIENTISTS, HE SMILES: "WE MUST DEFEND THE EARTH AND STOP THIS".']],
+    es: [['EL ÚLTIMO GOLPE', ['LA ÚLTIMA PISTA TERMINÓ. SU PUÑO SIGUIÓ UN COMPÁS MÁS.', 'LA NAVE MADRE TARDÓ NUEVE SEGUNDOS EN APAGARSE.']],
+      ['LA CUMBRE', ['ABAJO, UN MILLÓN DE PERSONAS GRITABA SU NOMBRE.', 'NUNCA HABÍA ESCUCHADO NADA TAN FUERTE. LE GUSTÓ.']],
+      ['LA OFERTA', ['EL GENERAL LE DIO LAS LLAVES. EL EMPRESARIO, LA PLATA. LA CIENTÍFICA, LA RAZÓN.', 'ÉL PREGUNTÓ CUÁNTO DURABA EL CARGO. NADIE SE ANIMÓ A CONTESTAR.']],
+      ['SEÑOR PRESIDENTE', ['— HAY QUE DEFENDER LA TIERRA. ESTO NO PUEDE VOLVER A PASAR.', 'SOBRE EL ESCRITORIO GUARDA UN MINI OVNI. TODAVÍA FUNCIONA.']]],
+    en: [['THE LAST PUNCH', ['THE LAST TRACK ENDED. HIS FIST WENT ON FOR ONE MORE BAR.', 'THE MOTHERSHIP TOOK NINE SECONDS TO GO DARK.']],
+      ['THE SUMMIT', ['DOWN BELOW, A MILLION PEOPLE WERE SHOUTING HIS NAME.', 'HE HAD NEVER HEARD ANYTHING THAT LOUD. HE LIKED IT.']],
+      ['THE OFFER', ['THE GENERAL GAVE HIM THE KEYS. THE BUSINESSMAN, THE MONEY. THE SCIENTIST, THE REASONS.', 'HE ASKED HOW LONG THE JOB LASTED. NOBODY DARED TO ANSWER.']],
+      ['MISTER PRESIDENT', ['— WE MUST DEFEND THE EARTH. THIS CAN NEVER HAPPEN AGAIN.', 'HE KEEPS A MINI UFO ON HIS DESK. IT STILL WORKS.']]],
   },
   humana: {
-    es: [['LA CHISPA', 'CUANDO TODOS HUÍAN, ELLA SE QUEDÓ. PROTEGIENDO A UN CHICO DESCUBRIÓ QUE SU LUZ APAGABA LA POSESIÓN.'],
-         ['MENTES LIBRES', 'UNO POR UNO ROMPIÓ LOS MINI OVNIS Y SALVÓ A TODOS LOS POSEÍDOS. NADIE QUEDÓ ATRÁS.'],
-         ['LA MESA', 'PUDO ARRASARLOS Y ELIGIÓ SENTARSE A HABLAR. LOS LÍDERES ALIENS NUNCA HABÍAN VISTO ALGO ASÍ.'],
-         ['IMPERIO GALÁCTICO', 'DOS PUEBLOS, UNA SOLA FLOTA. BAJO SU CORONA NACE UN IMPERIO GALÁCTICO SIN AMOS NI POSEÍDOS.']],
-    en: [['THE SPARK', 'WHEN EVERYONE RAN, SHE STAYED. SHIELDING A CHILD SHE FOUND THAT HER LIGHT COULD BREAK THE POSSESSION.'],
-         ['FREE MINDS', 'ONE BY ONE SHE SMASHED THE MINI UFOS AND SAVED EVERY POSSESSED SOUL. NOBODY WAS LEFT BEHIND.'],
-         ['THE TABLE', 'SHE COULD HAVE WIPED THEM OUT. SHE SAT DOWN TO TALK. THE ALIEN LEADERS HAD NEVER SEEN THAT.'],
-         ['GALACTIC EMPIRE', 'TWO PEOPLES, ONE FLEET. UNDER HER CROWN A GALACTIC EMPIRE IS BORN, WITH NO MASTERS AND NO PUPPETS.']],
+    es: [['LA QUE SE QUEDÓ', ['TODOS CORRÍAN PARA UN LADO. ELLA FUE PARA EL OTRO.', 'LE PUSO SUS AURICULARES A UN POSEÍDO. EL HOMBRE PARPADEÓ Y PREGUNTÓ QUÉ DÍA ERA.']],
+      ['UNO POR UNO', ['ASÍ, DE A UNO, CUADRA POR CUADRA. LOS MINI OVNIS CAÍAN COMO GRANIZO.', 'CUANDO LLEGÓ A LA NAVE MADRE YA NO IBA SOLA.']],
+      ['LA MESA', ['PODÍA DESTRUIRLOS. PIDIÓ UNA SILLA.', '— ¿CUÁNTOS MUNDOS BORRARON SIN ESCUCHAR SU MÚSICA?']],
+      ['EL IMPERIO', ['EL REINICIO SE CANCELÓ. DOS PUEBLOS, UNA SOLA FLOTA, MIL MUNDOS.', 'EL IMPERIO NO TIENE TRONO. TIENE UNA SILLA DE COCINA, POR SI ALGUIEN QUIERE HABLAR.']]],
+    en: [['THE ONE WHO STAYED', ['EVERYONE WAS RUNNING ONE WAY. SHE WENT THE OTHER.', 'SHE PUT HER HEADPHONES ON A POSSESSED MAN. HE BLINKED AND ASKED WHAT DAY IT WAS.']],
+      ['ONE BY ONE', ['LIKE THAT, ONE AT A TIME, BLOCK AFTER BLOCK. THE MINI UFOS FELL LIKE HAIL.', 'BY THE TIME SHE REACHED THE MOTHERSHIP SHE WAS NOT ALONE.']],
+      ['THE TABLE', ['SHE COULD HAVE DESTROYED THEM. SHE ASKED FOR A CHAIR.', '— HOW MANY WORLDS DID YOU ERASE WITHOUT HEARING THEIR MUSIC?']],
+      ['THE EMPIRE', ['THE RESET WAS CALLED OFF. TWO PEOPLES, ONE FLEET, A THOUSAND WORLDS.', 'THE EMPIRE HAS NO THRONE. IT HAS A KITCHEN CHAIR, IN CASE ANYONE WANTS TO TALK.']]],
   },
   tacho: {
-    es: [['EL DESCARTADO', 'NADIE ESPERABA NADA DE ÉL. EL EJÉRCITO ALIEN SE RIÓ CUANDO VIO QUE LO ÚNICO QUE FALTABA ERA UN TACHO.'],
-         ['GUERRA TÓXICA', 'ABRIÓ LA TAPA Y SOLTÓ AÑOS DE BASURA ACUMULADA. LA FLOTA CAYÓ INTOXICADA... Y EL PLANETA TAMBIÉN.'],
-         ['DE LA CHATARRA', 'DEL SILENCIO SE LEVANTARON OTROS TACHOS. CON LOS RESTOS DEL MUNDO CONSTRUYERON SU PRIMERA CIUDAD.'],
-         ['EL REY', 'LA TIERRA FUE EL PRECIO. SOBRE UN TRONO DE CHATARRA, LA NUEVA SOCIEDAD DE TACHOS SALUDA A SU REY.']],
-    en: [['THE DISCARDED', 'NOBODY EXPECTED A THING FROM HIM. THE ALIEN ARMY LAUGHED WHEN ALL THAT STOOD IN THE WAY WAS A CAN.'],
-         ['TOXIC WAR', 'HE POPPED HIS LID AND FREED YEARS OF ROTTEN TRASH. THE FLEET WENT DOWN POISONED... SO DID THE PLANET.'],
-         ['FROM THE SCRAP', 'OUT OF THE SILENCE OTHER CANS STOOD UP. FROM THE REMAINS OF THE WORLD THEY BUILT THEIR FIRST CITY.'],
-         ['THE KING', 'THE EARTH WAS THE PRICE. ON A THRONE OF SCRAP, THE NEW SOCIETY OF TRASH CANS HAILS ITS KING.']],
+    es: [['LO QUE SOBRA', ['TODA LA VIDA LE TIRARON LO QUE NADIE QUERÍA.', 'ESA NOCHE LE APUNTÓ UNA FLOTA ENTERA. ÉL SE LEVANTÓ LA TAPA.']],
+      ['GUERRA TÓXICA', ['SALIERON CUARENTA AÑOS DE BASURA DE GOLPE. LA FLOTA CAYÓ EN UNA HORA.', 'LA NUBE NO SUPO CUÁNDO PARAR.']],
+      ['EL PRECIO', ['HABÍA SALVADO EL PLANETA. BUSCÓ A ALGUIEN PARA CONTÁRSELO.', 'SOLO CONTESTARON LOS OTROS TACHOS.']],
+      ['EL REY', ['LE HICIERON UN TRONO CON LO QUE QUEDABA. QUEDABA TODO.', 'LARGA VIDA AL REY DE LO QUE NADIE QUISO.']]],
+    en: [['LEFTOVERS', ['ALL HIS LIFE THEY THREW HIM WHAT NOBODY WANTED.', 'THAT NIGHT A WHOLE FLEET TOOK AIM AT HIM. HE LIFTED HIS LID.']],
+      ['TOXIC WAR', ['FORTY YEARS OF TRASH CAME OUT AT ONCE. THE FLEET FELL WITHIN THE HOUR.', 'THE CLOUD DID NOT KNOW WHEN TO STOP.']],
+      ['THE PRICE', ['HE HAD SAVED THE PLANET. HE LOOKED FOR SOMEONE TO TELL.', 'ONLY THE OTHER CANS ANSWERED.']],
+      ['THE KING', ['THEY BUILT HIM A THRONE OUT OF WHAT WAS LEFT. EVERYTHING WAS LEFT.', 'LONG LIVE THE KING OF WHAT NOBODY WANTED.']]],
   },
   tacha: {
-    es: [['LA ÚLTIMA LÍNEA', 'LA FLOTA BAJÓ POR EL PUERTO Y SOLO ELLA LA ESPERABA. CON MOÑO, FALDA Y MUY POCA PACIENCIA.'],
-         ['GUERRA TÓXICA', 'DESTAPÓ TODO SU ARSENAL E INTOXICÓ A LA FLOTA. LOS ALIENS NO AGUANTARON... EL PLANETA TAMPOCO.'],
-         ['LA PRIMERA FLOR', 'ENTRE LOS ESCOMBROS PLANTÓ UNA FLOR. ALREDEDOR, LOS TACHOS EMPEZARON A LEVANTAR SUS CASAS.'],
-         ['LA REINA', 'LA TIERRA FUE EL PRECIO. LA NUEVA SOCIEDAD DE TACHOS TIENE LEY, HOGAR Y REINA. LARGA VIDA.']],
-    en: [['THE LAST LINE', 'THE FLEET CAME DOWN OVER THE HARBOR AND ONLY SHE WAS WAITING. BOW, SKIRT AND VERY LITTLE PATIENCE.'],
-         ['TOXIC WAR', 'SHE UNLEASHED HER WHOLE ARSENAL AND POISONED THE FLEET. THE ALIENS BROKE... SO DID THE PLANET.'],
-         ['THE FIRST FLOWER', 'IN THE RUBBLE SHE PLANTED A FLOWER. ALL AROUND, THE CANS STARTED RAISING THEIR HOMES.'],
-         ['THE QUEEN', 'THE EARTH WAS THE PRICE. THE NEW SOCIETY OF CANS HAS LAW, HOME AND QUEEN. LONG MAY SHE REIGN.']],
+    es: [['EL MUELLE', ['LA FLOTA ENTRÓ POR EL PUERTO. LA CIUDAD YA SE HABÍA IDO. ELLA NO.', '— LLEGAN TARDE.']],
+      ['TRES VUELTAS', ['CON LA PRIMERA VUELTA EL AIRE CAMBIÓ DE COLOR. CON LA SEGUNDA CAYÓ LA FLOTA.', 'CON LA TERCERA SE APAGÓ EL MUNDO.']],
+      ['LA FLOR', ['CAMINÓ CUARENTA DÍAS HASTA ENCONTRAR ALGO VIVO.', 'NO LA ARRANCÓ. LE CONSTRUYÓ UNA CIUDAD ALREDEDOR.']],
+      ['LA REINA', ['HOY LOS TACHOS TIENEN CASAS, CALLES Y REINA.', 'LA PRIMERA LEY DEL REINO ES CORTA: ACÁ NO SE TIRA NADA.']]],
+    en: [['THE PIER', ['THE FLEET CAME IN OVER THE HARBOR. THE CITY WAS ALREADY GONE. SHE WAS NOT.', '— YOU ARE LATE.']],
+      ['THREE SPINS', ['ON THE FIRST SPIN THE AIR CHANGED COLOR. ON THE SECOND THE FLEET CAME DOWN.', 'ON THE THIRD THE WORLD WENT OUT.']],
+      ['THE FLOWER', ['SHE WALKED FOR FORTY DAYS UNTIL SHE FOUND SOMETHING ALIVE.', 'SHE DID NOT PICK IT. SHE BUILT A CITY AROUND IT.']],
+      ['THE QUEEN', ['TODAY THE CANS HAVE HOUSES, STREETS AND A QUEEN.', 'THE FIRST LAW OF THE REALM IS SHORT: NOTHING GETS THROWN AWAY HERE.']]],
   },
   palmero: {
-    es: [['LA NUBE', 'EN PLENA BATALLA EXHALÓ LA NUBE MÁS GRANDE DE LA HISTORIA. LOS ALIENS EMPEZARON A REÍRSE SOLOS.'],
-         ['PAZ Y HUMO', 'TERMINARON TODOS RE FUMADOS. SE COLGARON TANTO QUE SE OLVIDARON DE QUE ESTABAN PELEANDO.'],
-         ['LA MEJOR FIESTA', 'MILLONES DE PERSONAS Y ESPECIES BAILAN EN LA PLAYA CON EL PALMERO EN LA CABINA.'],
-         ['SIN LUNES', 'LOS PLATOS VOLADORES AHORA SON BARRAS. SALIÓ EL SOL Y NADIE SE FUE: LA FIESTA NO TERMINA NUNCA.']],
-    en: [['THE CLOUD', 'MID BATTLE HE BLEW THE BIGGEST CLOUD IN HISTORY. THE ALIENS STARTED GIGGLING FOR NO REASON.'],
-         ['PEACE AND SMOKE', 'EVERYBODY GOT SO STONED AND SPACED OUT THAT THEY FORGOT THEY WERE FIGHTING.'],
-         ['THE BEST PARTY', 'MILLIONS OF PEOPLE AND SPECIES DANCE ON THE BEACH WHILE THE PALM PLAYS THE DECKS.'],
-         ['NO MORE MONDAYS', 'THE SAUCERS ARE BEACH BARS NOW. THE SUN CAME UP AND NOBODY LEFT: THE PARTY NEVER ENDS.']],
+    es: [['EL ÚLTIMO TRUCO', ['VENÍAN TRES MIL SOLDADOS. LE QUEDABA UN SOLO TRUCO.', 'LA NUBE TAPÓ LA PLAYA, LA FLOTA Y EL MOTIVO DE LA GUERRA.']],
+      ['TREGUA', ['— ¿NOSOTROS NO ESTÁBAMOS HACIENDO ALGO?', 'EL PALMERO LO PENSÓ UN RATO LARGO. DIJO QUE NO.']],
+      ['LA MEJOR FIESTA', ['ALGUIEN ENCHUFÓ UN PARLANTE. DESPUÉS, DIEZ MIL.', 'VINIERON DE TODAS LAS ESPECIES. LOS DE MARTE TRAJERON HIELO.']],
+      ['DOMINGO', ['EL REINICIO ESTABA PROGRAMADO PARA EL LUNES.', 'TODAVÍA ES DOMINGO.']]],
+    en: [['THE LAST TRICK', ['THREE THOUSAND SOLDIERS WERE COMING. HE HAD ONE TRICK LEFT.', 'THE CLOUD COVERED THE BEACH, THE FLEET AND THE REASON FOR THE WAR.']],
+      ['TRUCE', ['— WEREN\'T WE IN THE MIDDLE OF SOMETHING?', 'THE PALM TREE THOUGHT ABOUT IT FOR A LONG WHILE. HE SAID NO.']],
+      ['THE BEST PARTY', ['SOMEBODY PLUGGED IN A SPEAKER. THEN TEN THOUSAND.', 'THEY CAME FROM EVERY SPECIES. THE ONES FROM MARS BROUGHT ICE.']],
+      ['SUNDAY', ['THE RESET WAS SCHEDULED FOR MONDAY.', 'IT IS STILL SUNDAY.']]],
   },
   palmera: {
-    es: [['EL REMOLINO', 'GIRÓ SOBRE SÍ MISMA Y ENVOLVIÓ A TODO EL EJÉRCITO EN HUMO DE COLORES. BAJARON LAS ARMAS SONRIENDO.'],
-         ['EL FOGÓN', 'UNA RONDA AL LADO DEL FUEGO Y TODOS RE FUMADOS: NADIE SE ACUERDA DE POR QUÉ ESTABAN PELEANDO.'],
-         ['LA MEJOR FIESTA', 'MILLONES DE PERSONAS Y ESPECIES BAILAN Y GOZAN EN LA PLAYA CON LA PALMERA EN EL CENTRO.'],
-         ['PISTA CÓSMICA', 'LA PISTA SE DESPEGÓ DEL PLANETA. DE MARTE A ANDRÓMEDA, ES LA MEJOR FIESTA DEL UNIVERSO.']],
-    en: [['THE SWIRL', 'SHE SPUN AND WRAPPED THE WHOLE ARMY IN COLORED SMOKE. THEY LOWERED THEIR WEAPONS, SMILING.'],
-         ['THE BONFIRE', 'ONE ROUND BY THE FIRE AND EVERYBODY IS SO STONED THAT NOBODY REMEMBERS WHY THEY WERE FIGHTING.'],
-         ['THE BEST PARTY', 'MILLIONS OF PEOPLE AND SPECIES DANCE ON THE BEACH WITH THE PALM RIGHT IN THE MIDDLE.'],
-         ['COSMIC FLOOR', 'THE DANCE FLOOR LEFT THE PLANET. FROM MARS TO ANDROMEDA, IT IS THE BEST PARTY IN THE UNIVERSE.']],
+    es: [['EL PRIMER PASO', ['EN EL PEOR MOMENTO DE LA BATALLA SE PUSO A BAILAR.', 'EL HUMO LA SIGUIÓ. DESPUÉS LA SIGUIERON LOS SOLDADOS.']],
+      ['EL FOGÓN', ['EN LA TERCERA RONDA UN ALIEN LLORÓ PORQUE EL FUEGO ERA HERMOSO.', 'EN LA CUARTA YA NADIE SABÍA DE QUÉ LADO PELEABA.']],
+      ['MILLONES', ['LA FIESTA DIO LA VUELTA A LA BAHÍA Y SIGUIÓ DE LARGO.', 'DESDE EL ESPACIO PARECÍA UNA CIUDAD NUEVA. ASÍ QUE BAJÓ MÁS GENTE.']],
+      ['PISTA CÓSMICA', ['UNA NOCHE BAILARON TAN FUERTE QUE LA PLAYA SE DESPEGÓ.', 'SI VES UNA ESTRELLA QUE TITILA A TIEMPO, SON ELLOS.']]],
+    en: [['THE FIRST STEP', ['AT THE WORST MOMENT OF THE BATTLE SHE STARTED TO DANCE.', 'THE SMOKE FOLLOWED HER. THEN THE SOLDIERS FOLLOWED HER.']],
+      ['THE BONFIRE', ['ON THE THIRD ROUND AN ALIEN CRIED BECAUSE THE FIRE WAS BEAUTIFUL.', 'ON THE FOURTH NOBODY KNEW WHICH SIDE THEY WERE ON.']],
+      ['MILLIONS', ['THE PARTY WENT AROUND THE BAY AND KEPT ON GOING.', 'FROM SPACE IT LOOKED LIKE A NEW CITY. SO MORE PEOPLE CAME DOWN.']],
+      ['COSMIC FLOOR', ['ONE NIGHT THEY DANCED SO HARD THAT THE BEACH TOOK OFF.', 'IF YOU SEE A STAR THAT BLINKS IN TIME, THAT IS THEM.']]],
   },
   gato: {
-    es: [['REUNIÓN SECRETA', 'EN UNA AZOTEA, EL GATO DESPLEGÓ EL MAPA. LA PROFECÍA NO HABLABA DE HUMANOS: HABLABA DE UN PLANETA.'],
-         ['EL PLAN FELINO', 'CON UNA SOLA MIRADA MANIPULÓ A LOS ALIENS: LOS GATOS SE MERECEN UN MUNDO PROPIO.'],
-         ['LA MUDANZA', 'LOS ALIENS CARGARON LAS VALIJAS. LOS HUMANOS SALUDARON FELICES DESDE LA TIERRA. NINGÚN GATO MIRÓ ATRÁS.'],
-         ['EL EMPERADOR', 'EN EL PLANETA ALIEN VIVEN FELICES PARA SIEMPRE, ENTRE ESTATUAS DE ORO DE SU EMPERADOR.']],
-    en: [['SECRET MEETING', 'ON A ROOFTOP THE CAT UNROLLED THE MAP. THE PROPHECY WAS NOT ABOUT HUMANS: IT WAS ABOUT A PLANET.'],
-         ['THE FELINE PLAN', 'WITH A SINGLE STARE HE HAD THE ALIENS WRAPPED AROUND HIS PAW: CATS DESERVE A WORLD OF THEIR OWN.'],
-         ['MOVING DAY', 'THE ALIENS CARRIED THE BAGS. HUMANS WAVED HAPPILY FROM THE EARTH. NOT ONE CAT LOOKED BACK.'],
-         ['THE EMPEROR', 'ON THE ALIEN WORLD THEY LIVE HAPPILY EVER AFTER, AMONG GOLDEN STATUES OF THEIR EMPEROR.']],
+    es: [['EL LADO B', ['LOS HUMANOS ESCUCHARON LA PROFECÍA Y CREYERON QUE HABLABA DE ELLOS.', 'EL GATO DIO VUELTA EL DISCO. EL LADO B HABLABA DE UN PLANETA.']],
+      ['LA MIRADA', ['NO PELEÓ. SE SENTÓ, LOS MIRÓ Y ESPERÓ.', 'A LOS DIEZ MINUTOS LE ABRIERON LA PUERTA.']],
+      ['LA MUDANZA', ['LOS ALIENS CARGARON LAS CAJAS. LOS GATOS IBAN EN LAS CAJAS.', 'LOS HUMANOS SALUDARON HASTA QUE LA NAVE FUE UN PUNTO. NINGÚN GATO SE DESPIDIÓ.']],
+      ['EL EMPERADOR', ['EN SU PLANETA SIEMPRE HAY SOL Y UNA ESTATUA SUYA EN CADA ESQUINA.', 'TODAS LAS MAÑANAS TIRA UNA. TODAS LAS TARDES LE HACEN OTRA.']]],
+    en: [['THE B SIDE', ['HUMANS LISTENED TO THE PROPHECY AND THOUGHT IT WAS ABOUT THEM.', 'THE CAT FLIPPED THE RECORD. THE B SIDE WAS ABOUT A PLANET.']],
+      ['THE STARE', ['HE DID NOT FIGHT. HE SAT DOWN, LOOKED AT THEM AND WAITED.', 'TEN MINUTES LATER THEY OPENED THE DOOR FOR HIM.']],
+      ['MOVING DAY', ['THE ALIENS CARRIED THE BOXES. THE CATS WERE IN THE BOXES.', 'THE HUMANS WAVED UNTIL THE SHIP WAS A DOT. NOT ONE CAT SAID GOODBYE.']],
+      ['THE EMPEROR', ['ON HIS PLANET THE SUN IS ALWAYS OUT AND THERE IS A STATUE OF HIM ON EVERY CORNER.', 'EVERY MORNING HE KNOCKS ONE OVER. EVERY AFTERNOON THEY MAKE HIM ANOTHER.']]],
   },
   gata: {
-    es: [['BAJO LA LUNA', 'LA GATA REUNIÓ A TODAS LAS COLONIAS Y DIBUJÓ EL CAMINO CON HUELLAS. NADIE DUDÓ EN SEGUIRLA.'],
-         ['EL PLAN FELINO', 'CON UNA SOLA MIRADA MANIPULÓ A LOS ALIENS: LA LLEVARON EN ALMOHADÓN HASTA SU PROPIA FLOTA.'],
-         ['PRIMERA HUELLA', 'BAJÓ PRIMERA AL PLANETA ALIEN. LUNAS COMO OVILLOS, JARDINES DE CRISTAL Y ALFOMBRA ROJA.'],
-         ['LA EMPERATRIZ', 'LOS HUMANOS, FELICES EN LA TIERRA. LOS GATOS, FELICES PARA SIEMPRE ENTRE ESTATUAS DE SU EMPERATRIZ.']],
-    en: [['UNDER THE MOON', 'SHE GATHERED EVERY COLONY AND DREW THE ROUTE IN PAW PRINTS. NOBODY HESITATED TO FOLLOW HER.'],
-         ['THE FELINE PLAN', 'ONE STARE AND SHE HAD THE ALIENS WRAPPED AROUND HER PAW: THEY CARRIED HER TO HER OWN FLEET.'],
-         ['FIRST PAW PRINT', 'SHE STEPPED OUT FIRST. MOONS LIKE BALLS OF YARN, CRYSTAL GARDENS AND A RED CARPET.'],
-         ['THE EMPRESS', 'HUMANS LIVE HAPPILY ON EARTH. CATS LIVE HAPPILY EVER AFTER AMONG STATUES OF THEIR EMPRESS.']],
+    es: [['BAJO LA LUNA', ['NO DIO NINGÚN DISCURSO. EMPEZÓ A CAMINAR.', 'A MEDIANOCHE LA SEGUÍAN TODOS LOS GATOS DE LA CIUDAD.']],
+      ['LA SIESTA', ['SE DURMIÓ SOBRE EL TABLERO CINCO MINUTOS ANTES DEL REINICIO.', 'TRES MIL SOLDADOS DEJARON DE RESPIRAR PARA NO DESPERTARLA.']],
+      ['PRIMERA HUELLA', ['PARA QUE SE CORRIERA LE OFRECIERON UN PLANETA. ELIGIÓ EL DE ELLOS.', 'UN PASO CHIQUITO PARA UNA GATA. UNA SIESTA ENORME PARA LA ESPECIE.']],
+      ['LA EMPERATRIZ', ['ALLÁ ARRIBA LOS HUMANOS VIVEN TRANQUILOS. CREEN QUE GANARON.', 'ELLA LOS DEJA CREER.']]],
+    en: [['UNDER THE MOON', ['SHE GAVE NO SPEECH. SHE STARTED WALKING.', 'BY MIDNIGHT EVERY CAT IN THE CITY WAS BEHIND HER.']],
+      ['THE NAP', ['SHE FELL ASLEEP ON THE CONTROLS FIVE MINUTES BEFORE THE RESET.', 'THREE THOUSAND SOLDIERS STOPPED BREATHING SO AS NOT TO WAKE HER.']],
+      ['FIRST PAW PRINT', ['TO GET HER TO MOVE THEY OFFERED HER A PLANET. SHE CHOSE THEIRS.', 'ONE SMALL STEP FOR A CAT. ONE GIANT NAP FOR THE SPECIES.']],
+      ['THE EMPRESS', ['UP THERE THE HUMANS LIVE IN PEACE. THEY THINK THEY WON.', 'SHE LETS THEM THINK SO.']]],
   },
 };
 const END_IDS = Object.keys(END_TXT);
+const cineLang = () => (OPT.lang === 'en' ? 'en' : 'es');
+const cineIntroPages = () => (CINE_MODES[Game.kind] || CINE_INTRO)[cineLang()].map(([img, title, beats]) => ({ img, title, beats }));
+const cineEndPages = id => END_TXT[id][cineLang()].map(([title, beats], n) => ({ img: id + (n + 1), title, beats, id, n, last: n === END_TXT[id].es.length - 1 }));
+
+// ---------- hojas de animación ----------
+const Cine = {
+  W: 576, H: 324, C: 8, N: 60, FPS: 15,
+  c: new Map(),
+  load(id) {
+    if (!id || this.c.has(id)) return;
+    const o = { im: null, bad: false }; this.c.set(id, o);
+    fetch('lore/v40/' + id + '.webp').then(r => (r.ok ? r.blob() : Promise.reject(r.status))).then(b => {
+      const viaImg = () => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(b); });
+      return typeof createImageBitmap === 'function' ? createImageBitmap(b).catch(viaImg) : viaImg();
+    }).then(im => { if (this.c.get(id) === o) o.im = im; else if (im.close) im.close(); }).catch(() => { o.bad = true; });
+  },
+  // cada hoja ocupa bastante memoria: quedan solo la escena actual y la que viene
+  keep(ids) { for (const [k, o] of [...this.c]) if (!ids.includes(k)) { if (o.im && o.im.close) o.im.close(); else if (o.im && o.im.src) URL.revokeObjectURL(o.im.src); this.c.delete(k); } },
+  ready(id) { const o = this.c.get(id); return !!o && (!!o.im || o.bad); },
+  draw(id, sec, x, y, w, h) {
+    const o = this.c.get(id); if (!o || !o.im) return false;
+    // recorte centrado (un poco más arriba) para cualquier formato de pantalla
+    const k = Math.max(w / this.W, h / this.H), sw = Math.min(this.W, w / k) - 1, sh = Math.min(this.H, h / k) - 1, ox = (this.W - sw) / 2, oy = (this.H - sh) * 0.2;
+    const cell = i => G.drawImage(o.im, (i % this.C) * this.W + ox, Math.floor(i / this.C) * this.H + oy, sw, sh, x, y, w, h);
+    G.imageSmoothingEnabled = true; G.imageSmoothingQuality = 'medium';
+    cell(0); cell(1 + Math.floor(sec * this.FPS) % this.N);
+    G.imageSmoothingEnabled = false; return true;
+  },
+};
+
+// en el celular los botones se esconden mientras corre una cinemática: se avanza tocando en cualquier lado
+const CineTouch = {
+  tap: false, bound: false,
+  on() {
+    this.tap = false; const el = document.getElementById('touch'); if (el) el.style.visibility = 'hidden';
+    if (!this.bound) { this.bound = true; addEventListener('pointerdown', e => { if (scene && scene.cine && e.target !== Gfx.disp) this.tap = true; }); }
+  },
+  off() { const el = document.getElementById('touch'); if (el) el.style.visibility = ''; },
+  take() { const t = this.tap; this.tap = false; return t; },
+};
+
+// ---------- reproductor ----------
+// tiempos de tipeo: las comas y los puntos respiran
+function cineTiming(str) { let t = 0; return [...str].map((ch, i) => { t += 1.05; const at = t; const nx = str[i + 1]; if ('.?!'.includes(ch) && (!nx || nx === ' ')) t += 13; else if (',:'.includes(ch)) t += 6; return at; }); }
+function cineScene(o) {
+  return Object.assign({
+    cine: true, pages: [], i: 0, b: 0, t: 0, bt: 0, out: 0, load: 0, fin: 0, pm: 0,
+    start(pages) {
+      Juke.stopForGame(); Input.solo = true; Ptr.init(); Ptr.click = false; CineTouch.on();
+      this.pm = Gfx.mode; Gfx.setMode(16);
+      this.pages = pages; this.i = 0; this.t0 = GT; this.show();
+    },
+    show() { const P = this.pages[this.i], nx = this.pages[this.i + 1]; this.b = 0; this.t = 0; this.out = 0; this.load = 0; this.fin = 0; Cine.load(P.img); if (nx) Cine.load(nx.img); Cine.keep([P.img, nx && nx.img]); this.beat(0); if (this.onPage) this.onPage(P); },
+    beat(n) { this.b = n; this.bt = 0; this.full = false; const s = this.pages[this.i].beats[n]; this.tm = cineTiming(s); this.len = s.length; this.endT = this.tm[this.tm.length - 1]; },
+    leave() { CineTouch.off(); Cine.keep([]); if (this.pm && Gfx.mode !== this.pm) Gfx.setMode(this.pm); },
+    typed() { if (this.full) return this.len; let lo = 0; while (lo < this.len && this.tm[lo] <= this.bt) lo++; return lo; },
+    press() { const a = Ptr.take(), b = CineTouch.take(); return Input.m('atk') || Input.m('jmp') || Input.m('ok') || a || b; },
+    skipBox() { return { x: W - 58, y: this.box().y + 6, w: 52, h: 15 }; },   // solo en pantallas táctiles
+    advance() {
+      const P = this.pages[this.i];
+      if (this.b < P.beats.length - 1) { this.beat(this.b + 1); return; }
+      if (P.last && !this.fin) { this.fin = 1; Sound.play('cine'); return; }
+      this.out = 1;
+    },
+    update() {
+      beatMenus(this.music());
+      if (Input.m('start')) { Sound.play('ok'); this.done(true); return; }
+      if (Input.keyEdge('Escape') || Input.keyEdge('Backspace') || padEdgeAny(1)) { Sound.play('back'); this.cancel(); return; }
+      if (Touch.on && Ptr.click) { const s = this.skipBox(); if (Ptr.x >= s.x - 4 && Ptr.y <= s.y + s.h + 6) { Ptr.click = false; Sound.play('ok'); this.done(true); return; } }
+      const P = this.pages[this.i];
+      if (!Cine.ready(P.img) && this.load < 420) { this.load++; Ptr.click = false; return; }   // espera la escena (hasta 7 s)
+      this.t++; if (this.t === 2) Sound.play('cine');
+      if (this.out) { if (++this.out > 14) { if (this.i < this.pages.length - 1) { this.i++; this.show(); } else this.done(false); } return; }
+      if (this.t < 16) { Ptr.click = false; return; }
+      this.bt++;
+      const go = this.press();
+      if (this.fin) { this.fin++; if (this.fin > 200 || (go && this.fin > 24)) this.out = 1; return; }
+      const n = this.typed(), end = n >= this.len;
+      if (go) { if (!end) this.full = true; else { Sound.play('sel'); this.advance(); } return; }
+      if (!end) { if (this.bt % 3 === 0 && this.tm[n] - this.bt < 3) Sound.play('type'); if (this.endT < this.bt) this.full = true; }
+      else if (this.bt > this.endT + 80 + this.len * 0.95) this.advance();
+    },
+    box() { return W <= 256 ? { x: 0, y: 6, w: W, h: 144, tx: 11, ty: 160, cols: 39, over: false } : { x: 0, y: 0, w: W, h: H, tx: Math.round((W - Math.min(W - 40, 372)) / 2), ty: 170, cols: Math.floor(Math.min(W - 40, 372) / 6), over: true }; },
+    drawWorld() {
+      rect(0, 0, W, H, 0x05030a);
+      const P = this.pages[this.i], B = this.box(); if (!P) return;
+      const okk = Cine.draw(P.img, (GT - this.t0) / 60, B.x, B.y, B.w, B.h);
+      if (!okk) { const a = 0.35 + 0.3 * Math.sin(GT * 0.1); withAlpha(a, () => rect(W / 2 - 20, B.y + B.h / 2, 40, 1, K.violet)); }
+      if (B.over) { const g = G.createLinearGradient(0, H - 98, 0, H); g.addColorStop(0, 'rgba(5,3,10,0)'); g.addColorStop(0.42, 'rgba(5,3,10,0.72)'); g.addColorStop(1, 'rgba(5,3,10,0.94)'); G.fillStyle = g; G.fillRect(0, H - 98, W, 98); }
+      // fundido de entrada y de salida, solo sobre la imagen
+      const f = Math.max(this.t < 16 ? 1 - this.t / 16 : 0, this.out ? Math.min(1, this.out / 12) : 0);
+      if (f > 0) withAlpha(f, () => rect(B.x, B.y, B.w, B.h, 0x05030a));
+    },
+    drawUI() {
+      const P = this.pages[this.i], B = this.box(); if (!P) return;
+      const a = this.out ? Math.max(0, 1 - this.out / 10) : clamp((this.t - 4) / 12, 0, 1), sh = K.black;
+      if (P.id && P.n === 0 && this.t < 170) withAlpha(Math.min(a, (170 - this.t) / 20), () => { const s = (cineLang() === 'en' ? 'ENDING · ' : 'FINAL · ') + P.id; rect(B.tx - 5, B.y + 9, textW(s) + 10, 13, 0x05030a); rect(B.tx - 5, B.y + 9, 2, 13, K.hot); text(s, B.tx + 1, B.y + 12, K.white); });
+      if (this.fin) {   // cierre de cada final
+        const k = clamp(this.fin / 26, 0, 1) * a, s = cineLang() === 'en' ? 'THE END' : 'FIN', y = B.ty + 9, w = Math.round(46 * clamp(this.fin / 40, 0, 1)), hw = textW(s, 2) / 2 + 10;
+        withAlpha(k, () => { text(s, W / 2, y, K.gold, { align: 'center', scale: 2, shadow: sh }); rect(W / 2 - hw - w, y + 6, w, 1, K.hot); rect(W / 2 + hw, y + 6, w, 1, K.hot); });
+      } else {
+        withAlpha(a, () => { rect(B.tx, B.ty + 1, 2, 7, K.hot); text(P.title, B.tx + 6, B.ty, K.gold, { shadow: sh }); });
+        const s = P.beats[this.b], L = wrapLines(s, B.cols), talk = s[0] === '—'; let left = this.t < 16 ? 0 : this.typed(), y = B.ty + 13, ex = B.tx, ey = y;
+        withAlpha(this.out ? a : 1, () => L.forEach(l => { const n = clamp(left, 0, l.length); left -= l.length + 1; if (n > 0) { text(l.slice(0, n), B.tx, y, talk ? K.cyan : K.white, { shadow: sh }); ex = B.tx + n * 6; ey = y; } y += 10; }));
+        if (!this.out && this.t >= 16 && this.typed() >= this.len && GT % 40 < 24) text('►', ex + 3, ey, K.hot, { shadow: sh });
+      }
+      // escenas y ayuda
+      const set = P.id ? this.pages.filter(q => q.id === P.id) : this.pages, n = set.length, cur = set.indexOf(P), en = cineLang() === 'en', help = Touch.on ? (en ? 'TAP TO CONTINUE' : 'TOCÁ PARA SEGUIR') : en ? 'ATK: NEXT · START: SKIP' : 'ATQ: SEGUIR · START: SALTAR';
+      const lw = Math.min(10, Math.floor((W - B.tx * 2 - textW(help) - 10) / n) - 2);
+      for (let k = 0; k < n; k++) rect(B.tx + k * (lw + 2), H - 7, lw, 2, k === cur ? K.gold : k < cur ? K.lav : 0x3a3050);
+      withAlpha(0.8, () => text(help, W - B.tx, H - 10, 0x8a80a8, { align: 'right' }));
+      if (Touch.on) { const s2 = this.skipBox(); withAlpha(0.7, () => { rect(s2.x, s2.y, s2.w, s2.h, 0x05030a); frame(s2.x, s2.y, s2.w, s2.h, 0x6a5a90); }); text(en ? 'SKIP' : 'SALTAR', s2.x + s2.w / 2, s2.y + 4, K.white, { align: 'center' }); }
+    },
+  }, o);
+}
+
+Scenes.intro = cineScene({
+  enter() { this.start(cineIntroPages()); },
+  music: () => 'title',
+  done() { afterPrologue(); },
+  cancel() { go('title'); },
+});
+// adelanta la primera escena mientras se elige la dificultad
+function cinePrefetch() { if (OPT.prologue !== false) Cine.load(cineIntroPages()[0].img); }
+WIDE_UI.add('intro'); WIDE_UI.add('finale');
+
+// =====================================================================
+// FINALES — uno por héroe (8), cuatro escenas animadas cada uno (guion y reproductor en 54_cine.js). Después, créditos.
+// =====================================================================
 // v0.38: T29 "Mirada de Acero" para las palmeras y la humana; el resto de los finales sigue con T12
 const finaleKey = id => (['palmero', 'palmera', 'humana'].includes(id) ? 'finale' : 'credits');
 // después del último jefe: el final de cada héroe que se jugó y recién ahí los créditos
@@ -11479,61 +11487,19 @@ function toEnding() {
   const ids = [...new Set(World.players.map(p => p.ch.names[p.skin].toLowerCase()))].filter(id => END_TXT[id]);
   if (ids.length) go('finale', ids); else go('ending');
 }
-Scenes.finale = {
-  t: 0, i: 0, list: [], back: null, skip: false,
+Scenes.finale = cineScene({
   enter(arg) {
     const ids = Array.isArray(arg) ? arg : (arg && arg.ids) || END_IDS;
     this.back = Array.isArray(arg) ? null : (arg && arg.back) || null;
-    this.list = []; ids.forEach(id => END_TXT[id].es.forEach((_, n) => { this.list.push([id, n]); LoreImg.get('lore/end2/' + id + (n + 1)); }));
-    this.i = 0; this.t = 0; this.skip = false; Input.solo = true; Juke.stopForGame(); Gfx.setMode(16); Music.play(finaleKey(this.list[0][0])); Music.prefetch('ending'); if (ids.some(x => finaleKey(x) === 'finale')) Music.prefetch('finale');
+    this.start(ids.flatMap(cineEndPages));
+    Music.prefetch('ending'); if (ids.some(x => finaleKey(x) === 'finale')) Music.prefetch('finale');
   },
-  page() {
-    const [id, n] = this.list[this.i], L = END_TXT[id][OPT.lang === 'en' ? 'en' : 'es'][n];
-    return { id, n, title: L[0], lines: wrapLines(L[1], 36) };
-  },
-  total(P) { return P.lines.join(' ').length; },
-  typed() { return this.skip ? 999 : Math.max(0, Math.floor((this.t - 30) * 0.9)); },
+  music() { return finaleKey(this.pages[this.i].id); },
+  onPage(P) { Music.play(finaleKey(P.id)); },
   done() { if (this.back) go(this.back, 'keep'); else go('ending'); },
-  next() { if (++this.i >= this.list.length) { this.i = this.list.length - 1; this.done(); return; } this.t = 0; this.skip = false; Music.play(finaleKey(this.list[this.i][0])); Sound.play('stamp'); },
-  update() {
-    beatMenus(finaleKey(this.list[this.i][0])); this.t++;
-    if (this.t < 20) return;   // que no se saltee solo por venir apretando golpe
-    if (Input.keyEdge('Escape') || Input.keyEdge('Backspace') || padEdgeAny(1)) { Sound.play('back'); this.done(); return; }
-    const P = this.page(), full = this.typed() >= this.total(P);
-    if (Input.m('atk') || Input.m('jmp') || Input.m('ok') || Input.m('start')) { if (!full) this.skip = true; else this.next(); return; }
-    if (!full && this.t > 30 && this.t % 3 === 0) Sound.play('type');
-    if (full && !this.skip && this.t > 30 + this.total(P) / 0.9 + 480) this.next();
-  },
-  drawWorld() { Scenes.intro.drawWorld(); },
-  drawUI() {
-    const P = this.page(), en = OPT.lang === 'en', t0 = this.t;
-    rect(6, 3, 244, 211, FOLDER); frame(6, 3, 244, 211, 0x9a7a38);
-    rect(11, 7, 234, 203, PAPER); rect(11, 7, 234, 2, 0xfff8e4);
-    text((en ? 'ENDING · ' : 'FINAL · ') + P.id, 18, 11, INK);
-    text((P.n + 1) + '/' + END_TXT[P.id].es.length, 238, 11, 0x6a5a3a, { align: 'right' });
-    text(P.title, W / 2, 21, INK_RED, { align: 'center' });
-    // foto grande, con revelado y un acercamiento lento
-    const px = 31, py = 33, pw = 194, ph = 129;
-    rect(px - 3, py - 3, pw + 6, ph + 6, 0xfbf7ea); frame(px - 3, py - 3, pw + 6, ph + 6, 0xc8bc98);
-    const im = LoreImg.get('lore/end2/' + P.id + (P.n + 1));
-    if (im) {
-      const z = 1 + Math.min(0.08, t0 * 0.00016), dw = pw * z, dh = ph * z;
-      clipRect(px, py, pw, ph, () => { G.imageSmoothingEnabled = true; G.drawImage(im, px - (dw - pw) / 2, py - (dh - ph) / 2, dw, dh); G.imageSmoothingEnabled = false; });
-      const dev = Math.max(0, 1 - t0 / 26); if (dev > 0) withAlpha(dev, () => rect(px, py, pw, ph, 0xffffff));
-    } else { rect(px, py, pw, ph, 0x2a2238); text('...', W / 2, py + ph / 2 - 4, K.lav, { align: 'center' }); }
-    // sello en la última hoja
-    if (P.n === END_TXT[P.id].es.length - 1 && t0 > 46) {
-      const k = Math.max(0, 1 - (t0 - 46) / 6), sc = 1 + k * 1.5, lbl = en ? 'THE END' : 'FIN';
-      G.save(); G.translate(px + pw - 28, py + ph - 14); G.rotate(-0.2); G.scale(sc, sc);
-      withAlpha(0.95 - k * 0.5, () => { const w = textW(lbl) + 12; rect(-w / 2, -8, w, 16, PAPER); frame(-w / 2, -8, w, 16, INK_RED); frame(-w / 2 + 2, -6, w - 4, 12, INK_RED); text(lbl, 0, -3, INK_RED, { align: 'center' }); });
-      G.restore();
-    }
-    // informe tipeado, centrado
-    let left = this.typed(), y = 170 + (4 - Math.min(4, P.lines.length)) * 5;
-    P.lines.forEach(l => { const k = clamp(left, 0, l.length); left -= l.length + 1; if (k > 0) text(l.slice(0, k), Math.round(W / 2 - textW(l) / 2), y, INK); y += 10; });
-    if (t0 > 30) text(en ? 'ATK: NEXT · ESC/B: SKIP' : 'ATQ: SEGUIR · ESC/B: SALTEAR', W / 2, 216, K.lav, { align: 'center', shadow: true });
-  },
-};
+  cancel() { this.done(); },
+  leave() { CineTouch.off(); Cine.keep([]); if (this.back && this.pm && Gfx.mode !== this.pm) Gfx.setMode(this.pm); },   // hacia los créditos sigue en 16 bits
+});
 
 // ---------- v0.38: CRÉDITOS FINALES ----------
 // Duran lo que dura T31 "Costa Infinita": el rodillo se calcula con la duración del tema, así se escucha de punta a punta.
@@ -11793,7 +11759,7 @@ Scenes.ending = {
   },
 };
 
-const PRELOAD_LIST = ["bg/v1/beach_far.webp", "bg/v1/beach_floor.webp", "bg/v1/beach_mid.webp", "bg/v1/bridge_far.webp", "bg/v1/bridge_floor.webp", "bg/v1/bridge_mid.webp", "bg/v1/china_far.webp", "bg/v1/china_floor.webp", "bg/v1/china_mid.webp", "bg/v1/command_far.webp", "bg/v1/command_floor.webp", "bg/v1/command_mid.webp", "bg/v1/core_far.webp", "bg/v1/core_floor.webp", "bg/v1/core_mid.webp", "bg/v1/docks_far.webp", "bg/v1/docks_floor.webp", "bg/v1/docks_mid.webp", "bg/v1/dome_far.webp", "bg/v1/dome_floor.webp", "bg/v1/dome_mid.webp", "bg/v1/factory_far.webp", "bg/v1/factory_floor.webp", "bg/v1/factory_mid.webp", "bg/v1/fg/city_0.webp", "bg/v1/fg/city_1.webp", "bg/v1/fg/city_2.webp", "bg/v1/fg/city_3.webp", "bg/v1/fg/city_4.webp", "bg/v1/fg/city_5.webp", "bg/v1/fg/ind_0.webp", "bg/v1/fg/ind_1.webp", "bg/v1/fg/ind_2.webp", "bg/v1/fg/ind_3.webp", "bg/v1/fg/ind_4.webp", "bg/v1/fg/ind_5.webp", "bg/v1/fg/scifi_0.webp", "bg/v1/fg/scifi_1.webp", "bg/v1/fg/scifi_2.webp", "bg/v1/fg/scifi_3.webp", "bg/v1/fg/scifi_4.webp", "bg/v1/fg/scifi_5.webp", "bg/v1/fg/sea_0.webp", "bg/v1/fg/sea_1.webp", "bg/v1/fg/sea_2.webp", "bg/v1/fg/sea_3.webp", "bg/v1/fg/sea_4.webp", "bg/v1/fg/under_0.webp", "bg/v1/fg/under_1.webp", "bg/v1/fg/under_2.webp", "bg/v1/fg/under_3.webp", "bg/v1/fg/under_4.webp", "bg/v1/fg/under_5.webp", "bg/v1/platform_far.webp", "bg/v1/platform_floor.webp", "bg/v1/platform_mid.webp", "bg/v1/props/acunit.webp", "bg/v1/props/antenna.webp", "bg/v1/props/barrel.webp", "bg/v1/props/barrier.webp", "bg/v1/props/bin.webp", "bg/v1/props/buoyf.webp", "bg/v1/props/capsule.webp", "bg/v1/props/chimney.webp", "bg/v1/props/cone.webp", "bg/v1/props/cooler.webp", "bg/v1/props/crate.webp", "bg/v1/props/cryo.webp", "bg/v1/props/crystal.webp", "bg/v1/props/debris.webp", "bg/v1/props/dimsum.webp", "bg/v1/props/drum.webp", "bg/v1/props/duck.webp", "bg/v1/props/fcrate.webp", "bg/v1/props/gas.webp", "bg/v1/props/greenbin.webp", "bg/v1/props/lampstand.webp", "bg/v1/props/lifebox.webp", "bg/v1/props/lobster.webp", "bg/v1/props/lounger.webp", "bg/v1/props/mcrate.webp", "bg/v1/props/newsbox.webp", "bg/v1/props/payphone.webp", "bg/v1/props/pod.webp", "bg/v1/props/satf.webp", "bg/v1/props/server.webp", "bg/v1/props/sludge.webp", "bg/v1/props/terminal.webp", "bg/v1/props/toxic.webp", "bg/v1/props/umbrella.webp", "bg/v1/props/vase.webp", "bg/v1/props/vending.webp", "bg/v1/props/w_bat.webp", "bg/v1/props/w_bottle.webp", "bg/v1/props/w_pipe.webp", "bg/v1/props/w_plank.webp", "bg/v1/ps1tex.webp", "bg/v1/roofs_far.webp", "bg/v1/roofs_floor.webp", "bg/v1/roofs_mid.webp", "bg/v1/sewer_far.webp", "bg/v1/sewer_floor.webp", "bg/v1/sewer_mid.webp", "bg/v1/ship_far.webp", "bg/v1/ship_floor.webp", "bg/v1/ship_mid.webp", "bg/v1/space_far.webp", "bg/v1/space_floor.webp", "bg/v1/space_mid.webp", "bg/v1/subway_far.webp", "bg/v1/subway_floor.webp", "bg/v1/subway_mid.webp", "bg/v1/surf_far.webp", "bg/v1/surf_floor.webp", "bg/v1/surf_mid.webp", "bg/v1/title_far.webp", "bg/v1/title_mid.webp", "bg/v1/ui/bar.webp", "bg/v1/ui/fin_en.webp", "bg/v1/ui/fin_es.webp", "bg/v1/ui/kind_disco.webp", "bg/v1/ui/kind_gede.webp", "bg/v1/ui/kind_gun.webp", "bg/v1/ui/kind_invest.webp", "bg/v1/ui/kind_normal.webp", "bg/v1/ui/kind_track.webp", "bg/v1/ui/logo.webp", "bg/v1/ui/mantrixa.webp", "bg/v1/ui/panel.webp", "bg/v1/ui/vv_emblem.webp", "sprites/w1/av_crowd_32_sp.webp", "sprites/w1/av_crowd_sp.webp", "sprites/w1/av_pigeons_32_sp.webp", "sprites/w1/av_pigeons_sp.webp", "sprites/w1/av_rats_32_sp.webp", "sprites/w1/av_rats_sp.webp", "sprites/w1/av_roaches_32_sp.webp", "sprites/w1/av_roaches_sp.webp", "sprites/w1/b_abogado_wk2.webp", "sprites/w1/b_abogado_wk32.webp", "sprites/w1/b_antenista_wk2.webp", "sprites/w1/b_antenista_wk32.webp", "sprites/w1/b_barrendero_wk2.webp", "sprites/w1/b_barrendero_wk32.webp", "sprites/w1/b_capataz_wk2.webp", "sprites/w1/b_capataz_wk32.webp", "sprites/w1/b_capitan_wk2.webp", "sprites/w1/b_capitan_wk32.webp", "sprites/w1/b_cerebro_wk2.webp", "sprites/w1/b_cerebro_wk32.webp", "sprites/w1/b_conspi_wk2.webp", "sprites/w1/b_conspi_wk32.webp", "sprites/w1/b_plomero_wk2.webp", "sprites/w1/b_plomero_wk32.webp", "sprites/w1/b_profeta_wk2.webp", "sprites/w1/b_profeta_wk32.webp", "sprites/w1/b_ratagigante2_32_sp.webp", "sprites/w1/b_ratagigante2_sp.webp", "sprites/w1/b_ratagigante_32_sp.webp", "sprites/w1/b_ratagigante_sp.webp", "sprites/w1/b_salvavidas_wk2.webp", "sprites/w1/b_salvavidas_wk32.webp", "sprites/w1/b_superprofeta_wk2.webp", "sprites/w1/b_superprofeta_wk32.webp", "sprites/w1/b_vagabundo_wk2.webp", "sprites/w1/b_vagabundo_wk32.webp", "sprites/w1/e_bionic.webp", "sprites/w1/e_bionic_mv.webp", "sprites/w1/e_bionic_wk.webp", "sprites/w1/e_bionic_wk2.webp", "sprites/w1/e_boomer_wk.webp", "sprites/w1/e_boomer_wk2.webp", "sprites/w1/e_carrier.webp", "sprites/w1/e_carrier_mv.webp", "sprites/w1/e_carrier_wk.webp", "sprites/w1/e_carrier_wk2.webp", "sprites/w1/e_grunt.webp", "sprites/w1/e_grunt2.webp", "sprites/w1/e_grunt2_mv.webp", "sprites/w1/e_grunt2_wk.webp", "sprites/w1/e_grunt2_wk2.webp", "sprites/w1/e_grunt_mv.webp", "sprites/w1/e_grunt_wk.webp", "sprites/w1/e_grunt_wk2.webp", "sprites/w1/e_gunner_wk.webp", "sprites/w1/e_gunner_wk2.webp", "sprites/w1/e_heavy_wk.webp", "sprites/w1/e_heavy_wk2.webp", "sprites/w1/e_hover_wk.webp", "sprites/w1/e_jetalien_wk.webp", "sprites/w1/e_jumper_wk.webp", "sprites/w1/e_jumper_wk2.webp", "sprites/w1/e_knife_wk.webp", "sprites/w1/e_knife_wk2.webp", "sprites/w1/e_rocket_wk.webp", "sprites/w1/e_rocket_wk2.webp", "sprites/w1/e_roller_wk.webp", "sprites/w1/e_sand_wk.webp", "sprites/w1/e_sand_wk2.webp", "sprites/w1/e_shuriken_wk.webp", "sprites/w1/e_shuriken_wk2.webp", "sprites/w1/e_spear_wk.webp", "sprites/w1/e_spear_wk2.webp", "sprites/w1/e_super_wk.webp", "sprites/w1/e_super_wk2.webp", "sprites/w1/e_sword_wk.webp", "sprites/w1/e_sword_wk2.webp", "sprites/w1/e_whip_wk.webp", "sprites/w1/e_whip_wk2.webp", "sprites/w1/e_zapper_wk.webp", "sprites/w1/e_zapper_wk2.webp", "sprites/w1/gata.webp", "sprites/w1/gata_mv.webp", "sprites/w1/gata_wk.webp", "sprites/w1/gata_wk2.webp", "sprites/w1/gato.webp", "sprites/w1/gato_mv.webp", "sprites/w1/gato_wk.webp", "sprites/w1/gato_wk2.webp", "sprites/w1/gunhud_sp.webp", "sprites/w1/gunw_sp.webp", "sprites/w1/humana.webp", "sprites/w1/humana_mv.webp", "sprites/w1/humana_wk.webp", "sprites/w1/humana_wk2.webp", "sprites/w1/humano.webp", "sprites/w1/humano_mv.webp", "sprites/w1/humano_wk.webp", "sprites/w1/humano_wk2.webp", "sprites/w1/objs_32_sp.webp", "sprites/w1/objs_sp.webp", "sprites/w1/palmera.webp", "sprites/w1/palmera_mv.webp", "sprites/w1/palmera_wk.webp", "sprites/w1/palmera_wk2.webp", "sprites/w1/palmero.webp", "sprites/w1/palmero_mv.webp", "sprites/w1/palmero_wk.webp", "sprites/w1/palmero_wk2.webp", "sprites/w1/ride_gata_32_sp.webp", "sprites/w1/ride_gata_sp.webp", "sprites/w1/ride_gato_32_sp.webp", "sprites/w1/ride_gato_sp.webp", "sprites/w1/ride_humana_32_sp.webp", "sprites/w1/ride_humana_sp.webp", "sprites/w1/ride_humano_32_sp.webp", "sprites/w1/ride_humano_sp.webp", "sprites/w1/ride_palmera_32_sp.webp", "sprites/w1/ride_palmera_sp.webp", "sprites/w1/ride_palmero_32_sp.webp", "sprites/w1/ride_palmero_sp.webp", "sprites/w1/ride_tacha_32_sp.webp", "sprites/w1/ride_tacha_sp.webp", "sprites/w1/ride_tacho_32_sp.webp", "sprites/w1/ride_tacho_sp.webp", "sprites/w1/t_abuela_sp.webp", "sprites/w1/t_cocinero_sp.webp", "sprites/w1/t_drone_32_sp.webp", "sprites/w1/t_drone_sp.webp", "sprites/w1/t_flood_32_sp.webp", "sprites/w1/t_flood_sp.webp", "sprites/w1/t_ladron_sp.webp", "sprites/w1/t_paloma_sp.webp", "sprites/w1/t_pibe_sp.webp", "sprites/w1/t_probe_32_sp.webp", "sprites/w1/t_probe_sp.webp", "sprites/w1/t_rat_32_sp.webp", "sprites/w1/t_rat_sp.webp", "sprites/w1/t_ratita_sp.webp", "sprites/w1/t_ufoctl_32_sp.webp", "sprites/w1/t_ufoctl_sp.webp", "sprites/w1/tacha.webp", "sprites/w1/tacha_mv.webp", "sprites/w1/tacha_wk.webp", "sprites/w1/tacha_wk2.webp", "sprites/w1/tacho.webp", "sprites/w1/tacho_mv.webp", "sprites/w1/tacho_wk.webp", "sprites/w1/tacho_wk2.webp", "lore/v8/arca.webp", "lore/v8/ciclo.webp", "lore/v8/frecuencia.webp", "lore/v8/hero_gato.webp", "lore/v8/hero_humano.webp", "lore/v8/hero_palmera.webp", "lore/v8/hero_tacho.webp", "lore/v8/manipulacion.webp", "lore/v8/melomanos.webp", "lore/v8/reinicio.webp", "lore/end2/gata1.webp", "lore/end2/gata2.webp", "lore/end2/gata3.webp", "lore/end2/gata4.webp", "lore/end2/gato1.webp", "lore/end2/gato2.webp", "lore/end2/gato3.webp", "lore/end2/gato4.webp", "lore/end2/humana1.webp", "lore/end2/humana2.webp", "lore/end2/humana3.webp", "lore/end2/humana4.webp", "lore/end2/humano1.webp", "lore/end2/humano2.webp", "lore/end2/humano3.webp", "lore/end2/humano4.webp", "lore/end2/palmera1.webp", "lore/end2/palmera2.webp", "lore/end2/palmera3.webp", "lore/end2/palmera4.webp", "lore/end2/palmero1.webp", "lore/end2/palmero2.webp", "lore/end2/palmero3.webp", "lore/end2/palmero4.webp", "lore/end2/tacha1.webp", "lore/end2/tacha2.webp", "lore/end2/tacha3.webp", "lore/end2/tacha4.webp", "lore/end2/tacho1.webp", "lore/end2/tacho2.webp", "lore/end2/tacho3.webp", "lore/end2/tacho4.webp", "sel/v11/gata_cover.webp", "sel/v11/gata_win.webp", "sel/v11/gato_cover.webp", "sel/v11/gato_win.webp", "sel/v11/humana_cover.webp", "sel/v11/humana_win.webp", "sel/v11/humano_cover.webp", "sel/v11/humano_win.webp", "sel/v11/palmera_cover.webp", "sel/v11/palmera_win.webp", "sel/v11/palmero_cover.webp", "sel/v11/palmero_win.webp", "sel/v11/tacha_cover.webp", "sel/v11/tacha_win.webp", "sel/v11/tacho_cover.webp", "sel/v11/tacho_win.webp", "sprites/v11/bosses_x1.webp", "sprites/v11/bosswalk_x1.webp", "sprites/v11/enemies_x1.webp", "sprites/v11/gata_x1.webp", "sprites/v11/gata_x2.webp", "sprites/v11/gato_x1.webp", "sprites/v11/gato_x2.webp", "sprites/v11/humana_x1.webp", "sprites/v11/humana_x2.webp", "sprites/v11/humano_x1.webp", "sprites/v11/humano_x2.webp", "sprites/v11/palmera_x1.webp", "sprites/v11/palmera_x2.webp", "sprites/v11/palmero_x1.webp", "sprites/v11/palmero_x2.webp", "sprites/v11/select_x1.webp", "sprites/v11/select_x2.webp", "sprites/v11/tacha_x1.webp", "sprites/v11/tacha_x2.webp", "sprites/v11/tacho_x1.webp", "sprites/v11/tacho_x2.webp", "sprites/v11/vehicles_x1.webp", "sprites/v11/vehicles_x2.webp", "sprites/v12/bosses_x2.webp", "sprites/v12/bosswalk_x2.webp", "sprites/v12/enemies_x2.webp", "sprites/v13/bosses_x2.webp", "sprites/w36/b_abogado_x1.webp", "sprites/w36/b_abogado_x2.webp", "sprites/w36/b_antenista_x1.webp", "sprites/w36/b_antenista_x2.webp", "sprites/w36/b_barrendero_x1.webp", "sprites/w36/b_barrendero_x2.webp", "sprites/w36/b_capataz_x1.webp", "sprites/w36/b_capataz_x2.webp", "sprites/w36/b_capitan_x1.webp", "sprites/w36/b_capitan_x2.webp", "sprites/w36/b_cerebro_x1.webp", "sprites/w36/b_cerebro_x2.webp", "sprites/w36/b_conspi_x1.webp", "sprites/w36/b_conspi_x2.webp", "sprites/w36/b_plomero_x1.webp", "sprites/w36/b_plomero_x2.webp", "sprites/w36/b_profeta_x1.webp", "sprites/w36/b_profeta_x2.webp", "sprites/w36/b_salvavidas_x1.webp", "sprites/w36/b_salvavidas_x2.webp", "sprites/w36/b_superprofeta_x1.webp", "sprites/w36/b_superprofeta_x2.webp", "sprites/w36/b_vagabundo_x1.webp", "sprites/w36/b_vagabundo_x2.webp", "sprites/w36/e_bionic_x1.webp", "sprites/w36/e_bionic_x2.webp", "sprites/w36/e_boomer_x1.webp", "sprites/w36/e_boomer_x2.webp", "sprites/w36/e_carrier_x1.webp", "sprites/w36/e_carrier_x2.webp", "sprites/w36/e_grunt2_x1.webp", "sprites/w36/e_grunt2_x2.webp", "sprites/w36/e_grunt_x1.webp", "sprites/w36/e_grunt_x2.webp", "sprites/w36/e_gunner_x1.webp", "sprites/w36/e_gunner_x2.webp", "sprites/w36/e_heavy_x1.webp", "sprites/w36/e_heavy_x2.webp", "sprites/w36/e_hover_x1.webp", "sprites/w36/e_hover_x2.webp", "sprites/w36/e_jetalien_x1.webp", "sprites/w36/e_jetalien_x2.webp", "sprites/w36/e_jumper_x1.webp", "sprites/w36/e_jumper_x2.webp", "sprites/w36/e_knife_x1.webp", "sprites/w36/e_knife_x2.webp", "sprites/w36/e_rocket_x1.webp", "sprites/w36/e_rocket_x2.webp", "sprites/w36/e_roller_x1.webp", "sprites/w36/e_roller_x2.webp", "sprites/w36/e_sand_x1.webp", "sprites/w36/e_sand_x2.webp", "sprites/w36/e_shuriken_x1.webp", "sprites/w36/e_shuriken_x2.webp", "sprites/w36/e_spear_x1.webp", "sprites/w36/e_spear_x2.webp", "sprites/w36/e_super_x1.webp", "sprites/w36/e_super_x2.webp", "sprites/w36/e_sword_x1.webp", "sprites/w36/e_sword_x2.webp", "sprites/w36/e_whip_x1.webp", "sprites/w36/e_whip_x2.webp", "sprites/w36/e_zapper_x1.webp", "sprites/w36/e_zapper_x2.webp"];
+const PRELOAD_LIST = ["bg/v1/beach_far.webp", "bg/v1/beach_floor.webp", "bg/v1/beach_mid.webp", "bg/v1/bridge_far.webp", "bg/v1/bridge_floor.webp", "bg/v1/bridge_mid.webp", "bg/v1/china_far.webp", "bg/v1/china_floor.webp", "bg/v1/china_mid.webp", "bg/v1/command_far.webp", "bg/v1/command_floor.webp", "bg/v1/command_mid.webp", "bg/v1/core_far.webp", "bg/v1/core_floor.webp", "bg/v1/core_mid.webp", "bg/v1/docks_far.webp", "bg/v1/docks_floor.webp", "bg/v1/docks_mid.webp", "bg/v1/dome_far.webp", "bg/v1/dome_floor.webp", "bg/v1/dome_mid.webp", "bg/v1/factory_far.webp", "bg/v1/factory_floor.webp", "bg/v1/factory_mid.webp", "bg/v1/fg/city_0.webp", "bg/v1/fg/city_1.webp", "bg/v1/fg/city_2.webp", "bg/v1/fg/city_3.webp", "bg/v1/fg/city_4.webp", "bg/v1/fg/city_5.webp", "bg/v1/fg/ind_0.webp", "bg/v1/fg/ind_1.webp", "bg/v1/fg/ind_2.webp", "bg/v1/fg/ind_3.webp", "bg/v1/fg/ind_4.webp", "bg/v1/fg/ind_5.webp", "bg/v1/fg/scifi_0.webp", "bg/v1/fg/scifi_1.webp", "bg/v1/fg/scifi_2.webp", "bg/v1/fg/scifi_3.webp", "bg/v1/fg/scifi_4.webp", "bg/v1/fg/scifi_5.webp", "bg/v1/fg/sea_0.webp", "bg/v1/fg/sea_1.webp", "bg/v1/fg/sea_2.webp", "bg/v1/fg/sea_3.webp", "bg/v1/fg/sea_4.webp", "bg/v1/fg/under_0.webp", "bg/v1/fg/under_1.webp", "bg/v1/fg/under_2.webp", "bg/v1/fg/under_3.webp", "bg/v1/fg/under_4.webp", "bg/v1/fg/under_5.webp", "bg/v1/platform_far.webp", "bg/v1/platform_floor.webp", "bg/v1/platform_mid.webp", "bg/v1/props/acunit.webp", "bg/v1/props/antenna.webp", "bg/v1/props/barrel.webp", "bg/v1/props/barrier.webp", "bg/v1/props/bin.webp", "bg/v1/props/buoyf.webp", "bg/v1/props/capsule.webp", "bg/v1/props/chimney.webp", "bg/v1/props/cone.webp", "bg/v1/props/cooler.webp", "bg/v1/props/crate.webp", "bg/v1/props/cryo.webp", "bg/v1/props/crystal.webp", "bg/v1/props/debris.webp", "bg/v1/props/dimsum.webp", "bg/v1/props/drum.webp", "bg/v1/props/duck.webp", "bg/v1/props/fcrate.webp", "bg/v1/props/gas.webp", "bg/v1/props/greenbin.webp", "bg/v1/props/lampstand.webp", "bg/v1/props/lifebox.webp", "bg/v1/props/lobster.webp", "bg/v1/props/lounger.webp", "bg/v1/props/mcrate.webp", "bg/v1/props/newsbox.webp", "bg/v1/props/payphone.webp", "bg/v1/props/pod.webp", "bg/v1/props/satf.webp", "bg/v1/props/server.webp", "bg/v1/props/sludge.webp", "bg/v1/props/terminal.webp", "bg/v1/props/toxic.webp", "bg/v1/props/umbrella.webp", "bg/v1/props/vase.webp", "bg/v1/props/vending.webp", "bg/v1/props/w_bat.webp", "bg/v1/props/w_bottle.webp", "bg/v1/props/w_pipe.webp", "bg/v1/props/w_plank.webp", "bg/v1/ps1tex.webp", "bg/v1/roofs_far.webp", "bg/v1/roofs_floor.webp", "bg/v1/roofs_mid.webp", "bg/v1/sewer_far.webp", "bg/v1/sewer_floor.webp", "bg/v1/sewer_mid.webp", "bg/v1/ship_far.webp", "bg/v1/ship_floor.webp", "bg/v1/ship_mid.webp", "bg/v1/space_far.webp", "bg/v1/space_floor.webp", "bg/v1/space_mid.webp", "bg/v1/subway_far.webp", "bg/v1/subway_floor.webp", "bg/v1/subway_mid.webp", "bg/v1/surf_far.webp", "bg/v1/surf_floor.webp", "bg/v1/surf_mid.webp", "bg/v1/title_far.webp", "bg/v1/title_mid.webp", "bg/v1/ui/bar.webp", "bg/v1/ui/fin_en.webp", "bg/v1/ui/fin_es.webp", "bg/v1/ui/kind_disco.webp", "bg/v1/ui/kind_gede.webp", "bg/v1/ui/kind_gun.webp", "bg/v1/ui/kind_invest.webp", "bg/v1/ui/kind_normal.webp", "bg/v1/ui/kind_track.webp", "bg/v1/ui/logo.webp", "bg/v1/ui/mantrixa.webp", "bg/v1/ui/panel.webp", "bg/v1/ui/vv_emblem.webp", "sprites/w1/av_crowd_32_sp.webp", "sprites/w1/av_crowd_sp.webp", "sprites/w1/av_pigeons_32_sp.webp", "sprites/w1/av_pigeons_sp.webp", "sprites/w1/av_rats_32_sp.webp", "sprites/w1/av_rats_sp.webp", "sprites/w1/av_roaches_32_sp.webp", "sprites/w1/av_roaches_sp.webp", "sprites/w1/b_abogado_wk2.webp", "sprites/w1/b_abogado_wk32.webp", "sprites/w1/b_antenista_wk2.webp", "sprites/w1/b_antenista_wk32.webp", "sprites/w1/b_barrendero_wk2.webp", "sprites/w1/b_barrendero_wk32.webp", "sprites/w1/b_capataz_wk2.webp", "sprites/w1/b_capataz_wk32.webp", "sprites/w1/b_capitan_wk2.webp", "sprites/w1/b_capitan_wk32.webp", "sprites/w1/b_cerebro_wk2.webp", "sprites/w1/b_cerebro_wk32.webp", "sprites/w1/b_conspi_wk2.webp", "sprites/w1/b_conspi_wk32.webp", "sprites/w1/b_plomero_wk2.webp", "sprites/w1/b_plomero_wk32.webp", "sprites/w1/b_profeta_wk2.webp", "sprites/w1/b_profeta_wk32.webp", "sprites/w1/b_ratagigante2_32_sp.webp", "sprites/w1/b_ratagigante2_sp.webp", "sprites/w1/b_ratagigante_32_sp.webp", "sprites/w1/b_ratagigante_sp.webp", "sprites/w1/b_salvavidas_wk2.webp", "sprites/w1/b_salvavidas_wk32.webp", "sprites/w1/b_superprofeta_wk2.webp", "sprites/w1/b_superprofeta_wk32.webp", "sprites/w1/b_vagabundo_wk2.webp", "sprites/w1/b_vagabundo_wk32.webp", "sprites/w1/e_bionic.webp", "sprites/w1/e_bionic_mv.webp", "sprites/w1/e_bionic_wk.webp", "sprites/w1/e_bionic_wk2.webp", "sprites/w1/e_boomer_wk.webp", "sprites/w1/e_boomer_wk2.webp", "sprites/w1/e_carrier.webp", "sprites/w1/e_carrier_mv.webp", "sprites/w1/e_carrier_wk.webp", "sprites/w1/e_carrier_wk2.webp", "sprites/w1/e_grunt.webp", "sprites/w1/e_grunt2.webp", "sprites/w1/e_grunt2_mv.webp", "sprites/w1/e_grunt2_wk.webp", "sprites/w1/e_grunt2_wk2.webp", "sprites/w1/e_grunt_mv.webp", "sprites/w1/e_grunt_wk.webp", "sprites/w1/e_grunt_wk2.webp", "sprites/w1/e_gunner_wk.webp", "sprites/w1/e_gunner_wk2.webp", "sprites/w1/e_heavy_wk.webp", "sprites/w1/e_heavy_wk2.webp", "sprites/w1/e_hover_wk.webp", "sprites/w1/e_jetalien_wk.webp", "sprites/w1/e_jumper_wk.webp", "sprites/w1/e_jumper_wk2.webp", "sprites/w1/e_knife_wk.webp", "sprites/w1/e_knife_wk2.webp", "sprites/w1/e_rocket_wk.webp", "sprites/w1/e_rocket_wk2.webp", "sprites/w1/e_roller_wk.webp", "sprites/w1/e_sand_wk.webp", "sprites/w1/e_sand_wk2.webp", "sprites/w1/e_shuriken_wk.webp", "sprites/w1/e_shuriken_wk2.webp", "sprites/w1/e_spear_wk.webp", "sprites/w1/e_spear_wk2.webp", "sprites/w1/e_super_wk.webp", "sprites/w1/e_super_wk2.webp", "sprites/w1/e_sword_wk.webp", "sprites/w1/e_sword_wk2.webp", "sprites/w1/e_whip_wk.webp", "sprites/w1/e_whip_wk2.webp", "sprites/w1/e_zapper_wk.webp", "sprites/w1/e_zapper_wk2.webp", "sprites/w1/gata.webp", "sprites/w1/gata_mv.webp", "sprites/w1/gata_wk.webp", "sprites/w1/gata_wk2.webp", "sprites/w1/gato.webp", "sprites/w1/gato_mv.webp", "sprites/w1/gato_wk.webp", "sprites/w1/gato_wk2.webp", "sprites/w1/gunhud_sp.webp", "sprites/w1/gunw_sp.webp", "sprites/w1/humana.webp", "sprites/w1/humana_mv.webp", "sprites/w1/humana_wk.webp", "sprites/w1/humana_wk2.webp", "sprites/w1/humano.webp", "sprites/w1/humano_mv.webp", "sprites/w1/humano_wk.webp", "sprites/w1/humano_wk2.webp", "sprites/w1/objs_32_sp.webp", "sprites/w1/objs_sp.webp", "sprites/w1/palmera.webp", "sprites/w1/palmera_mv.webp", "sprites/w1/palmera_wk.webp", "sprites/w1/palmera_wk2.webp", "sprites/w1/palmero.webp", "sprites/w1/palmero_mv.webp", "sprites/w1/palmero_wk.webp", "sprites/w1/palmero_wk2.webp", "sprites/w1/ride_gata_32_sp.webp", "sprites/w1/ride_gata_sp.webp", "sprites/w1/ride_gato_32_sp.webp", "sprites/w1/ride_gato_sp.webp", "sprites/w1/ride_humana_32_sp.webp", "sprites/w1/ride_humana_sp.webp", "sprites/w1/ride_humano_32_sp.webp", "sprites/w1/ride_humano_sp.webp", "sprites/w1/ride_palmera_32_sp.webp", "sprites/w1/ride_palmera_sp.webp", "sprites/w1/ride_palmero_32_sp.webp", "sprites/w1/ride_palmero_sp.webp", "sprites/w1/ride_tacha_32_sp.webp", "sprites/w1/ride_tacha_sp.webp", "sprites/w1/ride_tacho_32_sp.webp", "sprites/w1/ride_tacho_sp.webp", "sprites/w1/t_abuela_sp.webp", "sprites/w1/t_cocinero_sp.webp", "sprites/w1/t_drone_32_sp.webp", "sprites/w1/t_drone_sp.webp", "sprites/w1/t_flood_32_sp.webp", "sprites/w1/t_flood_sp.webp", "sprites/w1/t_ladron_sp.webp", "sprites/w1/t_paloma_sp.webp", "sprites/w1/t_pibe_sp.webp", "sprites/w1/t_probe_32_sp.webp", "sprites/w1/t_probe_sp.webp", "sprites/w1/t_rat_32_sp.webp", "sprites/w1/t_rat_sp.webp", "sprites/w1/t_ratita_sp.webp", "sprites/w1/t_ufoctl_32_sp.webp", "sprites/w1/t_ufoctl_sp.webp", "sprites/w1/tacha.webp", "sprites/w1/tacha_mv.webp", "sprites/w1/tacha_wk.webp", "sprites/w1/tacha_wk2.webp", "sprites/w1/tacho.webp", "sprites/w1/tacho_mv.webp", "sprites/w1/tacho_wk.webp", "sprites/w1/tacho_wk2.webp", "lore/v40/i1.webp", "lore/v40/m_gede.webp", "sel/v11/gata_cover.webp", "sel/v11/gata_win.webp", "sel/v11/gato_cover.webp", "sel/v11/gato_win.webp", "sel/v11/humana_cover.webp", "sel/v11/humana_win.webp", "sel/v11/humano_cover.webp", "sel/v11/humano_win.webp", "sel/v11/palmera_cover.webp", "sel/v11/palmera_win.webp", "sel/v11/palmero_cover.webp", "sel/v11/palmero_win.webp", "sel/v11/tacha_cover.webp", "sel/v11/tacha_win.webp", "sel/v11/tacho_cover.webp", "sel/v11/tacho_win.webp", "sprites/v11/bosses_x1.webp", "sprites/v11/bosswalk_x1.webp", "sprites/v11/enemies_x1.webp", "sprites/v11/gata_x1.webp", "sprites/v11/gata_x2.webp", "sprites/v11/gato_x1.webp", "sprites/v11/gato_x2.webp", "sprites/v11/humana_x1.webp", "sprites/v11/humana_x2.webp", "sprites/v11/humano_x1.webp", "sprites/v11/humano_x2.webp", "sprites/v11/palmera_x1.webp", "sprites/v11/palmera_x2.webp", "sprites/v11/palmero_x1.webp", "sprites/v11/palmero_x2.webp", "sprites/v11/select_x1.webp", "sprites/v11/select_x2.webp", "sprites/v11/tacha_x1.webp", "sprites/v11/tacha_x2.webp", "sprites/v11/tacho_x1.webp", "sprites/v11/tacho_x2.webp", "sprites/v11/vehicles_x1.webp", "sprites/v11/vehicles_x2.webp", "sprites/v12/bosses_x2.webp", "sprites/v12/bosswalk_x2.webp", "sprites/v12/enemies_x2.webp", "sprites/v13/bosses_x2.webp", "sprites/w36/b_abogado_x1.webp", "sprites/w36/b_abogado_x2.webp", "sprites/w36/b_antenista_x1.webp", "sprites/w36/b_antenista_x2.webp", "sprites/w36/b_barrendero_x1.webp", "sprites/w36/b_barrendero_x2.webp", "sprites/w36/b_capataz_x1.webp", "sprites/w36/b_capataz_x2.webp", "sprites/w36/b_capitan_x1.webp", "sprites/w36/b_capitan_x2.webp", "sprites/w36/b_cerebro_x1.webp", "sprites/w36/b_cerebro_x2.webp", "sprites/w36/b_conspi_x1.webp", "sprites/w36/b_conspi_x2.webp", "sprites/w36/b_plomero_x1.webp", "sprites/w36/b_plomero_x2.webp", "sprites/w36/b_profeta_x1.webp", "sprites/w36/b_profeta_x2.webp", "sprites/w36/b_salvavidas_x1.webp", "sprites/w36/b_salvavidas_x2.webp", "sprites/w36/b_superprofeta_x1.webp", "sprites/w36/b_superprofeta_x2.webp", "sprites/w36/b_vagabundo_x1.webp", "sprites/w36/b_vagabundo_x2.webp", "sprites/w36/e_bionic_x1.webp", "sprites/w36/e_bionic_x2.webp", "sprites/w36/e_boomer_x1.webp", "sprites/w36/e_boomer_x2.webp", "sprites/w36/e_carrier_x1.webp", "sprites/w36/e_carrier_x2.webp", "sprites/w36/e_grunt2_x1.webp", "sprites/w36/e_grunt2_x2.webp", "sprites/w36/e_grunt_x1.webp", "sprites/w36/e_grunt_x2.webp", "sprites/w36/e_gunner_x1.webp", "sprites/w36/e_gunner_x2.webp", "sprites/w36/e_heavy_x1.webp", "sprites/w36/e_heavy_x2.webp", "sprites/w36/e_hover_x1.webp", "sprites/w36/e_hover_x2.webp", "sprites/w36/e_jetalien_x1.webp", "sprites/w36/e_jetalien_x2.webp", "sprites/w36/e_jumper_x1.webp", "sprites/w36/e_jumper_x2.webp", "sprites/w36/e_knife_x1.webp", "sprites/w36/e_knife_x2.webp", "sprites/w36/e_rocket_x1.webp", "sprites/w36/e_rocket_x2.webp", "sprites/w36/e_roller_x1.webp", "sprites/w36/e_roller_x2.webp", "sprites/w36/e_sand_x1.webp", "sprites/w36/e_sand_x2.webp", "sprites/w36/e_shuriken_x1.webp", "sprites/w36/e_shuriken_x2.webp", "sprites/w36/e_spear_x1.webp", "sprites/w36/e_spear_x2.webp", "sprites/w36/e_super_x1.webp", "sprites/w36/e_super_x2.webp", "sprites/w36/e_sword_x1.webp", "sprites/w36/e_sword_x2.webp", "sprites/w36/e_whip_x1.webp", "sprites/w36/e_whip_x2.webp", "sprites/w36/e_zapper_x1.webp", "sprites/w36/e_zapper_x2.webp"];
 const MODELS3D = new Set(["e_bionic", "e_boomer", "e_carrier", "e_grunt", "e_grunt2", "e_gunner", "e_heavy", "e_hover", "e_jetalien", "e_jumper", "e_knife", "e_rocket", "e_roller", "e_sand", "e_shuriken", "e_spear", "e_super", "e_sword", "e_whip", "e_zapper", "gata", "gato", "humana", "humano", "palmera", "palmero", "tacha", "tacho"]);
 main();
 
