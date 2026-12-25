@@ -205,6 +205,7 @@ const ENDS3 = {
 const OVER = { es: ['SE CORTÓ LA MÚSICA', 'SIN MÚSICA NO HAY RUTA.'], en: ['THE MUSIC STOPPED', 'NO MUSIC, NO ROAD.'] };
 
 const TX = {
+  full: { es: 'PANTALLA COMPLETA', en: 'FULLSCREEN' },
   start: { es: 'PULSÁ ENTER', en: 'PRESS ENTER' }, startP: { es: 'PULSÁ START', en: 'PRESS START' }, startT: { es: 'TOCÁ LA PANTALLA', en: 'TAP THE SCREEN' },
   setup: { es: 'TU CARRERA', en: 'YOUR RACE' }, mode: { es: 'MODO', en: 'MODE' }, cc: { es: 'MOTOR', en: 'ENGINE' }, traf: { es: 'TRÁFICO', en: 'TRAFFIC' }, box: { es: 'CAJA', en: 'GEARBOX' },
   race: { es: 'CORRER', en: 'RACE' }, world: { es: 'MUNDO', en: 'WORLD' }, selw: { es: 'ELEGÍ TU MUNDO', en: 'CHOOSE YOUR WORLD' }, multi: { es: 'MULTIJUGADOR', en: 'MULTIPLAYER' }, album: { es: 'LA RADIO', en: 'THE RADIO' }, rec: { es: 'RÉCORDS', en: 'RECORDS' }, opt: { es: 'OPCIONES', en: 'OPTIONS' }, story: { es: 'LA HISTORIA', en: 'THE STORY' },

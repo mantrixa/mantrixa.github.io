@@ -22,7 +22,7 @@ const View = {
   init() { this.cv = $('pantalla'); this.g = this.cv.getContext('2d'); this.disp = document.createElement('canvas'); this.dctx = this.disp.getContext('2d'); addEventListener('resize', () => this.fit()); this.fit(); },
   fit() {
     const dpr = Math.min(3, devicePixelRatio || 1), w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr));
-    this.cv.width = w; this.cv.height = h; let s = Math.min(w / W, h / H); if (s >= 3 && !matchMedia('(pointer: coarse)').matches) s = Math.floor(s * 4) / 4; this.s = s; this.x = Math.round((w - W * s) / 2); this.y = Math.round((h - H * s) / 2); this.dpr = dpr;
+    this.cv.width = w; this.cv.height = h; let s = Math.min(w / W, h / H); if (s >= 3 && !Full.on() && !matchMedia('(pointer: coarse)').matches) s = Math.floor(s * 4) / 4; this.s = s; this.x = Math.round((w - W * s) / 2); this.y = Math.round((h - H * s) / 2); this.dpr = dpr;
     this.k = clamp(Math.round(s), 1, this.kMax || (matchMedia('(pointer: coarse)').matches ? 3 : 4)); this.disp.width = W * this.k; this.disp.height = H * this.k; this.pats = {}; this.frame = null; this.tints = null; this.moshKey = 0;
   },
   // si el equipo no llega con el filtro puesto, baja la resolución del filtro (no la del juego)
@@ -236,15 +236,15 @@ function padBtns(p) {
   const o = RAWPS.map(i => v[i] || 0), h = p.axes[9]; o[16] = v[12] || 0; o[17] = v[13] || 0; const H8 = [[12], [12, 15], [15], [15, 13], [13], [13, 14], [14], [14, 12]]; for (const i of [12, 13, 14, 15]) o[i] = 0; if (h !== undefined && h >= -1.01 && h <= 1.01) for (const i of H8[Math.round((h + 1) * 3.5)] || []) o[i] = 1; return o;
 }
 const In = {
-  K: Object.assign({}, DEFK, Store.get('keys', {})), P: Object.assign({}, DEFP, Store.get('pad', {})), held: new Set(), edge: new Set(), now: {}, was: {}, ax: 0, pad: null, dev: 'key', typed: '', last: null, lastPad: -1, touch: { l: 0, r: 0, b: 0, x: 0 }, tap: null, mrep: {}, padWas: [],
+  K: Object.assign({}, DEFK, Store.get('keys', {})), P: Object.assign({}, DEFP, Store.get('pad', {})), held: new Set(), edge: new Set(), now: {}, was: {}, ax: 0, pad: null, dev: 'key', typed: '', fingers: 0, last: null, lastPad: -1, touch: { l: 0, r: 0, b: 0, x: 0 }, tap: null, mrep: {}, padWas: [],
   init() {
     addEventListener('keydown', e => { if (e.repeat) { if (/Arrow|Space/.test(e.code)) e.preventDefault(); return; } this.dev = 'key'; this.held.add(e.code); this.edge.add(e.code); this.last = e.code; if (/^[a-z]$/i.test(e.key)) this.typed = (this.typed + e.key.toUpperCase()).slice(-12); if (/Arrow|Space|Enter/.test(e.code)) e.preventDefault(); Snd.unlock(); });
     addEventListener('keyup', e => this.held.delete(e.code)); addEventListener('blur', () => { this.held.clear(); Scene.cur?.blur?.(); });
     const cv = $('pantalla'), pt = e => { const r = cv.getBoundingClientRect(), d = View.dpr; return [((e.clientX - r.left) * d - View.x) / View.s, ((e.clientY - r.top) * d - View.y) / View.s]; };
     const T0 = new Map(); const sync = () => { const t = this.touch; t.l = t.r = t.b = 0; t.x = 0; for (const p of T0.values()) { if (p.side === 'L') t.x = clamp((p.x - p.x0) / 26, -1, 1); else if (p.y > 150 || p.side === 'B') t.b = 1; } };
-    cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.focus(); Snd.unlock(); const [x, y] = pt(e); this.tap = [x, y]; if (e.pointerType !== 'mouse') { this.dev = 'touch'; T0.set(e.pointerId, { x, y, x0: x, side: x < W / 2 ? 'L' : 'R' }); sync(); } });
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.focus(); Snd.unlock(); const [x, y] = pt(e); this.tap = [x, y]; if (e.pointerType !== 'mouse') { this.dev = 'touch'; T0.set(e.pointerId, { x, y, x0: x, side: x < W / 2 ? 'L' : 'R' }); this.fingers = T0.size; sync(); } });
     cv.addEventListener('pointermove', e => { const p = T0.get(e.pointerId); if (p) { [p.x, p.y] = pt(e); sync(); } });
-    for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { T0.delete(e.pointerId); sync(); }); cv.addEventListener('contextmenu', e => e.preventDefault());
+    for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { T0.delete(e.pointerId); this.fingers = T0.size; if (n === 'pointercancel') Full.ask = 0; else if (Full.ask && e.pointerType !== 'touch') Full.run(); sync(); }); cv.addEventListener('contextmenu', e => e.preventDefault());
   },
   poll() {
     const ps = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(q => q && q.connected && q.buttons.length > 8), p = ps.find(q => q.buttons.some(z => z.pressed)) || ps.find(q => q.index === this.padI) || ps[0] || null; if (p) this.padI = p.index; if (p && p !== this.pad) PADN = isPS(p.id) ? PADS : PADX; this.pad = p; const bv = p ? padBtns(p) : [], b = bv.map(q => q > .35); this.lastPad = b.findIndex((v, i) => v && !this.padWas[i]); if (this.lastPad >= 0) { this.dev = 'pad'; Snd.unlock(); } this.padB = b;

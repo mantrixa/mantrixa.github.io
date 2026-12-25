@@ -120,17 +120,17 @@ const Split = {   // a: { p: [{dv, ci, man}, …], radio }
   },
   leave() { for (let i = 1; i < 3; i++) { Snd.ei = i; Snd.engine(false); } Snd.ei = 0; Radio.muffle(false); }, blur() { this.pauseNow(); },
   pauseNow() { if (this.paused || this.done) return; this.paused = true; this.pi = 0; In.lock(); Radio.pause(true); for (let i = 1; i < 3; i++) { Snd.ei = i; Snd.engine(false); } Snd.ei = 0; },
-  rows() { const es = LANG === 'es'; return [T(TX.cont), T(TX.again), es ? 'CAMBIAR CONDUCTORES' : 'CHANGE DRIVERS', T(TX.quit)]; },
+  rows() { const es = LANG === 'es'; return [T(TX.cont), T(TX.full) + ': ' + Full.lab(), T(TX.again), es ? 'CAMBIAR CONDUCTORES' : 'CHANGE DRIVERS', T(TX.quit)]; },
   update() {
     const P = this.a.p; for (const q of P) q.inp.poll(); if (this.radT > 0) this.radT--;
-    if (this.paused) { for (const q of P) if (q.inp.dev === 'pad') for (const a of ['mu', 'md', 'mok', 'mback']) if (q.inp.hit(a)) In.now[a] = true; const go = menu(this, this.rows(), 96, 17, 208); if (esc() || In.edge.has('KeyP')) { this.paused = false; Radio.pause(false); return; } if (!go) return; Snd.play('ok'); if (this.i === 0) { this.paused = false; Radio.pause(false); } else if (this.i === 1) Scene.go(Split, Object.assign({}, this.a, { radio: Radio.i })); else if (this.i === 2) Scene.go(Join, { p: P }); else { Radio.stop(); Scene.go(Title); } return; }
+    if (this.paused) { for (const q of P) if (q.inp.dev === 'pad') for (const a of ['mu', 'md', 'mok', 'mback']) if (q.inp.hit(a)) In.now[a] = true; const go = menu(this, this.rows(), 92, 16, 208); if (esc() || In.edge.has('KeyP')) { this.paused = false; Radio.pause(false); return; } if (!go) return; Snd.play('ok'); if (this.i === 0) { this.paused = false; Radio.pause(false); } else if (this.i === 1) Full.toggle(); else if (this.i === 2) Scene.go(Split, Object.assign({}, this.a, { radio: Radio.i })); else if (this.i === 3) Scene.go(Join, { p: P }); else { Radio.stop(); Scene.go(Title); } return; }
     if (In.edge.has('Escape') || In.edge.has('KeyP') || P.some(q => q.inp.dev === 'pad' && (q.inp.hit('back') || q.inp.off))) { this.i = 0; this.pauseNow(); return; }
     if (!Ground.ok[WORLD]) return; this.f++; for (const w of this.w) { use(w); Race.update(); if (Race.radT > 218 && Race.st !== 'grid') this.radT = 200; Race.radT = 0; P[Race.arg.me].cam = Race.cam; } use(Main);
   },
   draw() {
     for (const w of this.w) { use(w); G.globalAlpha = 1; G.globalCompositeOperation = 'source-over'; Race.draw(); } use(Main); this.w.forEach((w, i) => G.drawImage(w.c, 0, i * 112)); box(0, 111, W, 2, 0x0a0218); box(0, 111, W, 1, 0xff48d0, .8);
     if (this.radT > 0 && Radio.i >= 0) { const s = Radio.xmas ? '♪ JINGLE BELLS' : `A${String(Radio.i + 1).padStart(2, '0')} ♪ ${RADIO[Radio.i].n}`, w = textW(s) + 14, a = Math.min(1, this.radT / 20); plate(W / 2 - w / 2, 105, w, 14, 0xff48d0, .85 * a); G.globalAlpha = a; text(s, W / 2, 109, 0xffffff, { a: 'c' }); G.globalAlpha = 1; }
-    if (this.paused) { box(0, 0, W, H, 0x0a0220, .62); panel(W / 2 - 114, 62, 228, 110); chrome(T(TX.pause), W / 2, 72, 2, 'mag'); drawMenu(this, this.rows(), 96, 17, 208); }
+    if (this.paused) { box(0, 0, W, H, 0x0a0220, .62); panel(W / 2 - 114, 62, 228, 110); chrome(T(TX.pause), W / 2, 69, 2, 'mag'); drawMenu(this, this.rows(), 92, 16, 208); }
   },
 };
 // quién juega con qué: cada uno aprieta su botón y elige
