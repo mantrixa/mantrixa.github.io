@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>ADDICTION — v0.6</title>
+<meta name="description" content="ADDICTION, juego de carreras arcade de 16 bits con la música de Mantrixa. Producido por Vestidor Violeta.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ADDICTION">
+<meta name="theme-color" content="#05010d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;background:#05010d;overflow:hidden;overscroll-behavior:none}
+canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;image-rendering:pixelated;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+#sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<p id="sr">ADDICTION, juego de carreras arcade de Mantrixa.</p>
+<canvas id="pantalla" tabindex="0" aria-label="ADDICTION, juego de carreras"></canvas>
+<script src="js/datos.js?v=0.6"></script>
+<script src="js/zonas.js?v=0.6"></script>
+<script src="js/nucleo.js?v=0.6"></script>
+<script src="js/luz.js?v=0.6"></script>
+<script src="js/ruta.js?v=0.6"></script>
+<script src="js/carrera.js?v=0.6"></script>
+<script src="js/multi.js?v=0.6"></script>
+<script src="js/net.js?v=0.6"></script>
+<script src="js/arranque.js?v=0.6"></script>
+<script src="js/pantallas.js?v=0.6"></script>
+<script>start();</script>
+</body>
+</html>
