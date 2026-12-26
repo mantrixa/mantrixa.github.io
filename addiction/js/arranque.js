@@ -116,15 +116,10 @@ const BootSnd = {
 const Boot = {
   ph: 'chk', t: 0, T: 0, p: 0, ready: false, imgs: false, snd: {},
   enter() {
-    Object.assign(this, { ph: 'chk', t: 0, T: 0, p: 0, ready: false, imgs: false, snd: {}, waitA: 0, go: 0 }); Snd.unlock();
+    Object.assign(this, { ph: 'chk', t: 0, T: 0, p: 0, ready: false, imgs: false, snd: {}, waitA: 0, go: 0 }); Gfx.set(OPT.gfx | 0); Snd.unlock();
     Promise.all(['vv_emblem', 'mx_logo'].map(k => loadImg(k, 'webp').catch(() => {}))).then(() => {
-      this.imgs = true; const L = [...ESSENTIAL]; let n = 0;
-      return Promise.all(L.map(([k, e]) => loadImg(k, e).catch(() => {}).then(() => { this.p = ++n / (L.length + 15); })));
-    }).then(() => new Promise(ok => Ground.init(0, () => { this.p = Math.min(1, this.p + 1 / (ESSENTIAL.length + 15)); }, ok))).then(() => {
-      mkBills(); this.p = 1; this.ready = true;
-      loadImg('ground2').then(() => Ground.init(1)).catch(() => {}).then(() => loadImg('ground3')).then(() => Ground.init(2)).catch(() => {});
-      Luz.warm([...DRIVERS.flatMap(d => ['lej_' + d.id, 'car_' + d.id]), ...TKEYS, 'p_misc', ...DRIVERS.map(d => 'x_' + d.id), 'emp']); LAZY.forEach(([k, e]) => loadImg(k, e).catch(() => {}));
-    });
+      this.imgs = true; return Gfx.load(p => { this.p = p; });
+    }).then(() => { this.p = 1; this.ready = true; });
   },
   audioOn() { return !!(Snd.ac && Snd.ac.state === 'running'); },
   busy() { return this.ph === 'vv' || this.ph === 'mx'; },   // con un logo en pantalla no se hacen trabajos pesados

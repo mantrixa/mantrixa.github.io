@@ -7,7 +7,7 @@ const css = c => '#' + c.toString(16).padStart(6, '0');
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; }
 const [buf, G0] = mkCanvas(W, H); let G = G0;
 const Store = { get(k, d) { try { const v = localStorage.getItem('addiction_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('addiction_' + k, JSON.stringify(v)); } catch (e) { /* sin guardado */ } } };
-const OPT = Object.assign({ lang: 'es', mus: 8, sfx: 7, tv: 3, mode: 0, cc: 1, traf: 2, cam: 0, gear: 0, zoneMus: false, rumble: true, intro: true }, Store.get('opt', {}));
+const OPT = Object.assign({ lang: 'es', mus: 8, sfx: 7, tv: 3, mode: 0, cc: 1, traf: 2, cam: 0, gear: 0, zoneMus: false, rumble: true, intro: true, gfx: 0 }, Store.get('opt', {}));
 if (!OPT.v || OPT.v < 2) { OPT.v = 2; OPT.tv = 3; delete OPT.diff; Store.set('opt', OPT); }   // v0.2: VHS por defecto
 LANG = OPT.lang;
 const saveOpt = () => { LANG = OPT.lang; Store.set('opt', OPT); Snd.vol(); };
@@ -215,10 +215,22 @@ const box = (x, y, w, h, c, a = 1) => { G.globalAlpha = a; G.fillStyle = typeof 
 function panel(x, y, w, h) { x |= 0; y |= 0; box(x, y, w, h, 0x0c0428, .86); G.strokeStyle = '#5a2aa8'; G.strokeRect(x + .5, y + .5, w - 1, h - 1); G.strokeStyle = '#ff48d0'; G.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5); box(x, y, 3, 1, 0xffffff); box(x + w - 3, y + h - 1, 3, 1, 0xffffff); }
 
 // ---------- imágenes ----------
-const IMG = {}, META = ATLAS;
-function loadImg(k, ext = 'png') { return IMG[k] ? Promise.resolve(IMG[k]) : fetch('img/' + k + '.' + ext).then(r => (r.ok ? r.blob() : Promise.reject(r.status))).then(b => new Promise((ok, no) => { const im = new Image(); im.onload = () => { IMG[k] = im; ok(im); }; im.onerror = no; im.src = URL.createObjectURL(b); })); }
+// dos juegos de dibujos: anime 90s (carpeta img/a) y prerender SNES (img) · lo compartido es igual en los dos
+let IMG = {}, META = ATLAS_A, ZINFO = ZINFO_A;
+const SHARED = new Set(['logo', 'vv', 'mantrixa', 'vv_emblem', 'mx_logo']);
+// los dibujos anime vienen en paquetes: menos pedidos y carga más rápida
+const Paq = {
+  f: {}, p: {},
+  async pull(n) {
+    const r = await fetch('img/anime_' + n + '.json'); if (!r.ok) throw r.status; let t = '';
+    if (r.body?.getReader) { const R = r.body.getReader(), D = new TextDecoder(), L = []; let q = 0; for (;;) { const { done, value } = await R.read(); if (done) break; L.push(D.decode(value, { stream: true })); q += value.length; this.p[n] = Math.min(1, q / PAQT[n]); } t = L.join(''); } else t = await r.text();
+    this.p[n] = 1; return JSON.parse(t);
+  },
+  get(k) { const n = PAQ[k]; if (!n) return Promise.reject(404); return (this.f[n] ||= this.pull(n).catch(e => { delete this.f[n]; throw e; })).then(m => { const s = atob(m[k]), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return new Blob([b], { type: 'image/webp' }); }); },
+};
+function loadImg(k, ext = 'png') { const B = IMG; return B[k] ? Promise.resolve(B[k]) : (Gfx.a && !SHARED.has(k) ? Paq.get(k) : fetch('img/' + k + '.' + ext).then(r => (r.ok ? r.blob() : Promise.reject(r.status)))).then(b => new Promise((ok, no) => { const im = new Image(); im.onload = () => { B[k] = im; ok(im); }; im.onerror = no; im.src = URL.createObjectURL(b); })); }
 // dibuja un cuadro de una hoja: ancla en el piso (gx, gy)
-function frame(at, k, x, y, s = 1, g = G) { const f = META[at][k], im = IMG[at]; if (!im || !f) return; g.drawImage(im, f[0], f[1], f[2], f[3], Math.round(x - f[4] * s), Math.round(y - f[5] * s), Math.max(1, Math.round(f[2] * s)), Math.max(1, Math.round(f[3] * s))); }
+function frame(at, k, x, y, s = 1, g = G) { const f = META[at][k]; let im = IMG[at], fx, fy; if (!im || !f) return; [fx, fy] = f; if (Gfx.a) { const e = Luz.flat(at, k); if (e) { im = e.c; fx = fy = 0; } } g.drawImage(im, fx, fy, f[2], f[3], Math.round(x - f[4] * s), Math.round(y - f[5] * s), Math.max(1, Math.round(f[2] * s)), Math.max(1, Math.round(f[3] * s))); }
 
 // ---------- entradas: teclado, mando y táctil ----------
 const ACT = ['left', 'right', 'gas', 'brake', 'hand', 'up', 'down', 'cam', 'prev', 'next', 'ok', 'back'];

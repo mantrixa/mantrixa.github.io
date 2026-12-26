@@ -82,16 +82,16 @@ const shade = (c, k) => { const f = v => clamp(v * k, 0, 255) | 0; return (0xff0
 const Ground = {
   tex: {}, ok: ROUTES.map(() => false),
   init(w = 0, step, done) {   // pisos de 256x256 con versiones reducidas para lo lejano, y una más oscura para las franjas
-    const im = IMG[w ? 'ground' + (w + 1) : 'ground'], c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    const TX_ = this.tex, OK = this.ok, im = IMG[w ? 'ground' + (w + 1) : 'ground'], c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
     const one = (k, i) => {
       const d = new Uint32Array(g.getImageData((i % 5) * 256, Math.floor(i / 5) * 256, 256, 256).data.buffer), lv = [d]; let n = 256;
       while (n > 4) { const s = lv[lv.length - 1], m = n >> 1, o = new Uint32Array(m * m); for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) { let r = 0, gg = 0, b = 0; for (const p of [s[y * 2 * n + x * 2], s[y * 2 * n + x * 2 + 1], s[(y * 2 + 1) * n + x * 2], s[(y * 2 + 1) * n + x * 2 + 1]]) { r += p & 255; gg += p >> 8 & 255; b += p >> 16 & 255; } o[y * m + x] = (0xff000000 | (b >> 2) << 16 | (gg >> 2) << 8 | r >> 2) >>> 0; } lv.push(o); n = m; }
-      this.tex[k] = [lv, lv.map(a => a.map(v => shade(v, .86)))];
+      TX_[k] = [lv, lv.map(a => a.map(v => shade(v, .86)))];
     }, L = ROUTES[w].flat();
-    let i = 0; const nx = () => { one(L[i], i); step?.(); if (++i < L.length) setTimeout(nx, w ? 12 : 4); else { this.ok[w] = true; done?.(); } }; nx();   // de a poco: no traba la intro ni el título
+    let i = 0; const nx = () => { one(L[i], i); step?.(); if (++i < L.length) setTimeout(nx, w ? 12 : 4); else { OK[w] = true; done?.(); } }; nx();   // de a poco: no traba la intro ni el título
   },
 };
-const ZC = {};   // colores de cada zona ya convertidos
+let ZC = {};   // colores de cada zona ya convertidos
 function zcol(k) { if (ZC[k]) return ZC[k]; const Z = ZONES[k], I = ZINFO[k], a = v => abgr(v), h = I.haze; return ZC[k] = { r0: a(Z.road[0]), r1: a(Z.road[1]), b0: a(Z.rum[0]), b1: a(Z.rum[1]), ln: a(Z.line), ne: a(Z.neon), hz: (0xff000000 | h[2] << 16 | h[1] << 8 | h[0]) >>> 0, wet: Z.fx === 'wet' || Z.fx === 'rain' || (REFL[k] || 0) > .13, groove: k === 'groove', space: Z.space, tex: Ground.tex[k] }; }
 const span = (o, a, b, c) => { a = a < 0 ? 0 : a > W ? W : Math.round(a); b = b > W ? W : b < 0 ? 0 : Math.round(b); if (b > a) R32.fill(c, o + a, o + b); };
 let PULSE = 0, BEATN = 0;
@@ -139,7 +139,7 @@ function sprite(at, k, x, y, h, clip, fl, up) {   // y: piso en pantalla · h: a
   if (fl) { G.save(); G.translate(X * 2 + ww, 0); G.scale(-1, 1); G.drawImage(im, fx, fy, f[2], sh, X, Y, ww, dh); G.restore(); } else G.drawImage(im, fx, fy, f[2], sh, X, Y, ww, dh);
 }
 function carSprite(at, k, x, y, sc, clip, alpha = 1) {
-  const f = META[at][k]; let im = IMG[at], fx = f[0], fy = f[1]; if (!im) return; if (LZ) { const e = Luz.get(at, k); if (e) { im = e.c; fx = fy = 0; } const u = FOC / sc / (DRAW * SEG); if (u > .3) alpha *= 1 - .5 * Math.min(1, (u - .3) / .7); } const s = sc / PXU, X = Math.round(x - f[4] * s), Y = Math.round(y - f[5] * s), ww = Math.max(1, Math.round(f[2] * s)), hh = Math.max(1, Math.round(f[3] * s)); if (X > W || X + ww < 0) return; let sh = f[3], dh = hh; if (Y + hh > clip + 12 * s) { dh = clip + 12 * s - Y; if (dh < 1) return; sh = f[3] * dh / hh; }
+  const f = META[at][k]; let im = IMG[at], fx = f[0], fy = f[1]; if (!im) return; if (!LZ && Gfx.a) { const e = Luz.flat(at, k); if (e) { im = e.c; fx = fy = 0; } } if (LZ) { const e = Luz.get(at, k); if (e) { im = e.c; fx = fy = 0; } const u = FOC / sc / (DRAW * SEG); if (u > .3) alpha *= 1 - .5 * Math.min(1, (u - .3) / .7); } const s = sc / PXU, X = Math.round(x - f[4] * s), Y = Math.round(y - f[5] * s), ww = Math.max(1, Math.round(f[2] * s)), hh = Math.max(1, Math.round(f[3] * s)); if (X > W || X + ww < 0) return; let sh = f[3], dh = hh; if (Y + hh > clip + 12 * s) { dh = clip + 12 * s - Y; if (dh < 1) return; sh = f[3] * dh / hh; }
   G.globalAlpha = alpha; G.drawImage(im, fx, fy, f[2], sh, X, Y, ww, dh); G.globalAlpha = 1;
 }
 const YAWS = [-62, -44, -29, -17, -8, 0, 8, 17, 29, 44, 62], yawKey = a => { let b = 0, d = 1e9; for (const y of YAWS) if (Math.abs(y - a) < d) { d = Math.abs(y - a); b = y; } return 'd' + b; };
