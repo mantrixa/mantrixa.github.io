@@ -198,21 +198,7 @@ function text(str, x, y, c = 0xffffff, o = {}) {
   });
 }
 function wrap(str, n) { const o = []; let l = ''; for (const w of str.split(' ')) { if ((l + ' ' + w).trim().length > n) { o.push(l); l = w; } else l = (l + ' ' + w).trim(); } o.push(l); return o; }
-// letras cromadas inclinadas, con franja de horizonte
-const CHROME = {}, PALS = { mag: ['#ffffff', '#ffb8f4', '#ff2ac0', '#3a0a60', '#6a50ff', '#58e0ff', '#ffffff'], oro: ['#ffffff', '#ffe89a', '#ff9a20', '#5a1030', '#ff5a40', '#ffd27a', '#fff6d8'], cian: ['#ffffff', '#c0fff8', '#30c8ff', '#10205a', '#5060ff', '#90f0ff', '#ffffff'], rojo: ['#ffffff', '#ffc0b0', '#ff3040', '#40081c', '#c02060', '#ff8a70', '#ffffff'] };
-function chrome(str, cx, y, s, pal = 'mag', o = {}) {
-  str = String(str).toUpperCase(); const k = str + s + pal + (o.sl ?? 1); let c = CHROME[k];
-  if (!c) {
-    const sl = o.sl ?? 1, w = textW(str, s) + (s > 1 ? str.length : 0) + 9 * sl + 9, h = 9 * s + 8, [m, mg] = mkCanvas(w, h); let x = 3;
-    for (const ch of str) { if (ch !== ' ') { const gl = glyph(ch, 0xffffff); for (let r = 0; r < 9; r++) { const q = x + Math.round((9 - r) * sl); mg.drawImage(gl, 0, r, 5, 1, q, 3 + r * s, 5 * s, s); if (s > 1) mg.drawImage(gl, 0, r, 5, 1, q + 1, 3 + r * s, 5 * s, s); } } x += 6 * s + (s > 1 ? 1 : 0); }
-    const [f, fg] = mkCanvas(w, h); fg.drawImage(m, 0, 0); fg.globalCompositeOperation = 'source-in'; const gr = fg.createLinearGradient(0, 3 + 2 * s, 0, 3 + 9 * s), P = PALS[pal]; if (s >= 3) [0, .2, .47, .5, .56, .8, 1].forEach((q, i) => gr.addColorStop(q, P[i])); else [[0, 0], [.42, 1], [.58, 2], [1, 5]].forEach(([q, i]) => gr.addColorStop(q, P[i])); fg.fillStyle = gr; fg.fillRect(0, 0, w, h);
-    const [d, dg] = mkCanvas(w, h); dg.drawImage(m, 0, 0); dg.globalCompositeOperation = 'source-in'; dg.fillStyle = '#12032a'; dg.fillRect(0, 0, w, h);
-    const [e, eg] = mkCanvas(w + 5, h + 5); for (let i = Math.max(1, s - 1); i >= 1; i--) eg.drawImage(d, i + 1, i + 1); for (const [a, b] of [[0, 1], [2, 1], [1, 0], [1, 2], [0, 0], [2, 2], [0, 2], [2, 0]]) eg.drawImage(d, a, b); eg.drawImage(f, 1, 1); c = CHROME[k] = e;
-  }
-  G.drawImage(c, Math.round(o.a === 'l' ? cx : o.a === 'r' ? cx - c.width : cx - c.width / 2), Math.round(y - 3 - 2 * s));
-}
 const box = (x, y, w, h, c, a = 1) => { G.globalAlpha = a; G.fillStyle = typeof c === 'number' ? css(c) : c; G.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); G.globalAlpha = 1; };
-function panel(x, y, w, h) { x |= 0; y |= 0; box(x, y, w, h, 0x0c0428, .86); G.strokeStyle = '#5a2aa8'; G.strokeRect(x + .5, y + .5, w - 1, h - 1); G.strokeStyle = '#ff48d0'; G.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5); box(x, y, 3, 1, 0xffffff); box(x + w - 3, y + h - 1, 3, 1, 0xffffff); }
 
 // ---------- imágenes ----------
 // dos juegos de dibujos: anime 90s (carpeta img/a) y prerender SNES (img) · lo compartido es igual en los dos
@@ -233,10 +219,10 @@ function loadImg(k, ext = 'png', b = Gfx.cur) { const S = SHARED.has(k), B = S ?
 function frame(at, k, x, y, s = 1, g = G) { const f = META[at][k]; let im = IMG[at], fx, fy; if (!im || !f) return; [fx, fy] = f; if (Gfx.a) { const e = Luz.flat(at, k); if (e) { im = e.c; fx = fy = 0; } } g.drawImage(im, fx, fy, f[2], f[3], Math.round(x - f[4] * s), Math.round(y - f[5] * s), Math.max(1, Math.round(f[2] * s)), Math.max(1, Math.round(f[3] * s))); }
 
 // ---------- entradas: teclado, mando y táctil ----------
-const ACT = ['left', 'right', 'gas', 'brake', 'hand', 'up', 'down', 'cam', 'prev', 'next', 'ok', 'back'];
-const ACTN = { left: { es: 'IZQUIERDA', en: 'LEFT' }, right: { es: 'DERECHA', en: 'RIGHT' }, gas: { es: 'ACELERAR', en: 'GAS' }, brake: { es: 'FRENAR', en: 'BRAKE' }, hand: { es: 'FRENO DE MANO', en: 'HANDBRAKE' }, cam: { es: 'CÁMARA', en: 'CAMERA' }, up: { es: 'SUBIR MARCHA', en: 'SHIFT UP' }, down: { es: 'BAJAR MARCHA', en: 'SHIFT DOWN' }, prev: { es: 'RADIO ANTERIOR', en: 'PREV STATION' }, next: { es: 'RADIO SIGUIENTE', en: 'NEXT STATION' }, ok: { es: 'ACEPTAR', en: 'OK' }, back: { es: 'START / PAUSA', en: 'START / PAUSE' } };
-const DEFK = { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'], up: ['KeyX', 'ShiftLeft'], down: ['KeyZ', 'ControlLeft'], prev: ['KeyQ'], next: ['KeyE'], ok: ['Enter', 'Space'], back: ['Enter', 'Escape', 'KeyP'], hand: ['Space'], cam: ['KeyC', 'KeyV'] };
-const DEFP = { left: [14], right: [15], gas: [7, 0], brake: [6], hand: [1], up: [3], down: [2], cam: [8, 12], prev: [4], next: [5], ok: [0, 9], back: [9] };
+const ACT = ['left', 'right', 'gas', 'brake', 'hand', 'up', 'down', 'cam', 'prev', 'next', 'bits', 'ok', 'back'];
+const ACTN = { bits: { es: '16 / 32 BITS', en: '16 / 32 BITS' }, left: { es: 'IZQUIERDA', en: 'LEFT' }, right: { es: 'DERECHA', en: 'RIGHT' }, gas: { es: 'ACELERAR', en: 'GAS' }, brake: { es: 'FRENAR', en: 'BRAKE' }, hand: { es: 'FRENO DE MANO', en: 'HANDBRAKE' }, cam: { es: 'CÁMARA', en: 'CAMERA' }, up: { es: 'SUBIR MARCHA', en: 'SHIFT UP' }, down: { es: 'BAJAR MARCHA', en: 'SHIFT DOWN' }, prev: { es: 'RADIO ANTERIOR', en: 'PREV STATION' }, next: { es: 'RADIO SIGUIENTE', en: 'NEXT STATION' }, ok: { es: 'ACEPTAR', en: 'OK' }, back: { es: 'START / PAUSA', en: 'START / PAUSE' } };
+const DEFK = { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'], up: ['KeyX', 'ShiftLeft'], down: ['KeyZ', 'ControlLeft'], prev: ['KeyQ'], next: ['KeyE'], ok: ['Enter', 'Space'], back: ['Enter', 'Escape', 'KeyP'], hand: ['Space'], cam: ['KeyC', 'KeyV'], bits: ['KeyB'] };
+const DEFP = { left: [14], right: [15], gas: [7, 0], brake: [6], hand: [1], up: [3], down: [2], cam: [12, 11], bits: [8], prev: [4], next: [5], ok: [0, 9], back: [9] };
 const PADX = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'VIEW', 'MENU', 'L3', 'R3', '↑', '↓', '←', '→', 'XBOX'], PADS = ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'SHARE', 'OPTIONS', 'L3', 'R3', '↑', '↓', '←', '→', 'PS', 'PANEL'];
 let PADN = PADX;   // nombres del mando que está enchufado
 Object.assign(FONT, { '✕': ['#...#', '.#.#.', '..#..', '..#..', '..#..', '.#.#.', '#...#'], '○': ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], '□': ['#####', '#...#', '#...#', '#...#', '#...#', '#...#', '#####'], '△': ['..#..', '..#..', '.#.#.', '.#.#.', '#...#', '#...#', '#####'] });
@@ -250,6 +236,7 @@ function padBtns(p) {
 const In = {
   K: Object.assign({}, DEFK, Store.get('keys', {})), P: Object.assign({}, DEFP, Store.get('pad', {})), held: new Set(), edge: new Set(), now: {}, was: {}, ax: 0, pad: null, dev: 'key', typed: '', fingers: 0, last: null, lastPad: -1, touch: { l: 0, r: 0, b: 0, x: 0 }, tap: null, mrep: {}, padWas: [],
   init() {
+    { const s = Store.get('pad', {}); if (s.cam && !s.bits && s.cam.includes(8)) this.P.cam = DEFP.cam; }   // SELECT ahora cambia los bits
     addEventListener('keydown', e => { if (e.repeat) { if (/Arrow|Space/.test(e.code)) e.preventDefault(); return; } this.dev = 'key'; this.held.add(e.code); this.edge.add(e.code); this.last = e.code; if (/^[a-z]$/i.test(e.key)) this.typed = (this.typed + e.key.toUpperCase()).slice(-12); if (/Arrow|Space|Enter/.test(e.code)) e.preventDefault(); Snd.unlock(); });
     addEventListener('keyup', e => this.held.delete(e.code)); addEventListener('blur', () => { this.held.clear(); Scene.cur?.blur?.(); });
     const cv = $('pantalla'), pt = e => { const r = cv.getBoundingClientRect(), d = View.dpr; return [((e.clientX - r.left) * d - View.x) / View.s, ((e.clientY - r.top) * d - View.y) / View.s]; };
@@ -299,32 +286,6 @@ const Snd = {
     const t = a.currentTime, F = 42 + rpm * 118; e.o1.frequency.setTargetAtTime(F, t, .03); e.o2.frequency.setTargetAtTime(F * .502, t, .03); e.f.frequency.setTargetAtTime(260 + rpm * 900 + load * 700, t, .04); e.g.gain.setTargetAtTime(on ? (.11 + load * .07) * this.ev : 0, t, .05); e.sf.frequency.setTargetAtTime(off > .1 ? 260 : 1350 + skid * 500, t, .05); e.sg.gain.setTargetAtTime(on ? Math.max(skid * .32, off * .5) * this.ev : 0, t, .04);
   },
 };
-// ---------- RADIO: los temas de Addiction ----------
-const BAR = i => 240 / RADIO[i].bpm;
-const Radio = {
-  el: null, i: -1, url: {}, want: false, ld: false, node: null, cue: 0, rate: 1, stopT: 0, xmas: 0,
-  init() { this.el = new Audio(); this.el.preload = 'auto'; this.el.addEventListener('ended', () => { this.el.currentTime = BAR(this.i) * 16; this.el.play().catch(() => {}); }); },
-  wire() { try { this.node = Snd.ac.createMediaElementSource(this.el); this.node.connect(Snd.lp); } catch (e) { this.node = null; } },
-  kick() { if (this.want && this.el.src && this.el.paused) this.el.play().catch(() => {}); },
-  fetch(i) { return this.url[i] ||= fetch('music/' + RADIO[i].f + '.mp3').then(r => (r.ok ? r.blob() : Promise.reject(r.status))).then(b => URL.createObjectURL(b)).catch(e => { delete this.url[i]; throw e; }); },
-  // compás: 16 = entra el tema completo · 8 = quince segundos antes
-  play(i, bar = 16) {
-    i = (i + 15) % 15; this.want = true; this.rate = 1; this.stopT = 0; this.xmas = 0; if (this.i === i && !this.el.paused && !this.ld) return; this.i = i; this.ld = true; this.el.pause(); const id = i;
-    this.fetch(i).then(u => { if (this.i !== id || !this.want) return; const e = this.el; e.src = u; e.playbackRate = this.cr = 1; e.onloadedmetadata = () => { e.currentTime = BAR(id) * bar; }; this.ld = false; return e.play(); }).catch(() => { this.ld = false; });
-  },
-  tr: 1, cr: 1, slow(on) { this.tr = on ? .72 : 1; }, drag() { if (this.stopT > 0 || this.tr === this.cr) return; this.cr = Math.abs(this.tr - this.cr) < .012 ? this.tr : this.cr + (this.tr - this.cr) * .12; try { this.el.preservesPitch = this.cr === 1; this.el.playbackRate = this.cr; } catch (e) { /* */ } },
-  stop() { this.want = false; this.el.pause(); }, pause(p) { if (p) this.el.pause(); else if (this.want) this.el.play().catch(() => {}); },
-  // frenada de vinilo
-  brake(sec = 1.6) { this.stopT = this.stopM = sec * 60; try { this.el.preservesPitch = false; } catch (e) { /* */ } },
-  tick() { if (this.stopT > 0) { this.stopT--; const r = this.stopT / this.stopM; try { this.el.playbackRate = Math.max(.08, r); } catch (e) { /* */ } if (this.stopT <= 0) { this.stop(); try { this.el.preservesPitch = true; this.el.playbackRate = this.cr = 1; } catch (e) { /* */ } } } this.drag(); if (this.xmas) this.jingle(); },
-  muffle(on) { if (Snd.ac) Snd.lp.frequency.setTargetAtTime(on ? 420 : 20000, Snd.ac.currentTime, on ? .03 : .25); },
-  beat() { if (this.i < 0 || this.el.paused) return (performance.now() / 1000) * 2.1; return this.el.currentTime * RADIO[this.i].bpm / 60; },
-  pulse() { const b = this.beat() % 1; return Math.pow(1 - b, 2); },
-  // las dos radios a la vez: villancico (melodía tradicional de 1857)
-  carol() { this.want = false; this.el.pause(); this.xmas = 1; this.xt = 0; },
-  jingle() { const M = 'E1E1E2E1E1E2E1G1C1D1E4F1F1F1F1F1E1E1E1E1D1D1E1D2G2E1E1E2E1E1E2E1G1C1D1E4F1F1F1F1F1E1E1E1G1G1F1D1C4', FQ = { C: 523, D: 587, E: 659, F: 698, G: 784 }; if (!this.xq) { this.xq = []; let t = 0; for (const m of M.matchAll(/([A-G])(\d)/g)) { const l = m[2] === '4' ? 4 : m[2] === '2' ? 2 : 1; this.xq.push([t, FQ[m[1]], l]); t += l; } this.xl = t; } const st = 60 / 200 * 60, k = Math.floor(this.xt / st), kp = Math.floor((this.xt - 1) / st); if (k !== kp) { const p = k % this.xl; for (const n of this.xq) if (n[0] === p) { Snd.tone(n[1], .22 * n[2], { v: .3 }); Snd.tone(n[1] * 2, .12, { v: .1, w: 'triangle' }); } Snd.noise(.05, { f: 7000, v: .16 }); if (p % 4 === 0) Snd.tone(130, .2, { v: .3, w: 'triangle' }); if (p % 4 === 2) Snd.tone(196, .2, { v: .25, w: 'triangle' }); } this.xt++; },
-};
-
 // ---------- escenas ----------
 // st: escenas que quedaron abajo (la carrera en pausa mientras se tocan las opciones)
 const Scene = { cur: null, t: 0, fade: 0, next: null, arg: null, st: [], under() { return this.st[0]?.s; },

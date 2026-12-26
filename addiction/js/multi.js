@@ -96,7 +96,7 @@ function mkInp(dv) {
     dv, dev: K ? 'key' : 'pad', now: {}, was: {}, edge: new Set(), tap: null, lastPad: -1, steer: 0, gasV: 0, brkV: 0, handV: 0, rep: {},
     poll() {
       this.was = this.now; const n = this.now = {}, p = K ? null : padAt(pi), bv = p ? padBtns(p) : [], b = bv.map(q => q > .35), ax = p && Math.abs(p.axes[0]) > .16 ? p.axes[0] : 0, ay = p ? p.axes[1] : 0;
-      for (const a of ACT) n[a] = K ? K[a].some(k => In.held.has(k) || In.edge.has(k)) : In.P[a].some(i => b[i]); if (!K) n.back = !!b[9];
+      for (const a of ACT) n[a] = K ? (K[a] || []).some(k => In.held.has(k) || In.edge.has(k)) : In.P[a].some(i => b[i]); if (!K) n.back = !!b[9];
       n.ml = n.left || ax < -.55; n.mr = n.right || ax > .55; n.mu = K ? n.gas : b[12] || ay < -.55; n.md = K ? n.brake : b[13] || ay > .55; n.mok = K ? K.ok.some(k => In.edge.has(k)) : b[0] || b[9]; n.mback = K ? K.back.some(k => In.edge.has(k)) : b[1];
       this.steer = ax ? Math.sign(ax) * Math.pow(Math.min(1, (Math.abs(ax) - .16) / .8), 1.25) : (n.right ? 1 : 0) - (n.left ? 1 : 0); this.gasV = b[7] ? bv[7] : n.gas ? 1 : 0; this.brkV = b[6] ? bv[6] : n.brake ? 1 : 0; this.handV = n.hand ? 1 : 0; this.off = !K && !p;
     },
@@ -116,11 +116,11 @@ const Split = {   // a: { p: [{dv, ci, man}, …], radio }
       getAI() { const R0 = S.w[0].Race, L = R0.rv.filter(q => q.ai).map(q => ({ z: q.z, xr: q.xr, v: q.v, yaw: q.yaw, rt: q.rt, ps: q.ps, sd: q.sd, ft: q.ft, g: q.g?.k })); L.t = this.t(); return L; },
       pushAI(R, c, dv, dx) { if (R.id === 0) return; const q = S.w[0].Race.rv.find(z => z.ai === c.ai); if (q) { q.v += dv; q.xr += dx; q.hit = 14; } }, close(R) { S.done = 1; Scene.go(Podio, { rows: this.rows(R), dif: this.dif, split: S.a }); }, quit() {},
     }).init();
-    this.w.forEach((w, i) => { use(w); const q = a.p[i]; q.inp ||= mkInp(q.dv); Race.enter({ car: q.ci, man: !!q.man, mp: this.mp, me: i, inp: q.inp, cam: q.cam ?? 0, mute: 1 }); }); use(Main); Radio.play(a.radio ?? 7, 8);
+    this.w.forEach((w, i) => { use(w); const q = a.p[i]; q.inp ||= mkInp(q.dv); Race.enter({ car: q.ci, man: !!q.man, mp: this.mp, me: i, inp: q.inp, cam: q.cam ?? 0, mute: 1 }); }); use(Main); Radio.play(a.radio ?? 7, 1);
   },
   leave() { for (let i = 1; i < 3; i++) { Snd.ei = i; Snd.engine(false); } Snd.ei = 0; Radio.muffle(false); use(Main); }, blur() { this.pauseNow(); },
   keys() { return this.w.flatMap(w => w.Race.route.slice(-2)); }, restyle(i) { for (const w of this.w) w.Race.gx = i; }, resume() { Radio.pause(true); },
-  pauseNow() { if (this.paused || this.done) return; this.paused = true; this.pi = 0; In.lock(); Radio.pause(true); for (let i = 1; i < 3; i++) { Snd.ei = i; Snd.engine(false); } Snd.ei = 0; },
+  pauseNow() { if (this.paused || this.done) return; this.paused = true; this.i = 0; In.lock(); Radio.pause(true); for (let i = 1; i < 3; i++) { Snd.ei = i; Snd.engine(false); } Snd.ei = 0; },
   rows() { const es = LANG === 'es'; return [T(TX.cont), T(TX.opt), T(TX.full) + ': ' + Full.lab(), T(TX.again), es ? 'CAMBIAR CONDUCTORES' : 'CHANGE DRIVERS', T(TX.quit)]; },
   update() {
     const P = this.a.p; for (const q of P) q.inp.poll(); if (this.radT > 0) this.radT--;
@@ -155,7 +155,7 @@ const Join = {
 };
 // opciones de la carrera de a varios (también las usa la sala online)
 const mpRows = () => { const es = LANG === 'es', yn = es ? ['SÍ', 'NO'] : ['YES', 'NO']; return [
-  { l: TX.world, o: ROUTES.map((_, i) => String(i + 1)), v: OPT.mw | 0, s: v => { OPT.mw = v; }, d: [{ es: 'EL MUNDO DE PROPHECY.', en: 'THE PROPHECY WORLD.' }, { es: 'LA VUELTA AL MUNDO.', en: 'AROUND THE WORLD.' }, { es: 'LA RUEDA DE LA VIDA.', en: 'THE WHEEL OF LIFE.' }][OPT.mw | 0] },
+  { l: TX.world, o: ROUTES.map((_, i) => String(i + 1)), v: OPT.mw | 0, s: v => { OPT.mw = v; }, d: [{ es: 'EL MUNDO DE PROPHECY.', en: 'THE PROPHECY WORLD.' }, { es: 'LA VUELTA AL MUNDO.', en: 'AROUND THE WORLD.' }, { es: 'LA RUEDA DE LA VIDA.', en: 'THE WHEEL OF LIFE.' }, { es: 'LA GIRA SOLAR.', en: 'THE SOLAR TOUR.' }][OPT.mw | 0] },
   { l: TX.cc, o: CCS.slice(0, ccMax()).map(c => c.n), v: Math.min(OPT.mcc ?? 2, ccMax() - 1), s: v => { OPT.mcc = v; }, d: { es: 'LA VELOCIDAD DE TODOS.', en: "EVERYONE'S SPEED." } },
   { l: TX.traf, o: TRF.map((t, i) => (i ? T(t.n) : es ? 'NADA' : 'NONE')), v: OPT.mtraf ?? 2, s: v => { OPT.mtraf = v; }, d: { es: 'LOS DOS VEN LOS MISMOS\nAUTOS.', en: 'BOTH SEE THE SAME CARS.' } },
   { l: { es: 'RIVALES', en: 'RIVALS' }, o: yn, v: OPT.mriv ?? true ? 0 : 1, s: v => { OPT.mriv = !v; }, d: { es: 'EL RESTO DE LA BANDA\nCORRE TAMBIÉN.', en: 'THE REST OF THE GANG\nRACES TOO.' } },
@@ -168,7 +168,7 @@ const SetupM = {
   },
   draw() {
     const es = LANG === 'es', R = mpRows(); sunset(.5, 1.6); chrome(es ? 'CARRERA DE A DOS' : 'RACE FOR TWO', W / 2 + 14, 9, 2, 'mag'); panel(18, 27, W - 36, 122); drawRows(R, this.i); this.a.p.forEach((q, i) => { const D = DRIVERS[q.ci], x = 52 + i * 78; shadow(x, 200, 58, 999); frame('car_' + D.id, 'r' + (Math.floor(Scene.t / 9 + i * 10) % 20), x, 200, .62); text((es ? 'J' : 'P') + (i + 1), x, 207, pale(D.c), { a: 'c' }); });
-    const r = R[this.i]; T2(r ? T(r.d) : es ? 'TODO LISTO.\nFALTA LA MÚSICA.' : 'ALL SET.\nNOW THE MUSIC.', 186, 155, 0xffffff); const go = !r, bx = W / 2 + 38, b = IMG.bar; if (b && go) G.drawImage(b, bx - 6, 194, 164, 22); else plate(bx, 196, 150, 18, 0xff48d0, .8); text(es ? 'ELEGIR RADIO ►' : 'PICK A STATION ►', bx + 75, 201, go ? 0xffffff : 0xd8c0ff, { a: 'c' });
+    const r = R[this.i]; T2(r ? T(r.d) : es ? 'TODO LISTO.\nFALTA LA MÚSICA.' : 'ALL SET.\nNOW THE MUSIC.', 186, 155, 0xffffff); const go = !r, bx = W / 2 + 38; if (go) barra(bx - 4, 195, 158, 19); else plate(bx, 196, 150, 18, 0xff48d0, .8); text(es ? 'ELEGIR RADIO ►' : 'PICK A STATION ►', bx + 75, 201, go ? 0xffffff : 0xd8c0ff, { a: 'c' });
   },
 };
 function drawRows(R, sel) { R.forEach((r, i) => { const y = rowY(i), on = i === sel; if (on) box(24, y - 5, W - 48, 19, 0x6a1890, .55); text(T(r.l), 32, y + 1, on ? 0xffffff : 0xffa8f0); Setup.cells(r).forEach(([x, w], j) => { const s = j === r.v; box(x, y - 4, w, 17, s ? (r.l === TX.cc && j === 3 ? 0xd02040 : 0xc020a0) : 0x160838, s ? .95 : .8); if (s && on) { G.strokeStyle = Scene.t % 20 < 12 ? '#ffffff' : '#ffb0f0'; G.strokeRect(x + .5, y - 3.5, w - 1, 16); } text(r.o[j], x + 6, y + 1, s ? 0xffffff : 0xb8a0e8); }); }); }
@@ -176,7 +176,7 @@ function drawRows(R, sel) { R.forEach((r, i) => { const y = rowY(i), on = i === 
 const Multi = {
   enter() { this.i = this.i || 0; if (Radio.i < 0 || !Radio.want) Radio.play(7); }, items() { const es = LANG === 'es'; return [es ? 'PANTALLA PARTIDA' : 'SPLIT SCREEN', 'ONLINE', T(TX.back)]; },
   back() { home(1); }, update() { if (menu(this, this.items(), 104, 20, 210)) { Snd.play(this.i === 2 ? 'back' : 'ok'); this.i === 2 ? home(1) : this.i === 1 && OPT.help && !Listo.net ? Scene.go(Listo, { to: Online, net: 1, back: [Multi] }) : Scene.go([Join, Online][this.i]); } },
-  draw() { const es = LANG === 'es'; sunset(.35, 3); logo(W / 2, 10, 224); chrome(T(TX.multi), W / 2, 72, 2, 'oro'); panel(W / 2 - 122, 90, 244, 74); drawMenu(this, this.items(), 104, 20, 210); T([{ es: 'DOS EN LA MISMA PANTALLA, CON UN TECLADO O CON MANDOS', en: 'TWO ON ONE SCREEN, WITH ONE KEYBOARD OR WITH PADS' }, { es: 'HASTA OCHO, CADA UNO EN SU PANTALLA', en: 'UP TO EIGHT, EACH ON THEIR OWN SCREEN' }, { es: '', en: '' }][this.i]).split('\n').forEach((s, i) => text(s, W / 2, 178 + i * 11, 0xffffff, { a: 'c', ol: 1 })); },
+  draw() { const es = LANG === 'es'; if (IMG.grupo) { cover('grupo', 1, -4, 1.05 + .015 * Math.sin(Scene.t * .008)); box(0, 0, W, H, 0x0a0220, .58); } else sunset(.35, 3); logo(W / 2, 20, 224); chrome(T(TX.multi), W / 2, 74, 2, 'oro'); panel(W / 2 - 122, 90, 244, 74); drawMenu(this, this.items(), 104, 20, 210); T([{ es: 'DOS EN LA MISMA PANTALLA, CON UN TECLADO O CON MANDOS', en: 'TWO ON ONE SCREEN, WITH ONE KEYBOARD OR WITH PADS' }, { es: 'HASTA OCHO, CADA UNO EN SU PANTALLA', en: 'UP TO EIGHT, EACH ON THEIR OWN SCREEN' }, { es: '', en: '' }][this.i]).split('\n').forEach((s, i) => text(s, W / 2, 178 + i * 11, 0xffffff, { a: 'c', ol: 1 })); },
 };
 
 // ---------- podio ----------

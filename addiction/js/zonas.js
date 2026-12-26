@@ -12,6 +12,9 @@ const RADIO = [
   { f: 'a13', n: 'MIRADA DE ACERO', bpm: 128 }, { f: 'a14', n: 'COSTA INFINITA', bpm: 124 }, { f: 'a15', n: 'NUNCA MORIR', bpm: 128 },
 ];
 
+// de cada tema: compás donde entra el estribillo (dura 16), donde arranca el tema lleno y donde empieza a irse
+const CUE = [[136, 32, 160], [144, 32, 160], [144, 64, 160], [112, 64, 160], [96, 32, 160], [120, 56, 168], [112, 32, 160], [72, 32, 160], [120, 32, 168], [136, 40, 160], [24, 64, 168], [96, 32, 152], [120, 56, 152], [128, 32, 160], [112, 32, 160]];
+
 // ---------- ZONAS ----------
 // road: [claro, oscuro] · rum: banderines · line · neon: borde que late con el tema · hills/curv: carácter del trazado
 // props: [objeto, lado mínimo, lado máximo, peso] · deco: pares al borde cada N segmentos
@@ -108,13 +111,45 @@ const ZONES = {
     props: [[0, 12, 28, 5], [1, 15, 28, 3], [2, 11, 18, 1], [3, 12, 18, 2], [5, 10, 14, 1]], deco: [4, 9.6, 16], float: [1] },
   nirvana:   { trk: 14, n: 'NIRVANA', p: { es: 'EL FIN DE LA RUEDA', en: 'THE END OF THE WHEEL' }, road: [0xd8c8bc, 0xcfbfb3], rum: [0xffd890, 0xffffff], line: 0xffffff, neon: 0xffd890, hills: .35, curv: .7, fx: 'calma',
     props: [[0, 12, 30, 4], [1, 10, 22, 4], [2, 13, 24, 2], [3, 10, 14, 2], [5, 14, 24, 2]], deco: [4, 9.6, 22] },
+  // ---- mundo 4: la gira solar · hacia la izquierda, el Sol · hacia la derecha, el borde del sistema
+  tierra:    { trk: 13, n: { es: 'LA TIERRA', en: 'EARTH' }, p: { es: 'LA COSTA DE LOS COHETES', en: 'ROCKET COAST' }, road: [0x5e566c, 0x565062], rum: [0xff7a20, 0xffffff], line: 0xffffff, neon: 0x40f0ff, hills: .6, curv: .7, fx: 'gull',
+    props: [[0, 10, 28, 6], [1, 18, 32, 2], [2, 13, 24, 2], [3, 12, 15, 1], [4, 13, 24, 2], [5, 10, 14, 1]], deco: [0, 9.6, 14] },
+  venus:     { trk: 0, n: 'VENUS', p: { es: 'NUBES DE ÁCIDO', en: 'ACID CLOUDS' }, road: [0x5c4622, 0x543f1e], rum: [0xffe040, 0x5a2408], line: 0xffffb0, neon: 0xffd020, hills: 1.2, curv: 1.1, fx: 'rayo',
+    props: [[0, 13, 30, 4], [1, 11, 24, 5], [2, 11, 18, 1], [3, 15, 26, 2], [4, 16, 28, 2], [5, 10, 14, 1]], deco: [1, 9.8, 20], float: [4] },
+  luna:      { trk: 5, n: { es: 'LA LUNA', en: 'THE MOON' }, p: { es: 'EL MAR DE LA TRANQUILIDAD', en: 'SEA OF TRANQUILITY' }, road: [0x4c4c66, 0x45455d], rum: [0xffffff, 0x6a40ff], line: 0xffffff, neon: 0x9a70ff, hills: 1.5, curv: .9, fx: 'star',
+    props: [[0, 11, 28, 5], [1, 13, 22, 2], [2, 10, 14, 1], [3, 11, 17, 1], [4, 12, 18, 2], [5, 13, 30, 3]], deco: [4, 9.8, 24] },
+  mercurio:  { trk: 12, n: { es: 'MERCURIO', en: 'MERCURY' }, p: { es: 'EL VECINO DEL SOL', en: "THE SUN'S NEIGHBOUR" }, road: [0x503226, 0x482c21], rum: [0xffb040, 0x2a120c], line: 0xffe0a0, neon: 0xffa030, hills: 1.1, curv: 1.2, fx: 'ember',
+    props: [[0, 11, 28, 4], [1, 12, 20, 2], [2, 13, 22, 2], [3, 12, 28, 4], [4, 13, 20, 2], [5, 10, 14, 1]], deco: null },
+  marte:     { trk: 2, n: { es: 'MARTE', en: 'MARS' }, p: { es: 'EL VOLCÁN MÁS ALTO', en: 'THE TALLEST VOLCANO' }, road: [0x64282c, 0x5a2327], rum: [0xffffff, 0xe03040], line: 0xffe0d0, neon: 0xff60a0, hills: 1.2, curv: 1, fx: 'dust',
+    props: [[0, 13, 32, 4], [1, 14, 26, 2], [2, 13, 20, 2], [3, 11, 16, 2], [4, 11, 26, 4], [5, 10, 13, 1]], deco: null },
+  cinturon:  { trk: 3, n: { es: 'EL CINTURÓN', en: 'THE BELT' }, p: { es: 'UN MILLÓN DE ASTEROIDES', en: 'A MILLION ASTEROIDS' }, road: [0x2e2e54, 0x28284a], rum: [0xffa030, 0x30d0c0], line: 0xffe0a0, neon: 0xffa030, hills: 1.3, curv: 1.4, fx: 'star', space: true,
+    props: [[0, 12, 32, 6], [1, 12, 28, 4], [2, 13, 20, 2], [3, 12, 22, 2], [5, 10, 13, 1]], deco: [4, 9.8, 18], float: [0, 1, 2, 3] },
+  cometas:   { trk: 7, n: { es: 'LOS COMETAS', en: 'THE COMETS' }, p: { es: 'UNA LLUVIA CON COLA', en: 'RAIN WITH A TAIL' }, road: [0x16325e, 0x132c54], rum: [0x40ffb0, 0x40c0ff], line: 0xc0fff0, neon: 0x40ffb0, hills: 1.5, curv: 1.35, fx: 'cometa', space: true,
+    props: [[0, 12, 30, 5], [1, 11, 28, 4], [2, 12, 24, 2], [3, 12, 22, 2], [5, 11, 18, 2]], deco: [4, 9.8, 16], float: [0, 1, 2, 3, 5] },
+  ceres:     { trk: 4, n: 'CERES', p: { es: 'EL PLANETA DE LA SAL', en: 'THE SALT PLANET' }, road: [0x2c3c56, 0x27364e], rum: [0xffffff, 0x30e0a0], line: 0xffffff, neon: 0x50ffc0, hills: .9, curv: 1.2, fx: 'cristal',
+    props: [[0, 13, 28, 3], [1, 14, 28, 3], [2, 11, 26, 5], [3, 12, 18, 1], [4, 12, 18, 1], [5, 10, 14, 1]], deco: [0, 10.2, 22] },
+  jupiter:   { trk: 10, n: { es: 'JÚPITER', en: 'JUPITER' }, p: { es: 'LA GRAN MANCHA ROJA', en: 'THE GREAT RED SPOT' }, road: [0x8c5840, 0x81503a], rum: [0xfff0d0, 0xd04020], line: 0xfff0d0, neon: 0xff7040, hills: 1.6, curv: 1.2, fx: 'cloud',
+    props: [[0, 14, 32, 5], [1, 13, 26, 3], [2, 14, 28, 2], [3, 12, 18, 2], [4, 14, 26, 2], [5, 11, 16, 1]], deco: null, float: [1, 2] },
+  urano:     { trk: 1, n: { es: 'URANO', en: 'URANUS' }, p: { es: 'LLUEVEN DIAMANTES', en: 'DIAMOND RAIN' }, road: [0x5a96a2, 0x528b96], rum: [0xffffff, 0xb080ff], line: 0xffffff, neon: 0x60fff0, hills: .8, curv: 1.35, fx: 'cristal',
+    props: [[0, 11, 28, 5], [1, 13, 30, 3], [2, 12, 22, 3], [4, 14, 24, 2], [5, 10, 14, 1]], deco: [3, 9.8, 16] },
+  solar:     { trk: 8, n: { es: 'EL SOL', en: 'THE SUN' }, p: { es: 'CINCO MIL QUINIENTOS GRADOS', en: '5,500 DEGREES' }, road: [0x601a0a, 0x561608], rum: [0xffe040, 0xff6010], line: 0xfff0a0, neon: 0xffc020, hills: 1.1, curv: 1.3, fx: 'infierno',
+    props: [[0, 13, 32, 5], [1, 15, 28, 3], [2, 11, 26, 4], [4, 12, 18, 1], [5, 10, 14, 1]], deco: [3, 9.8, 18] },
+  saturno:   { trk: 6, n: { es: 'SATURNO', en: 'SATURN' }, p: { es: 'AUTOPISTA DE ANILLOS', en: 'RING HIGHWAY' }, road: [0x6c543a, 0x634d35], rum: [0xffe8a0, 0x8040d0], line: 0xfff0c0, neon: 0xffd060, hills: .3, curv: 1.5, fx: 'oro',
+    props: [[0, 12, 32, 5], [1, 11, 26, 4], [2, 13, 22, 2], [4, 14, 24, 1], [5, 10, 14, 1]], deco: [3, 10, 20], float: [0] },
+  neptuno:   { trk: 11, n: { es: 'NEPTUNO', en: 'NEPTUNE' }, p: { es: 'VIENTOS SUPERSÓNICOS', en: 'SUPERSONIC WINDS' }, road: [0x203e92, 0x1b3786], rum: [0xff70c0, 0xffffff], line: 0xffffff, neon: 0xff60c0, hills: 1.3, curv: 1.25, fx: 'ventisca',
+    props: [[0, 14, 30, 4], [1, 12, 30, 5], [2, 17, 26, 1], [4, 11, 24, 3], [5, 10, 14, 1]], deco: [3, 10.4, 20] },
+  pluton:    { trk: 9, n: { es: 'PLUTÓN', en: 'PLUTO' }, p: { es: 'EL QUE QUEDÓ AFUERA', en: 'THE ONE LEFT OUT' }, road: [0x8a6a7a, 0x806271], rum: [0xff5080, 0xffffff], line: 0xffffff, neon: 0xff7090, hills: 1, curv: 1.1, fx: 'snow',
+    props: [[0, 14, 32, 5], [1, 13, 26, 2], [2, 10, 16, 2], [4, 11, 16, 1], [5, 10, 14, 1]], deco: [3, 9.8, 22] },
+  galaxia:   { trk: 14, n: { es: 'LA VÍA LÁCTEA', en: 'THE MILKY WAY' }, p: { es: 'EL CENTRO DE TODO', en: 'THE CENTRE OF EVERYTHING' }, road: [0x2c1c5e, 0x271854], rum: [0xffd040, 0xff40c0], line: 0xfff0c0, neon: 0xffd040, hills: 1.2, curv: 1.2, fx: 'star', space: true,
+    props: [[0, 13, 32, 5], [1, 13, 30, 3], [2, 12, 26, 4], [3, 13, 22, 2], [5, 11, 16, 1]], deco: [4, 9.8, 18], float: [0, 1, 2, 3] },
 };
-// las tres pirámides: el mundo 1 es el lado A de la cinta, el mundo 2 el lado B y el mundo 3 la rueda de la vida
+// las cuatro pirámides: el mundo 1 es el lado A de la cinta, el mundo 2 el lado B el mundo 3 la rueda de la vida y el mundo 4 el sistema solar
 const ROUTES = [
   [['beach'], ['neon', 'dinero'], ['sol', 'motor', 'funk'], ['deriva', 'turbo', 'groove', 'acero'], ['ruta', 'crucero', 'orbital', 'titan', 'morir']],
   [['baires'], ['iguazu', 'patagonia'], ['rio', 'andes', 'pascua'], ['sabana', 'india', 'fuji', 'vegas'], ['madrid', 'paris', 'londres', 'ny', 'polo']],
-  [['bardo'], ['sanjiva', 'arbuda'], ['kalasutra', 'samghata', 'utpala'], ['raurava', 'tapana', 'pretas', 'mahapadma'], ['avici', 'animales', 'asuras', 'devas', 'nirvana']]];
-const WNAME = [{ n: { es: 'MUNDO 1', en: 'WORLD 1' }, s: { es: 'LADO A: LA PROFECÍA', en: 'SIDE A: THE PROPHECY' } }, { n: { es: 'MUNDO 2', en: 'WORLD 2' }, s: { es: 'LADO B: LA VUELTA AL MUNDO', en: 'SIDE B: AROUND THE WORLD' } }, { n: { es: 'MUNDO 3', en: 'WORLD 3' }, s: { es: 'LA RUEDA DE LA VIDA', en: 'THE WHEEL OF LIFE' } }];
+  [['bardo'], ['sanjiva', 'arbuda'], ['kalasutra', 'samghata', 'utpala'], ['raurava', 'tapana', 'pretas', 'mahapadma'], ['avici', 'animales', 'asuras', 'devas', 'nirvana']],
+  [['tierra'], ['venus', 'luna'], ['mercurio', 'marte', 'cinturon'], ['cometas', 'ceres', 'jupiter', 'urano'], ['solar', 'saturno', 'neptuno', 'pluton', 'galaxia']]];
+const WNAME = [{ n: { es: 'MUNDO 1', en: 'WORLD 1' }, s: { es: 'LADO A: LA PROFECÍA', en: 'SIDE A: THE PROPHECY' } }, { n: { es: 'MUNDO 2', en: 'WORLD 2' }, s: { es: 'LADO B: LA VUELTA AL MUNDO', en: 'SIDE B: AROUND THE WORLD' } }, { n: { es: 'MUNDO 3', en: 'WORLD 3' }, s: { es: 'LA RUEDA DE LA VIDA', en: 'THE WHEEL OF LIFE' } }, { n: { es: 'MUNDO 4', en: 'WORLD 4' }, s: { es: 'LA GIRA SOLAR', en: 'THE SOLAR TOUR' } }];
 const NW = ROUTES.length; let WORLD = 0, ROUTE = ROUTES[0]; const setWorld = w => { WORLD = ROUTES[w | 0] ? w | 0 : 0; ROUTE = ROUTES[WORLD]; }, worldOf = k => Math.max(0, ROUTES.findIndex(r => r.flat().includes(k)));
 const ZKEYS = ROUTES.flat(2);
 
@@ -145,17 +180,26 @@ const INTRO = [
   { im: 'intro2', t: { es: 'ABSTINENCIA', en: 'WITHDRAWAL' }, l: { es: ['LOS DE ARRIBA TAMBIÉN ESTABAN ESCUCHANDO.', 'LLEVABAN MILENIOS BORRANDO MUNDOS SIN BANDA SONORA.', 'ESCUCHARON UN SOLO DISCO Y NO PUDIERON PARAR.'], en: ['THE ONES UPSTAIRS WERE LISTENING TOO.', 'THOUSANDS OF YEARS ERASING WORLDS WITHOUT A SOUNDTRACK.', 'THEY HEARD ONE RECORD AND COULD NOT STOP.'] } },
   { im: 'intro3', t: { es: 'HORA PICO', en: 'RUSH HOUR' }, l: { es: ['BAJARON A BUSCAR MÁS. UN MINI OVNI SOBRE CADA TECHO.', 'EL TAXISTA, EL HELADERO, EL COLECTIVERO. TODOS SONRÍEN.', 'MANEJAN HORRIBLE.'], en: ['THEY CAME DOWN FOR MORE. ONE MINI UFO OVER EVERY ROOF.', 'THE CABBIE, THE ICE CREAM GUY, THE BUS DRIVER. ALL SMILES.', 'THEY DRIVE TERRIBLY.'] } },
   { im: 'intro4', t: { es: 'LA CINTA', en: 'THE TAPE' }, l: { es: ['QUEDA UNA CINTA: LAS QUINCE PISTAS, REMEZCLADAS.', 'HAY QUE HACERLA SONAR DESDE LA ANTENA DEL FINAL DE LA RUTA.', 'PASALES CERCA CON LA RADIO FUERTE Y SE LIBERAN.'], en: ['ONE TAPE IS LEFT: THE FIFTEEN TRACKS, REMIXED.', 'IT HAS TO PLAY FROM THE ANTENNA AT THE END OF THE ROAD.', 'PASS THEM CLOSE WITH THE RADIO LOUD AND THEY GO FREE.'] } },
-  { im: 'line', t: { es: 'OCHO MELÓMANOS', en: 'EIGHT MUSIC LOVERS' }, l: { es: ['OCHO CONDUCTORES. OCHO AUTOS. UNA SOLA CINTA.', 'SI FRENÁS, SE CORTA LA MÚSICA.', 'NO FRENES.'], en: ['EIGHT DRIVERS. EIGHT CARS. ONE TAPE.', 'IF YOU STOP, THE MUSIC STOPS.', 'DO NOT STOP.'] } },
+  { im: 'grupo', t: { es: 'OCHO MELÓMANOS', en: 'EIGHT MUSIC LOVERS' }, l: { es: ['OCHO CONDUCTORES. OCHO AUTOS. UNA SOLA CINTA.', 'SI FRENÁS, SE CORTA LA MÚSICA.', 'NO FRENES.'], en: ['EIGHT DRIVERS. EIGHT CARS. ONE TAPE.', 'IF YOU STOP, THE MUSIC STOPS.', 'DO NOT STOP.'] } },
 ];
 const INTRO2 = [
   { im: 'intro5', t: { es: 'EL LADO B', en: 'SIDE B' }, l: { es: ['LA ANTENA SONÓ TAN FUERTE QUE SE ESCUCHÓ EN TODO EL PLANETA.', 'BAJARON MÁS. MUCHOS MÁS. AHORA ES HORA PICO EN EL MUNDO ENTERO.', 'PERO LA CINTA TIENE OTRO LADO.'], en: ['THE ANTENNA PLAYED SO LOUD THE WHOLE PLANET HEARD IT.', 'MORE CAME DOWN. MANY MORE. NOW IT IS RUSH HOUR EVERYWHERE.', 'BUT THE TAPE HAS ANOTHER SIDE.'] } },
-  { im: 'line', t: { es: 'LA VUELTA AL MUNDO', en: 'AROUND THE WORLD' }, l: { es: ['QUINCE PARADAS. CINCO ANTENAS. LA MISMA RADIO.', 'EL PLANETA ES REDONDO: SI SEGUÍS DERECHO, VOLVÉS.', 'NO FRENES.'], en: ['FIFTEEN STOPS. FIVE ANTENNAS. THE SAME RADIO.', 'THE PLANET IS ROUND: KEEP GOING AND YOU COME BACK.', 'DO NOT STOP.'] } },
+  { im: 'grupo_i', t: { es: 'LA VUELTA AL MUNDO', en: 'AROUND THE WORLD' }, l: { es: ['QUINCE PARADAS. CINCO ANTENAS. LA MISMA RADIO.', 'EL PLANETA ES REDONDO: SI SEGUÍS DERECHO, VOLVÉS.', 'NO FRENES.'], en: ['FIFTEEN STOPS. FIVE ANTENNAS. THE SAME RADIO.', 'THE PLANET IS ROUND: KEEP GOING AND YOU COME BACK.', 'DO NOT STOP.'] } },
 ];
 const INTRO3 = [
   { im: 'intro6', t: { es: 'LA RUEDA', en: 'THE WHEEL' }, l: { es: ['TERMINÓ EL LADO B Y LA CINTA SIGUIÓ GIRANDO SOLA.', 'RESULTA QUE EL UNIVERSO ENTERO GIRA, IGUAL QUE UN DISCO.', 'Y EN ALGUNOS SURCOS HACE MUCHO CALOR.'], en: ['SIDE B ENDED AND THE TAPE KEPT SPINNING BY ITSELF.', 'IT TURNS OUT THE WHOLE UNIVERSE SPINS, JUST LIKE A RECORD.', 'AND SOME OF THE GROOVES ARE VERY HOT.'] } },
-  { im: 'line', t: { es: 'SEIS MUNDOS', en: 'SIX REALMS' }, l: { es: ['LOS DE ARRIBA YA LLEGARON AHÍ ABAJO. HASTA LOS DEMONIOS SONRÍEN.', 'DE LA RUEDA SE SALE DE UNA SOLA FORMA: ESCUCHÁNDOLA ENTERA.', 'NO FRENES.'], en: ['THE ONES UPSTAIRS ARE DOWN THERE TOO. EVEN THE DEMONS SMILE.', 'THERE IS ONE WAY OFF THE WHEEL: HEAR ALL OF IT.', 'DO NOT STOP.'] } },
+  { im: 'grupo_d', t: { es: 'SEIS MUNDOS', en: 'SIX REALMS' }, l: { es: ['LOS DE ARRIBA YA LLEGARON AHÍ ABAJO. HASTA LOS DEMONIOS SONRÍEN.', 'DE LA RUEDA SE SALE DE UNA SOLA FORMA: ESCUCHÁNDOLA ENTERA.', 'NO FRENES.'], en: ['THE ONES UPSTAIRS ARE DOWN THERE TOO. EVEN THE DEMONS SMILE.', 'THERE IS ONE WAY OFF THE WHEEL: HEAR ALL OF IT.', 'DO NOT STOP.'] } },
+];
+const INTRO4 = [
+  { im: 'intro7', t: { es: 'LA GIRA SOLAR', en: 'THE SOLAR TOUR' }, l: { es: ['LA TIERRA YA BAILA ENTERA. ENTONCES LLEGÓ UN PEDIDO DE MÁS LEJOS.', 'VENUS, SATURNO, HASTA PLUTÓN: TODOS QUIEREN LA CINTA.', 'LOS DE ARRIBA PUSIERON LA RUTA. ES DE NEÓN, OBVIO.'], en: ['THE WHOLE EARTH IS DANCING. THEN A REQUEST CAME FROM FURTHER OUT.', 'VENUS, SATURN, EVEN PLUTO: THEY ALL WANT THE TAPE.', 'THE ONES UPSTAIRS BUILT THE ROAD. IT IS NEON, OF COURSE.'] } },
+  { im: 'grupo', t: { es: 'QUINCE PARADAS', en: 'FIFTEEN STOPS' }, l: { es: ['A LA IZQUIERDA, EL SOL. A LA DERECHA, EL BORDE DE TODO.', 'EN EL ESPACIO NO HAY SONIDO: SUBÍ LA RADIO.', 'NO FRENES.'], en: ['TO THE LEFT, THE SUN. TO THE RIGHT, THE EDGE OF EVERYTHING.', 'THERE IS NO SOUND IN SPACE: TURN UP THE RADIO.', 'DO NOT STOP.'] } },
 ];
 const GOALS = {
+  solar: { es: ['EL SOL PUSO EL TEMA Y SE ACERCARON TODOS LOS PLANETAS.', 'POR UNA NOCHE NADIE GIRÓ ALREDEDOR DE NADIE. BAILARON.'], en: ['THE SUN PUT THE TRACK ON AND ALL THE PLANETS CAME CLOSER.', 'FOR ONE NIGHT NOBODY WENT AROUND ANYBODY. THEY JUST DANCED.'] },
+  saturno: { es: ['LOS ANILLOS SIEMPRE TUVIERON SURCOS. NADIE LES HABÍA APOYADO UNA PÚA.', 'ES EL DISCO MÁS GRANDE DEL SISTEMA. SUENA IMPECABLE.'], en: ['THE RINGS ALWAYS HAD GROOVES. NOBODY HAD EVER PUT A NEEDLE ON THEM.', 'IT IS THE BIGGEST RECORD IN THE SYSTEM. IT SOUNDS PERFECT.'] },
+  neptuno: { es: ['LAS OLAS LLEVABAN SIGLOS CONGELADAS, JUSTO ANTES DE ROMPER.', 'SONÓ EL ESTRIBILLO Y ROMPIERON TODAS JUNTAS.'], en: ['THE WAVES HAD BEEN FROZEN FOR CENTURIES, JUST BEFORE BREAKING.', 'THE CHORUS HIT AND THEY ALL BROKE AT ONCE.'] },
+  pluton: { es: ['LE DIJERON QUE YA NO ERA UN PLANETA Y DEJARON DE INVITARLO.', 'HOY LA FIESTA ES EN SU CASA. VINIERON LOS OTROS OCHO.'], en: ['THEY TOLD HIM HE WAS NOT A PLANET AND STOPPED INVITING HIM.', 'TONIGHT THE PARTY IS AT HIS PLACE. THE OTHER EIGHT CAME.'] },
+  galaxia: { es: ['EN EL CENTRO DE TODO HAY UN AGUJERO NEGRO QUE GIRA. COMO UN DISCO.', 'LA VÍA LÁCTEA ERA ESTO: LO QUE SE VE CUANDO SUENA FUERTE.'], en: ['AT THE CENTRE OF EVERYTHING A BLACK HOLE SPINS. LIKE A RECORD.', 'SO THAT IS THE MILKY WAY: WHAT LOUD MUSIC LOOKS LIKE.'] },
   avici: { es: ['AVICI QUIERE DECIR SIN PAUSA. LLEVABA UNA ETERNIDAD SIN PARAR.', 'NADIE LES HABÍA DICHO QUE, CON MÚSICA, ESO ES UNA FIESTA.'], en: ['AVICI MEANS WITHOUT A BREAK. IT HAD BEEN GOING FOR ETERNITY.', 'NOBODY HAD TOLD THEM THAT, WITH MUSIC, THAT IS A PARTY.'] },
   animales: { es: ['LA BALLENA CANTÓ EL ESTRIBILLO Y LO AGARRARON TODOS.', 'ACÁ NADIE PIENSA DEMASIADO. POR ESO BAILAN TAN BIEN.'], en: ['THE WHALE SANG THE CHORUS AND EVERYONE PICKED IT UP.', 'NOBODY HERE THINKS TOO MUCH. THAT IS WHY THEY DANCE SO WELL.'] },
   asuras: { es: ['LLEVABAN MIL GUERRAS POR UN ÁRBOL QUE DA FRUTA PARA LOS DE ARRIBA.', 'COLGARON LA ANTENA AHÍ. AHORA PELEAN POR EL MEJOR LUGAR DE LA PISTA.'], en: ['A THOUSAND WARS OVER A TREE THAT ONLY FRUITS FOR THE ONES ABOVE.', 'THEY HUNG THE ANTENNA THERE. NOW THEY FIGHT FOR THE BEST DANCING SPOT.'] },
@@ -201,6 +245,16 @@ const ENDS3 = {
   humana: { es: 'HUMANA CRUZÓ EL INFIERNO DOS VECES. LA SEGUNDA, POR EL PAISAJE.', en: 'WOMAN CROSSED HELL TWICE. THE SECOND TIME, FOR THE VIEW.' },
   palmera: { es: 'PALMERA BUSCÓ UN ÁRBOL PARA SENTARSE A MEDITAR. ERA ELLA.', en: 'PALM LOOKED FOR A TREE TO MEDITATE UNDER. IT WAS HER.' },
   palmero: { es: 'PALMERO SE DESPRENDIÓ DE TODO LO MATERIAL. EL BIGOTE NO CUENTA.', en: 'PALMO LET GO OF ALL MATERIAL THINGS. THE MUSTACHE DOES NOT COUNT.' },
+};
+const ENDS4 = {
+  tacho: { es: 'TACHO JUNTÓ TODA LA BASURA ESPACIAL. TARDÓ UN RATO. HABÍA MUCHA.', en: 'TRASH PICKED UP ALL THE SPACE JUNK. IT TOOK A WHILE. THERE WAS A LOT.' },
+  tacha: { es: 'TACHA LE ATÓ UN MOÑO A SATURNO. COMBINA CON LOS ANILLOS.', en: 'TRASHA TIED A BOW ON SATURN. IT GOES WELL WITH THE RINGS.' },
+  gato: { es: 'GATO MIRÓ FIJO AL AGUJERO NEGRO UNA HORA. EL AGUJERO NEGRO PARPADEÓ.', en: 'CAT STARED AT THE BLACK HOLE FOR AN HOUR. THE BLACK HOLE BLINKED.' },
+  gata: { es: 'GATA EMPUJÓ UN ASTEROIDE DEL BORDE. LLEGA EN CUATRO MIL AÑOS.', en: 'KITTY PUSHED AN ASTEROID OFF THE EDGE. IT ARRIVES IN FOUR THOUSAND YEARS.' },
+  humano: { es: 'HUMANO DIJO QUE NO LE HACÍA FALTA CASCO. LO DIJO CON EL CASCO PUESTO.', en: 'MAN SAID HE DID NOT NEED A HELMET. HE SAID IT WEARING A HELMET.' },
+  humana: { es: 'HUMANA PLANTÓ UNA BANDERA EN CADA PLANETA. TODAS DICEN: ACÁ HUBO FIESTA.', en: 'WOMAN PLANTED A FLAG ON EVERY PLANET. THEY ALL SAY: THERE WAS A PARTY HERE.' },
+  palmera: { es: 'PALMERA ES EL PRIMER ÁRBOL DE PLUTÓN. YA PIDIÓ UN REGADOR.', en: 'PALM IS THE FIRST TREE ON PLUTO. SHE HAS ALREADY ASKED FOR A WATERING CAN.' },
+  palmero: { es: 'SIN GRAVEDAD, EL BIGOTE DE PALMERO APUNTA PARA ARRIBA. LE GUSTA.', en: 'WITH NO GRAVITY, PALMO\'S MUSTACHE POINTS UP. HE LIKES IT.' },
 };
 const OVER = { es: ['SE CORTÓ LA MÚSICA', 'SIN MÚSICA NO HAY RUTA.'], en: ['THE MUSIC STOPPED', 'NO MUSIC, NO ROAD.'] };
 

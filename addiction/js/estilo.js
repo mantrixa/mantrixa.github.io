@@ -15,7 +15,8 @@ const Gfx = {
   },
   floor(w, b = this.cur) { return b.ok[w] ? Promise.resolve() : b.fl[w] ||= loadImg(w ? 'ground' + (w + 1) : 'ground', 'png', b).then(() => new Promise(ok => Ground.init(w, null, ok, b))).catch(e => { delete b.fl[w]; throw e; }); },
   warm(b) { Luz.warm([...DRIVERS.flatMap(d => ['lej_' + d.id, 'car_' + d.id]), ...TKEYS, ...DRIVERS.map(d => 'x_' + d.id), 'emp', 'p_misc'], b); },
-  rest(b) { this.floor(1, b).then(() => this.floor(2, b)).catch(() => {}); this.warm(b); LAZY.forEach(([k]) => loadImg(k, 'png', b).catch(() => {})); },
+  rest(b) { const w = OPT.world | 0; this.floor(w, b).catch(() => {}); this.world(0, b); this.world(w, b); this.warm(b); LAZY.forEach(([k]) => loadImg(k, 'png', b).catch(() => {})); if (!this.pre && !navigator.connection?.saveData) this.pre = setTimeout(() => Paq.get('emp', this.bank(1 - b.i)).catch(() => {}), 7000); },   // el otro estilo se baja solo, para que el botón BITS responda enseguida
+  world(w, b = this.cur) { ROUTES[w]?.flat().forEach(k => ['bg_', 'n_', 'p_'].forEach(p => loadImg(p + k, 'png', b).catch(() => {}))); },   // un mundo entero: se baja cuando hace falta
   // deja listo también el otro estilo, para las fichas de bits
   dual: 0, prep(w = WORLD) { this.dual = 1; for (const b of [this.bank(0), this.bank(1)]) this.load(null, b).then(() => { this.warm(b); return this.floor(w, b); }).then(() => ROUTES[w][0].forEach(k => this.zone(k, b))).catch(() => {}); },
   zone(k, b) { for (const q of b ? [b] : this.B) if (q && (q === this.cur || q.i === (OPT.gfx | 0) || this.dual)) for (const p of ['bg_', 'n_', 'p_']) loadImg(p + k, 'png', q).catch(() => {}); },
