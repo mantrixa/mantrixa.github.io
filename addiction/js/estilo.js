@@ -1,28 +1,31 @@
-// ADDICTION · estilo: cambia entre los dos juegos de dibujos · 0 ANIME 90S (por defecto) · 1 PRERENDER SNES
+// ADDICTION · estilo: los dos juegos de dibujos, con los nombres de Prophecy · 0: 32 BITS, anime (por defecto) · 1: 16 BITS, prerender
 'use strict';
-const GFXN = ['ANIME 90S', 'PRERENDER SNES'];
+const GFXN = ['32 BITS · ANIME', '16 BITS · PRERENDER'];
 const Gfx = {
-  a: true, B: [], cur: null,
-  bank(i) { return this.B[i] ||= { IMG: {}, META: Object.assign({}, i ? ATLAS_S : ATLAS_A), ZI: i ? ZINFO_S : ZINFO_A, S: {}, no: new Set(i ? ['p_misc', 'mir'] : ['p_misc']), tex: {}, ok: ROUTES.map(() => false), g: {}, zc: {}, up: false }; },
-  set(i) {
-    const o = this.cur, b = this.bank(i ? 1 : 0); if (o) for (const k of SHARED) if (o.IMG[k]) b.IMG[k] = o.IMG[k];
-    this.cur = b; this.a = !i; IMG = b.IMG; META = b.META; ZINFO = b.ZI; ZC = b.zc; Ground.tex = b.tex; Ground.ok = b.ok; Gates.c = b.g; Luz.S = b.S; Luz.no = b.no; Luz.q = []; Luz.ask = new Set(); LZ = null; if (b.up) this.rest(b);
-  },
+  a: true, B: [], cur: null, SH: {},   // SH: dibujos que son iguales en los dos
+  bank(i) { return this.B[i] ||= { i, a: !i, IMG: Object.create(this.SH), META: Object.assign({}, i ? ATLAS_S : ATLAS_A), ZI: i ? ZINFO_S : ZINFO_A, S: {}, no: new Set(i ? ['p_misc', 'mir'] : ['p_misc']), q: [], ask: new Set(), fly: {}, fl: {}, tex: {}, ok: ROUTES.map(() => false), g: {}, zc: {}, up: false, p: 0 }; },
+  // pasa de un juego al otro: solo cambia a quién miran los demás, así se puede hacer en plena carrera
+  use(b) { if (this.cur === b) return; this.cur = b; this.a = b.a; IMG = b.IMG; META = b.META; ZINFO = b.ZI; ZC = b.zc; Ground.tex = b.tex; Ground.ok = b.ok; Gates.c = b.g; Luz.S = b.S; Luz.no = b.no; Luz.q = b.q; LZ = null; },
+  in(b, fn) { const o = this.cur; if (o === b) return fn(); const l = LZ; this.use(b); try { return fn(); } finally { this.use(o); LZ = l; } },
+  set(i) { this.use(this.bank(i ? 1 : 0)); if (this.cur.up) this.rest(this.cur); },
   // lo que hace falta para jugar, y después lo demás de fondo
-  load(step) {
-    const b = this.cur; if (b.up) return Promise.resolve(); let n = 0, on = true; const N = ESSENTIAL.length + 15, say = () => step?.(Math.min(1, this.a ? .75 * (Paq.p.base || 0) + .25 * n / N : n / N)), tick = () => { n++; say(); }, run = () => { if (on) { say(); setTimeout(run, 80); } }; run();
-    return Promise.all(ESSENTIAL.map(([k, e]) => loadImg(k, e).catch(() => {}).then(tick))).then(() => new Promise(ok => Ground.init(0, tick, ok))).then(() => { on = false; mkBills(); b.up = true; this.rest(b); });
+  load(step, b = this.cur) {
+    if (b.up) return Promise.resolve(); if (step) b.say = step; if (b.ld) return b.ld; let n = 0; const N = ESSENTIAL.length + 15, k = Paq.name('base', b), say = () => { b.p = Math.min(1, .75 * (Paq.p[k] || 0) + .25 * n / N); b.say?.(b.p); }, tick = () => { n++; say(); }, tm = setInterval(say, 80);
+    return b.ld = Promise.all(ESSENTIAL.map(([q]) => loadImg(q, 'png', b).catch(() => {}).then(tick))).then(() => new Promise(ok => Ground.init(0, tick, ok, b))).then(() => { this.in(b, mkBills); b.up = true; b.p = 1; if (this.cur === b) this.rest(b); }).catch(e => { b.ld = null; throw e; }).finally(() => clearInterval(tm));
   },
-  rest(b) {
-    const g = w => (b.ok[w] ? Promise.resolve() : loadImg('ground' + (w + 1)).then(() => { if (this.cur === b && !b.ok[w]) return new Promise(ok => Ground.init(w, null, ok)); })); g(1).then(() => g(2)).catch(() => {});
-    Luz.warm([...DRIVERS.flatMap(d => ['lej_' + d.id, 'car_' + d.id]), ...TKEYS, ...DRIVERS.map(d => 'x_' + d.id), 'emp', 'p_misc']); LAZY.forEach(([k, e]) => loadImg(k, e).catch(() => {}));
-  },
+  floor(w, b = this.cur) { return b.ok[w] ? Promise.resolve() : b.fl[w] ||= loadImg(w ? 'ground' + (w + 1) : 'ground', 'png', b).then(() => new Promise(ok => Ground.init(w, null, ok, b))).catch(e => { delete b.fl[w]; throw e; }); },
+  warm(b) { Luz.warm([...DRIVERS.flatMap(d => ['lej_' + d.id, 'car_' + d.id]), ...TKEYS, ...DRIVERS.map(d => 'x_' + d.id), 'emp', 'p_misc'], b); },
+  rest(b) { this.floor(1, b).then(() => this.floor(2, b)).catch(() => {}); this.warm(b); LAZY.forEach(([k]) => loadImg(k, 'png', b).catch(() => {})); },
+  // deja listo también el otro estilo, para las fichas de bits
+  dual: 0, prep(w = WORLD) { this.dual = 1; for (const b of [this.bank(0), this.bank(1)]) this.load(null, b).then(() => { this.warm(b); return this.floor(w, b); }).then(() => ROUTES[w][0].forEach(k => this.zone(k, b))).catch(() => {}); },
+  zone(k, b) { for (const q of b ? [b] : this.B) if (q && (q === this.cur || q.i === (OPT.gfx | 0) || this.dual)) for (const p of ['bg_', 'n_', 'p_']) loadImg(p + k, 'png', q).catch(() => {}); },
+  ready(b, L = []) { return b.up && b.ok[WORLD] && L.every(k => b.IMG['bg_' + k] && b.IMG['p_' + k]); },
 };
 // baile: en anime son doce cuadros, en prerender seis
 const dance = (id, k = 0) => 'w' + Math.floor(Radio.beat() * 3 + k) % (META['x_' + id].w11 ? 12 : 6);
-// pantalla de cambio de estilo
+// pantalla de cambio de estilo · u: la carrera que quedó en pausa abajo
 const Carga = {
-  enter(a = {}) { this.p = 0; this.d = 0; this.back = a; Gfx.set(OPT.gfx | 0); Gfx.load(p => { this.p = p; }).catch(() => {}).then(() => { this.p = 1; this.d = 1; }); },
-  update() { if (this.d && Scene.t > 24) Scene.go(Options, this.back); },
+  enter(a = {}) { this.p = 0; this.d = 0; this.back_ = a; const u = this.u = Scene.under(), b = Gfx.bank(OPT.gfx | 0); Gfx.set(OPT.gfx | 0); Gfx.load(p => { this.p = p; }, b).then(() => (u ? Gfx.floor(WORLD, b).then(() => Promise.all(u.keys().flatMap(k => ['bg_', 'n_', 'p_'].map(p => loadImg(p + k, 'png', b))))) : 0)).catch(() => {}).then(() => { this.p = 1; this.d = 1; u?.restyle(OPT.gfx | 0); }); },
+  update() { if (this.d && Scene.t > 24) Scene.to(Options, this.back_); },
   draw() { box(0, 0, W, H, 0x05010d); for (let y = 0; y < H; y += 3) box(0, y, W, 1, 0x1a0838, .5); chrome(GFXN[OPT.gfx | 0], W / 2, 78, 3, OPT.gfx ? 'cian' : 'mag'); box(W / 2 - 81, 126, 162, 8, 0x5a2aa8); box(W / 2 - 80, 127, 160, 6, 0x0c0428); box(W / 2 - 80, 127, Math.round(160 * this.p), 6, 0xff48d0); },
 };

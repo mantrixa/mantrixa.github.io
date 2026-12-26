@@ -19,13 +19,15 @@ const seedOf = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c
 const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const hsh = n => { n = Math.imul(n ^ 0x5bd1e995, 0x5bd1e995); n ^= n >>> 13; n = Math.imul(n, 0x5bd1e995); return (n ^ n >>> 15) >>> 0; };
 
+// lo más ancho que es un objeto en los dos estilos: así ninguno pisa la ruta al cambiar de bits
+const ancho = (at, k) => Math.max(...[ATLAS_A, ATLAS_S].map(A => { const f = A[at] && A[at][k]; return f ? f[2] / f[3] : 0; }));
 let Track = {
   segs: [], zones: [], fork: null, goalZ: 0,
   reset(key) { this.segs = []; this.zones = []; this.fork = null; this.goalZ = 0; this.add(key, 0); },
   // agrega una zona entera (y su bifurcación, o la llegada si es la última)
   add(key, row) {
     const Z = ZONES[key], S = this.segs, r = rng(seedOf(key) + 11), zi = this.zones.length, i0 = S.length; let y = i0 ? S[i0 - 1].y : 0; const y0 = y;
-    this.zones.push({ key, row, z0: i0 * SEG, i0, Z, I: ZINFO[key] });
+    this.zones.push({ key, row, z0: i0 * SEG, i0, Z });
     const push = (c, yy) => { const s = { y: yy, c, s: 0, oth: 0, zi, mix: 0, pr: [] }; S.push(s); return s; };
     const sec = (en, ho, le, c, dy) => { const n = en + ho + le, a = y; for (let i = 0; i < n; i++) { const k = i < en ? (i / en) ** 2 : i < en + ho ? 1 : 1 - ((i - en - ho) / le) ** 2, t = i / n; push(c * k, a + dy * (.5 - .5 * Math.cos(Math.PI * t))); } y = a + dy; };
     const last = row === 4, L = last ? 1580 : 1680, MAG = [.0020, .0036, .0054, .0074]; sec(20, zi ? 40 : 70, 10, 0, 0);
@@ -42,7 +44,7 @@ let Track = {
     const tot = Z.props.reduce((a, p) => a + p[3], 0), at = 'p_' + key, put = (s, k, x, o = {}) => { const f = (o.at ? META[o.at] : META[at])[k], h = o.h || f[4]; s.pr.push({ at: o.at || at, k, x, h, w: h * f[2] / f[3], fl: !!o.fl, up: o.up || 0, r: o.soft ? 0 : (w => (o.rr ? w * o.rr : w / h > .62 ? w * .4 : Math.min(1.1, w * .3)))(h * f[2] / f[3]) }); };
     const pick = () => { let q = r() * tot; for (const p of Z.props) if ((q -= p[3]) <= 0) return p; return Z.props[0]; };
     this.put = put;
-    const scatter = (s, sd, extra = 0) => { const p = pick(), fl = Z.float && Z.float.includes(p[0]), m_ = META[at][p[0]], hh = m_[4] * (.82 + .36 * r()), ww = hh * m_[2] / m_[3], x = Math.max(p[1] + (p[2] - p[1]) * r() ** 1.5, ww / hh > .62 ? 8.1 + ww * .5 : Math.max(9, 7.8 + ww * .34)) + extra; put(s, p[0], sd * x, { fl: r() < .5, up: fl ? 1.5 + r() * 9 : Z.space && !fl ? 0 : 0, soft: fl, h: hh }); };
+    const scatter = (s, sd, extra = 0) => { const p = pick(), fl = Z.float && Z.float.includes(p[0]), m_ = META[at][p[0]], hh = m_[4] * (.82 + .36 * r()), ww = hh * ancho(at, p[0]), x = Math.max(p[1] + (p[2] - p[1]) * r() ** 1.5, ww / hh > .62 ? 8.1 + ww * .5 : Math.max(9, 7.8 + ww * .34)) + extra; put(s, p[0], sd * x, { fl: r() < .5, up: fl ? 1.5 + r() * 9 : Z.space && !fl ? 0 : 0, soft: fl, h: hh }); };
     const E = S.length, dens = Z.space ? .15 : .25;
     for (let i = i0 + (zi ? 6 : 26); i < E; i++) {
       const s = S[i], j = i - i0; if (Z.deco && j % Z.deco[2] === 0) { put(s, Z.deco[0], -Z.deco[1], { rr: .16 }); put(s, Z.deco[0], Z.deco[1], { fl: 1, rr: .16 }); }
@@ -81,8 +83,8 @@ const mixc = (a, b, f) => { const i = 256 - f; return (0xff000000 | (((a & 0xff0
 const shade = (c, k) => { const f = v => clamp(v * k, 0, 255) | 0; return (0xff000000 | f(c >> 16 & 255) << 16 | f(c >> 8 & 255) << 8 | f(c & 255)) >>> 0; };
 const Ground = {
   tex: {}, ok: ROUTES.map(() => false),
-  init(w = 0, step, done) {   // pisos de 256x256 con versiones reducidas para lo lejano, y una más oscura para las franjas
-    const TX_ = this.tex, OK = this.ok, im = IMG[w ? 'ground' + (w + 1) : 'ground'], c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  init(w = 0, step, done, b = Gfx.cur) {   // pisos de 256x256 con versiones reducidas para lo lejano, y una más oscura para las franjas
+    const TX_ = b.tex, OK = b.ok, im = b.IMG[w ? 'ground' + (w + 1) : 'ground'], c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
     const one = (k, i) => {
       const d = new Uint32Array(g.getImageData((i % 5) * 256, Math.floor(i / 5) * 256, 256, 256).data.buffer), lv = [d]; let n = 256;
       while (n > 4) { const s = lv[lv.length - 1], m = n >> 1, o = new Uint32Array(m * m); for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) { let r = 0, gg = 0, b = 0; for (const p of [s[y * 2 * n + x * 2], s[y * 2 * n + x * 2 + 1], s[(y * 2 + 1) * n + x * 2], s[(y * 2 + 1) * n + x * 2 + 1]]) { r += p & 255; gg += p >> 8 & 255; b += p >> 16 & 255; } o[y * m + x] = (0xff000000 | (b >> 2) << 16 | (gg >> 2) << 8 | r >> 2) >>> 0; } lv.push(o); n = m; }

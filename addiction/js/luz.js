@@ -7,7 +7,7 @@ const REFL = { neon: .2, turbo: .18, ny: .2, acero: .2, londres: .2, polo: .14, 
 const NA = 1024, INKN = NA + 1, GLOWN = NA + 2, FLATN = NA + 3;   // anime: 32x32 direcciones, y aparte la tinta, los faros y los dibujos que ya traen su sombra
 let LZ = null;   // la luz con la que se dibuja ahora · null: sin tocar (menús)
 const Luz = {
-  S: {}, q: [], on: true, no: new Set(['p_misc', 'mir']), ask: new Set(),
+  S: {}, q: [], on: true, no: new Set(['p_misc', 'mir']), 
   // prepara una hoja: colores y direcciones a mano
   sheet(at, now) {
     const s = this.S[at]; if (s) return s; const im = IMG[at], v = IMG['v' + at]; if (!im) return null; if (!v && !this.no.has(at)) { this.warm([at]); return null; } if (!now) { if (!this.q.includes(at)) this.q.push(at); return null; }
@@ -16,10 +16,11 @@ const Luz = {
     else if (v) { g.clearRect(0, 0, w, h); g.drawImage(v, 0, 0); const d = g.getImageData(0, 0, w, h).data; for (let i = 0; i < n.length; i++) if (px[i] >>> 24) n[i] = d[i * 4] || 1 + 6 + NC * 6; } else for (let i = 0; i < n.length; i++) if (px[i] >>> 24) n[i] = 1 + 6 + NC * 7;
     // los faros de atrás no dependen del sol: brillan con luz propia
     if (/^(car|lej)_/.test(at) && !at.endsWith('humana')) { const R = at[0] === 'c' ? 12 : 8; for (const k in META[at]) { const f = META[at][k]; if (k[0] !== 'd' || !f[6]) continue; for (const L of f[6].slice(0, 2)) for (let y = Math.max(0, L[1] - R | 0); y < Math.min(f[3], L[1] + R * .8); y++) for (let x = Math.max(0, L[0] - R | 0); x < Math.min(f[2], L[0] + R); x++) { const i = (f[1] + y) * w + f[0] + x, p = px[i], r = p & 255, g2 = p >> 8 & 255, b = p >> 16 & 255; if (n[i] && n[i] !== INKN && (r > (A ? 150 : 195) && r - b > (A ? 85 : 100) && (!A || r - g2 > 70 || g2 > 160) || at.endsWith('gato') && r > 165 && g2 > 135 && r - b > 20) && Math.hypot(x - L[0], y - L[1]) < R) n[i] = A ? GLOWN : NCL - 1; } } }
+    if (v) delete IMG['v' + at];   // ya está leída: libera memoria
     return this.S[at] = { px, n, w, v: !!v };
   },
-  tick() { if (this.q.length) { const at = this.q.shift(); this.sheet(at, 1); } },   // de a una por cuadro, para no trabar
-  warm(L) { for (const at of L) { if (this.S[at] || this.ask.has(at)) continue; this.ask.add(at); const go = () => { this.ask.delete(at); if (!this.S[at] && !this.q.includes(at)) this.q.push(at); }; Promise.all([loadImg(at), this.no.has(at) ? 0 : loadImg('v' + at).catch(() => { this.no.add(at); })]).then(go).catch(() => { this.ask.delete(at); }); } },
+  tick() { let b = Gfx.cur; if (!b) return; if (!b.q.length) { b = Gfx.B.find(o => o && o.q.length); if (b && (Scene.cur === Race || Scene.cur === Split) && Scene.t % 40) return; } if (b) { const at = b.q.shift(); Gfx.in(b, () => this.sheet(at, 1)); } },   // de a una por cuadro, para no trabar (y las del otro estilo, sin apuro)
+  warm(L, b = Gfx.cur) { for (const at of L) { if (b.S[at] || b.ask.has(at)) continue; b.ask.add(at); const go = () => { b.ask.delete(at); if (!b.S[at] && !b.q.includes(at)) b.q.push(at); }; Promise.all([loadImg(at, 'png', b), b.no.has(at) ? 0 : loadImg('v' + at, 'png', b).catch(() => { b.no.add(at); })]).then(go).catch(() => { b.ask.delete(at); }); } },
   mk() { return { k: '', ver: 0, C: new Float32Array((NA + 4) * 8), F: new Map(), sun: [0, .6, -.8], suk: 1, d: 0, refl: 0, sh: [0, 0, 0] }; },
   // calcula la luz de este cuadro · A y B: zona y zona anterior mientras se funden
   scene(o, ka, kb, f, bg, pulse) {
