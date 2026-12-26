@@ -207,7 +207,7 @@ const OVER = { es: ['SE CORTÓ LA MÚSICA', 'SIN MÚSICA NO HAY RUTA.'], en: ['T
 const TX = {
   full: { es: 'PANTALLA COMPLETA', en: 'FULLSCREEN' },
   start: { es: 'PULSÁ ENTER', en: 'PRESS ENTER' }, startP: { es: 'PULSÁ START', en: 'PRESS START' }, startT: { es: 'TOCÁ LA PANTALLA', en: 'TAP THE SCREEN' },
-  setup: { es: 'TU CARRERA', en: 'YOUR RACE' }, mode: { es: 'MODO', en: 'MODE' }, cc: { es: 'MOTOR', en: 'ENGINE' }, traf: { es: 'TRÁFICO', en: 'TRAFFIC' }, box: { es: 'CAJA', en: 'GEARBOX' },
+  setup: { es: 'TU CARRERA', en: 'YOUR RACE' }, mode: { es: 'MODO', en: 'MODE' }, cc: { es: 'MOTOR', en: 'ENGINE' }, traf: { es: 'TRÁFICO', en: 'TRAFFIC' }, box: { es: 'CAJA', en: 'GEARBOX' }, items: { es: 'ÍTEMS', en: 'ITEMS' },
   race: { es: 'CORRER', en: 'RACE' }, world: { es: 'MUNDO', en: 'WORLD' }, selw: { es: 'ELEGÍ TU MUNDO', en: 'CHOOSE YOUR WORLD' }, multi: { es: 'MULTIJUGADOR', en: 'MULTIPLAYER' }, album: { es: 'LA RADIO', en: 'THE RADIO' }, rec: { es: 'RÉCORDS', en: 'RECORDS' }, opt: { es: 'OPCIONES', en: 'OPTIONS' }, story: { es: 'LA HISTORIA', en: 'THE STORY' },
   sel: { es: 'ELEGÍ TU CONDUCTOR', en: 'CHOOSE YOUR DRIVER' }, tune: { es: 'ELEGÍ TU RADIO', en: 'TUNE YOUR RADIO' }, tuning: { es: 'SINTONIZANDO', en: 'TUNING' },
   time: { es: 'TIEMPO', en: 'TIME' }, score: { es: 'PUNTOS', en: 'SCORE' }, zone: { es: 'ZONA', en: 'ZONE' }, ext: { es: '¡TIEMPO EXTRA!', en: 'EXTENDED PLAY!' }, free: { es: '¡LIBRE!', en: 'FREE!' },

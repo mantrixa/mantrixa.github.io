@@ -16,7 +16,7 @@ const saveOpt = () => { LANG = OPT.lang; Store.set('opt', OPT); Snd.vol(); };
 let GT = 0;   // cuadros mostrados (lo usan los filtros)
 const rndi = (a, b) => Math.floor(rnd(a, b + 1)), pick = a => a[Math.floor(Math.random() * a.length)], chance = p => Math.random() < p;
 const FILTER_OK = (() => { try { const g = document.createElement('canvas').getContext('2d'); g.filter = 'blur(1px)'; return g.filter === 'blur(1px)'; } catch (e) { return false; } })();
-const TVN = { es: ['NINGUNO', 'SCANLINES', 'CRT', 'VHS', 'LCD', 'SUAVIZADO', 'NEÓN', 'PORTÁTIL', 'CINTA GASTADA', 'DATAMOSH'], en: ['NONE', 'SCANLINES', 'CRT', 'VHS', 'LCD', 'SMOOTH', 'NEON', 'POCKET', 'WORN TAPE', 'DATAMOSH'] };
+const TVN = { es: ['NINGUNO', 'SCANLINES', 'CRT', 'VHS', 'LCD', 'SUAVIZADO', 'NEÓN', 'PORTÁTIL', 'CINTA GASTADA', 'DATAMOSH', 'FILM ANIME 90S'], en: ['NONE', 'SCANLINES', 'CRT', 'VHS', 'LCD', 'SMOOTH', 'NEON', 'POCKET', 'WORN TAPE', 'DATAMOSH', '90S ANIME FILM'] };
 const View = {
   cv: null, g: null, x: 0, y: 0, s: 1, k: 1, pats: {}, frame: null, tints: null, src: null,   // src: otra imagen para mostrar en lugar del cuadro del juego (la intro)
   init() { this.cv = $('pantalla'); this.g = this.cv.getContext('2d'); this.disp = document.createElement('canvas'); this.dctx = this.disp.getContext('2d'); addEventListener('resize', () => this.fit()); this.fit(); },
@@ -30,10 +30,10 @@ const View = {
   pat(name, w, h, draw) { if (!this.pats[name]) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); this.pats[name] = this.dctx.createPattern(c, 'repeat'); } return this.pats[name]; },
   flip() {
     GT++; const g = this.g, w = Math.round(W * this.s), h = Math.round(H * this.s), tv = OPT.tv | 0; g.fillStyle = '#05010d'; g.fillRect(0, 0, this.cv.width, this.cv.height); if (tv === 0) { g.imageSmoothingEnabled = false; g.drawImage(this.src || buf, this.x, this.y, w, h); return; }
-    const d = this.dctx, DW = this.disp.width, DH = this.disp.height; let tgt = d;
+    const d = this.dctx, DW = this.disp.width, DH = this.disp.height; let tgt = d; if (tv === 10) { const c = FILM.draw(this.src || buf, DW, DH, this.k); if (c) { g.imageSmoothingEnabled = w !== DW; g.imageSmoothingQuality = 'high'; g.drawImage(c, this.x, this.y, w, h); return; } }
     if (tv === 2 || tv === 3 || tv >= 8) { if (!this.frame) { this.frame = document.createElement('canvas'); this.frame.width = DW; this.frame.height = DH; this.fctx = this.frame.getContext('2d'); } tgt = this.fctx; }
     tgt.setTransform(1, 0, 0, 1, 0, 0); tgt.globalAlpha = 1; tgt.globalCompositeOperation = 'source-over'; tgt.imageSmoothingEnabled = tv === 5 || tv === 6; tgt.imageSmoothingQuality = 'high'; tgt.drawImage(this.src || buf, 0, 0, DW, DH); d.setTransform(1, 0, 0, 1, 0, 0); d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
-    if (tv === 1) this.scanlines(d, .32); else if (tv === 2) this.crt(d, DW, DH); else if (tv === 3) this.vhs(d, DW, DH); else if (tv === 4) this.lcd(d, DW, DH); else if (tv === 6) this.neon(d, DW, DH); else if (tv === 7) this.pocket(d, DW, DH); else if (tv === 8) this.worn(d, DW, DH); else if (tv === 9) this.mosh(d, DW, DH);
+    if (tv === 1) this.scanlines(d, .32); else if (tv === 2) this.crt(d, DW, DH); else if (tv === 3) this.vhs(d, DW, DH); else if (tv === 4) this.lcd(d, DW, DH); else if (tv === 6) this.neon(d, DW, DH); else if (tv === 7) this.pocket(d, DW, DH); else if (tv === 8) this.worn(d, DW, DH); else if (tv === 9) this.mosh(d, DW, DH); else if (tv === 10) FILM.plain(d, this.frame, DW, DH, this.k);
     g.imageSmoothingEnabled = w !== DW; g.imageSmoothingQuality = 'high'; g.drawImage(this.disp, this.x, this.y, w, h);
   },
   // ---- los filtros de tele de Prophecy
