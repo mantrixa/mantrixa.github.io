@@ -1,4 +1,4 @@
-/* Datos y cálculo de «Próxima partida». Sin red ni servidor: todo corre en el teléfono. */
+/* Datos y cálculo de «Nuestras próximas vacaciones». Sin red ni servidor: todo corre en el teléfono. */
 (function (root) {
   'use strict';
 
@@ -53,7 +53,7 @@
     { id: 'mes', q: '¿Cuánto podés apartar por mes sin sufrir?', c: 'Ahorro al mes', orden: 1, o: ['50 €', '100 €', '200 €', '300 €', '500 €'] },
     { id: 'ya', q: '¿Cuánto ponés de entrada?', c: 'De entrada', orden: 1, o: ['Nada, arranco de cero', '100 €', '300 €', '600 €', '1.000 €'] },
     { id: 'conf', q: '¿Cómo querés dormir y comer?', c: 'Comodidad', orden: 1, o: ['Con lo justo', 'Cómodo, sin lujos', 'Dándonos el gusto'] },
-    { id: 'met', q: '¿Qué forma de ahorrar te funciona de verdad?', c: 'Método de ahorro', o: ['Transferencia automática al cobrar', 'Un bote común a la vista', 'Un reto que sube cada mes', 'Recortar un gasto fijo', 'Ingresos extra o vender cosas'] },
+    { id: 'met', q: '¿Qué forma de ahorrar te funciona de verdad?', c: 'Método de ahorro', o: ['Transferencia automática al cobrar', 'Un bote común a la vista', 'Una cuota que sube cada mes', 'Recortar un gasto fijo', 'Ingresos extra o vender cosas'] },
     { id: 'rep', q: '¿Cómo repartimos los gastos?', c: 'Reparto', libre: 2, o: ['Mitad y mitad', 'Según lo que puede apartar cada uno', 'Me da igual'] },
     { id: 'prio', q: 'Si no coincidimos, ¿qué defendés?', c: 'Lo que más pesa', o: ['El lugar', 'La fecha', 'Gastar poco', 'Que sea fácil y tranquilo'] }
   ];
