@@ -47,7 +47,8 @@
       if (!antes && l.a && l.b) ultima = l;
     });
     S.r.sort((x, y) => x.t - y.t);
-    return ultima;
+    /* enlace ya abierto antes: vuelve a mostrar el último resultado, salvo que falte responder */
+    return ultima || (abierta() ? null : cerradas().pop() || null);
   }
   const abierta = () => S.r.find(r => !(r.a && r.b));
   const cerradas = () => S.r.filter(r => r.a && r.b);
