@@ -77,7 +77,7 @@
   const col = i => i ? 'var(--b)' : 'var(--a)';
   const fecha = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 
-  const arte = (id, m) => `img/${id === 'vie' ? 'vie2' : id}${m ? '-m' : ''}.webp`;
+  const arte = (id, m) => `img/${id}-t${m ? 'm' : ''}.webp`;
   function vInicio() {
     const ab = abierta(), ce = cerradas();
     const falta = ab ? (ab.a ? 1 : 0) : null;
@@ -148,11 +148,11 @@
     let w = Math.max(Math.abs(A[0] - B[0]) * 1.35, Math.abs(A[1] - B[1]) * 1.35 * 1.7, 150), h = w / 1.7;
     const cx = (A[0] + B[0]) / 2, cy = (A[1] + B[1]) / 2, x0 = cx - w / 2, y0 = cy - h / 2, e = w / 400;
     const L = Math.hypot(B[0] - A[0], B[1] - A[1]), mx = cx, my = cy - Math.min(L * .28, h * .3);
-    const et = (p, t, c, arriba) => { const izq = p[0] > cx; return `<text x="${p[0] + (izq ? -10 : 10) * e}" y="${p[1] + (arriba ? -10 : 20) * e}" text-anchor="${p[0] + (izq ? -1 : 1) * 130 * e > x0 + w || p[0] - 130 * e < x0 && izq ? 'middle' : izq ? 'end' : 'start'}" font-family="Zen" font-weight="500" font-size="${17 * e}" fill="${c}" stroke="#fff" stroke-width="${5 * e}" paint-order="stroke" stroke-linejoin="round">${t}</text>`; };
+    const et = (p, t, c, arriba) => { const izq = p[0] > cx; return `<text x="${p[0] + (izq ? -10 : 10) * e}" y="${p[1] + (arriba ? -10 : 20) * e}" text-anchor="${p[0] + (izq ? -1 : 1) * 130 * e > x0 + w || p[0] - 130 * e < x0 && izq ? 'middle' : izq ? 'end' : 'start'}" font-family="Kaku" font-weight="500" font-size="${17 * e}" fill="${c}" stroke="#222B3D" stroke-width="${4 * e}" paint-order="stroke" stroke-linejoin="round">${t}</text>`; };
     const abajo = B[1] > A[1];
-    return `<svg class="mapa" viewBox="${x0} ${y0} ${w} ${h}" role="img" aria-label="Mapa con la ruta de Madrid a ${esc(d.n)}"><path d="${Tierra}" fill="#fff" stroke="#C4DAE5" stroke-width="${e}" stroke-linejoin="round"/>
-      <path d="M${A}Q${mx} ${my} ${B}" fill="none" stroke="#E2664F" stroke-width="${2 * e}" stroke-linecap="round" stroke-dasharray="${.1 * e} ${6 * e}"/>
-      <circle cx="${A[0]}" cy="${A[1]}" r="${4.5 * e}" fill="#17384F"/><circle cx="${B[0]}" cy="${B[1]}" r="${6.5 * e}" fill="#E2664F"/>${et(A, 'Madrid', '#17384F', abajo)}${et(B, esc(d.n.split(/ y | por /)[0]), '#17384F', !abajo)}</svg>`;
+    return `<svg class="mapa" viewBox="${x0} ${y0} ${w} ${h}" role="img" aria-label="Mapa con la ruta de Madrid a ${esc(d.n)}"><path d="${Tierra}" fill="#46536C" stroke="#5E6C88" stroke-width="${e}" stroke-linejoin="round"/>
+      <path d="M${A}Q${mx} ${my} ${B}" fill="none" stroke="#EFC4A6" stroke-width="${2 * e}" stroke-linecap="round" stroke-dasharray="${.1 * e} ${6 * e}"/>
+      <circle cx="${A[0]}" cy="${A[1]}" r="${4.5 * e}" fill="#F4EEEA"/><circle cx="${B[0]}" cy="${B[1]}" r="${6.5 * e}" fill="#EFC4A6"/>${et(A, 'Madrid', '#F4EEEA', abajo)}${et(B, esc(d.n.split(/ y | por /)[0]), '#F4EEEA', !abajo)}</svg>`;
   }
 
   const CORTO = { plan: 'los planes', clima: 'el clima', ritmo: 'el ritmo', lejos: 'la distancia', nov: 'la novedad', tope: 'el presupuesto', epoca: 'la época', dias: 'la duración', espera: 'la espera', veto: 'lo que le molesta de un viaje' };
