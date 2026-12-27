@@ -1,6 +1,6 @@
-// ADDICTION · estilo: los dos juegos de dibujos, con los nombres de Prophecy · 0: 32 BITS, anime (por defecto) · 1: 16 BITS, prerender
+// ADDICTION · estilo: los dos juegos de dibujos, 0: 16 BITS, anime (por defecto) · 1: 32 BITS, prerender
 'use strict';
-const GFXN = ['32 BITS · ANIME', '16 BITS · PRERENDER'];
+const BITN = ['16', '32'], GFXN = [BITN[0] + ' BITS · ANIME', BITN[1] + ' BITS · PRERENDER'];
 const Gfx = {
   a: true, B: [], cur: null, SH: {},   // SH: dibujos que son iguales en los dos
   bank(i) { return this.B[i] ||= { i, a: !i, IMG: Object.create(this.SH), META: Object.assign({}, i ? ATLAS_S : ATLAS_A), ZI: i ? ZINFO_S : ZINFO_A, S: {}, no: new Set(i ? ['p_misc', 'mir'] : ['p_misc']), q: [], ask: new Set(), fly: {}, fl: {}, tex: {}, ok: ROUTES.map(() => false), g: {}, zc: {}, up: false, p: 0 }; },

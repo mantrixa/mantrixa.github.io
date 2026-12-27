@@ -1,5 +1,5 @@
 // ADDICTION · piel: el tablero y los menús cambian con los bits, como en Prophecy
-// 32 BITS: entintado y plano, inclinado, color en dos tonos · 16 BITS: placas prerender con bisel, brillo y tornillos
+// 16 BITS (anime): entintado y plano, inclinado, color en dos tonos · 32 BITS (prerender): placas con bisel, brillo y tornillos
 'use strict';
 const rgbOf = c => [c >> 16 & 255, c >> 8 & 255, c & 255], mixN = (a, b, t) => { const A = rgbOf(a), B = rgbOf(b); return Math.round(A[0] + (B[0] - A[0]) * t) << 16 | Math.round(A[1] + (B[1] - A[1]) * t) << 8 | Math.round(A[2] + (B[2] - A[2]) * t); };
 const Piel = {
@@ -55,7 +55,7 @@ function barra(x, y, w, h = 15, c = 0xe828b8) {
   }), x - 1, y - 1);
   const u = ((Scene.t * 3) % 210) / 100; if (u < 1) { const px = Math.round(x + 6 + u * (w - 26)); G.globalAlpha = an ? .4 : .3; G.fillStyle = '#fff'; for (let i = 1; i < h - 1; i++) G.fillRect(px + Math.round((an ? s : 5) * (1 - i / h)), y + i, an ? 5 : 7, 1); G.globalAlpha = 1; }
 }
-// títulos: cromados en 16 bits, planos y entintados en 32
+// títulos: cromados en 32 bits, planos y entintados en 16
 const CHROME = {}, PALS = { mag: ['#ffffff', '#ffb8f4', '#ff2ac0', '#3a0a60', '#6a50ff', '#58e0ff', '#ffffff'], oro: ['#ffffff', '#ffe89a', '#ff9a20', '#5a1030', '#ff5a40', '#ffd27a', '#fff6d8'], cian: ['#ffffff', '#c0fff8', '#30c8ff', '#10205a', '#5060ff', '#90f0ff', '#ffffff'], rojo: ['#ffffff', '#ffc0b0', '#ff3040', '#40081c', '#c02060', '#ff8a70', '#ffffff'], lila: ['#ffffff', '#e4d4ff', '#9a68ff', '#1c0c50', '#6040d0', '#c8a0ff', '#ffffff'] };
 const PLAN = { mag: ['#ffffff', '#ffb4ee', '#ff3cc4', '#7a1890'], oro: ['#ffffff', '#ffec90', '#ffa41c', '#a02818'], cian: ['#ffffff', '#b8fff6', '#28c4f4', '#243c9c'], rojo: ['#ffffff', '#ffc4b4', '#ff3040', '#6c0c34'], lila: ['#ffffff', '#dccaff', '#9560ff', '#3a1c94'] };
 function chrome(str, cx, y, s, pal = 'mag', o = {}) {
@@ -78,7 +78,7 @@ function led(x, y, w, h, c, on = 1) {
   else { box(x, y, w, h, on ? c : 0x1c1048); box(x, y, w, 1, on ? mixN(c, 0xffffff, .6) : 0x3c2a7c); box(x, y, 1, h, on ? mixN(c, 0xffffff, .35) : 0x2c1c60); box(x, y + h - 1, w, 1, on ? mixN(c, 0x000000, .5) : 0x0c0628); }
 }
 
-// ---------- BITS: pasar de 32 a 16 y volver ----------
+// ---------- BITS: pasar de 16 a 32 y volver ----------
 // SELECT en el mando, B en el teclado y el botón BITS en la pantalla · cambia los dibujos, el tablero y los menús
 const [biC, biG] = mkCanvas(W, 224), biS = document.createElement('canvas'); biS.width = W; biS.height = 224; const biH = biS.getContext('2d', { willReadFrequently: true });
 const Bits = {
@@ -99,19 +99,19 @@ const Bits = {
   },
   go(i) { this.wait = -1; this.i = i; biG.drawImage(G.canvas, 0, 0, W, 224, 0, 0, W, 224); OPT.gfx = i; saveOpt(); const r = this.race(); Gfx.set(i); r?.restyle(i); this.t = 1; this.N = Scene.cur === Race || Scene.cur === Split ? 24 : 34; this.msg = 70; Snd.play('bits'); },
   // ficha con patitas
-  pill(x, y) { const i = this.now(), s = (i ? '16' : '32') + ' BITS', c = i ? 0xffc030 : 0x40e8ff; for (let k = 0; k < 7; k++) { box(x + 5 + k * 7, y - 1, 3, 1, i ? 0xffe090 : 0x90f4ff); box(x + 5 + k * 7, y + 14, 3, 1, i ? 0xffe090 : 0x90f4ff); } plate(x, y, 56, 14, c, .9); if (this.msg > 0 && this.msg % 12 < 6) { G.strokeStyle = '#ffffff'; G.strokeRect(x + .5, y + .5, 55, 13); } text(s, x + 28, y + 4, this.msg > 0 && this.msg % 12 < 6 ? c : 0xffffff, { a: 'c' }); },
+  pill(x, y) { const i = this.now(), s = BITN[i] + ' BITS', c = i ? 0x40e8ff : 0xffc030; for (let k = 0; k < 7; k++) { box(x + 5 + k * 7, y - 1, 3, 1, i ? 0x90f4ff : 0xffe090); box(x + 5 + k * 7, y + 14, 3, 1, i ? 0x90f4ff : 0xffe090); } plate(x, y, 56, 14, c, .9); if (this.msg > 0 && this.msg % 12 < 6) { G.strokeStyle = '#ffffff'; G.strokeRect(x + .5, y + .5, 55, 13); } text(s, x + 28, y + 4, this.msg > 0 && this.msg % 12 < 6 ? c : 0xffffff, { a: 'c' }); },
   draw() {
     const q = this.at(); if (q) { this.pill(q[0], q[1] + 1); const k = In.dev === 'touch' ? '' : In.dev === 'pad' ? PADN[In.P.bits[0]] : keyName(In.K.bits[0]); if (k && Scene.cur !== Race) text(k, q[0] - 3, q[1] + 6, 0x90f0ff, { a: 'r', ol: 1 }); }
-    if (this.wait >= 0) { const b = Gfx.bank(this.wait), n = Math.round(100 * (b.up ? 1 : b.p || 0)), s = (LANG === 'es' ? 'CARGANDO ' : 'LOADING ') + (this.wait ? '16' : '32') + ' BITS  ' + n + '%', w = textW(s) + 22; plate(W / 2 - w / 2, H - 25, w, 19, 0xffc030, .95); text(s, W / 2, H - 20, 0xffffff, { a: 'c' }); box(W / 2 - w / 2 + 8, H - 10, (w - 16) * n / 100, 2, 0xffc030); }
+    if (this.wait >= 0) { const b = Gfx.bank(this.wait), n = Math.round(100 * (b.up ? 1 : b.p || 0)), s = (LANG === 'es' ? 'CARGANDO ' : 'LOADING ') + BITN[this.wait] + ' BITS  ' + n + '%', w = textW(s) + 22; plate(W / 2 - w / 2, H - 25, w, 19, 0xffc030, .95); text(s, W / 2, H - 20, 0xffffff, { a: 'c' }); box(W / 2 - w / 2 + 8, H - 10, (w - 16) * n / 100, 2, 0xffc030); }
   },
   // el pase: hacia 32 una línea de barrido va dejando el dibujo nuevo · hacia 16 la imagen se rompe en bloques y se vuelve a armar
   over() {
     const c = G.canvas; if (this.t > 0) {
       const u = this.t / this.N; G.globalAlpha = 1; G.imageSmoothingEnabled = false;
-      if (!this.i) { const y = Math.round(H * u * u * (3 - 2 * u)), n = 4, w = Math.ceil(W / n), h = Math.ceil(H / n); biH.imageSmoothingEnabled = false; biH.drawImage(biC, 0, 0, W, H, 0, 0, w, h); const y0 = Math.floor(y / n); if (h > y0) G.drawImage(biS, 0, y0, w, h - y0, 0, y0 * n, W, (h - y0) * n); box(0, y - 9, W, 9, 0x40e8ff, .22); box(0, y - 3, W, 2, 0x40f0ff, .9); box(0, y - 1, W, 3, 0xffffff); box(0, y + 2, W, 2, 0xff48d0, .9); for (let k = 0; k < 16; k++) { const x = (k * 97 + this.t * 31) % W, l = 4 + (k * 13 + this.t * 7) % 22; box(x, y + 4, 2, l, k & 1 ? 0xff48d0 : 0x40f0ff, .75); } }
+      if (this.i) { const y = Math.round(H * u * u * (3 - 2 * u)), n = 4, w = Math.ceil(W / n), h = Math.ceil(H / n); biH.imageSmoothingEnabled = false; biH.drawImage(biC, 0, 0, W, H, 0, 0, w, h); const y0 = Math.floor(y / n); if (h > y0) G.drawImage(biS, 0, y0, w, h - y0, 0, y0 * n, W, (h - y0) * n); box(0, y - 9, W, 9, 0x40e8ff, .22); box(0, y - 3, W, 2, 0x40f0ff, .9); box(0, y - 1, W, 3, 0xffffff); box(0, y + 2, W, 2, 0xff48d0, .9); for (let k = 0; k < 16; k++) { const x = (k * 97 + this.t * 31) % W, l = 4 + (k * 13 + this.t * 7) % 22; box(x, y + 4, 2, l, k & 1 ? 0xff48d0 : 0x40f0ff, .75); } }
       else { const a = u < .5, M = [2, 3, 5, 8, 12, 16], k = M[Math.min(5, Math.floor((a ? u : 1 - u) * 12))], w = Math.ceil(W / k), h = Math.ceil(H / k); biH.imageSmoothingEnabled = k < 9; biH.drawImage(a ? biC : c, 0, 0, W, H, 0, 0, w, h); if (k > 4) { const d = biH.getImageData(0, 0, w, h), D = d.data; for (let q = 0; q < D.length; q += 4) for (let z = 0; z < 3; z++) D[q + z] = Math.round(D[q + z] / 36.43) * 36.43; biH.putImageData(d, 0, 0); } for (let j = 0; j < h; j++) { const sh = k > 4 && (j * 7 + this.t) % 5 === 0 ? ((j * 13 + this.t * 3) % 5 - 2) * k : 0; G.drawImage(biS, 0, j, w, 1, sh, j * k, w * k, k); } if (Math.abs(u - .5) < .1) box(0, 0, W, H, 0xffc030, .25); }
     }
     // el aviso es la misma ficha, que titila un momento · en pantalla partida, que no la tiene, una etiqueta chica sobre la línea del medio
-    if (this.msg > 0 && !this.off() && !this.at() && !Scene.cur.paused) { const s = GFXN[this.i], w = textW(s) + 14; plate(W / 2 - w / 2, 105, w, 14, this.i ? 0xffc030 : 0x40e8ff, Math.min(.95, this.msg / 14)); text(s, W / 2, 109, 0xffffff, { a: 'c' }); }
+    if (this.msg > 0 && !this.off() && !this.at() && !Scene.cur.paused) { const s = GFXN[this.i], w = textW(s) + 14; plate(W / 2 - w / 2, 105, w, 14, this.i ? 0x40e8ff : 0xffc030, Math.min(.95, this.msg / 14)); text(s, W / 2, 109, 0xffffff, { a: 'c' }); }
   },
 };

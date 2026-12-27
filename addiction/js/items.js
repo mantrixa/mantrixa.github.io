@@ -31,7 +31,7 @@ const Items = {
     const P = R.P, c = ITC[this.key(R, q)], x = W / 2 + (P.x - Cam.x) * CV.k, y = CV.in ? H * .62 : CV.py - 34 * CV.k / PXU; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28; dot(x + Math.cos(a) * 10, y + Math.sin(a) * 6, Math.cos(a) * 3.4, Math.sin(a) * 2.2 - .6, i & 1 ? 0xffffff : c, 16 + (i % 3) * 5, 2, { g: .06, ok: 1 }); }
     if (q.k === 'bits') { R.want = R.want ? 0 : 1; return; } this.end(R); R.fx = q.k; R.fxT = this.T; if (!R.demo) Snd.play(q.k === 'turbo' ? 'boost' : q.k); R.inp.buzz(q.k === 'turbo' ? .5 : .8, 180); R.ges(q.k === 'turbo' ? 'f' : 's', q.k === 'turbo' ? 50 : 10); if (q.k === 'lento' && !R.mute && !R.demo) Radio.slow(1);
   },
-  key(R, q) { return q.k === 'bits' ? (R.gx ? 'b32' : 'b16') : q.k; },
+  key(R, q) { return q.k === 'bits' ? (R.gx ? 'b16' : 'b32') : q.k; },
   // el ítem en la ruta: flota, gira apenas y tiene una luz que se ve de lejos
   draw(R, q, x, y, sc, cl) {
     const k = this.key(R, q), c = ITC[k], rgb = `${c >> 16 & 255},${c >> 8 & 255},${c & 255}`, t = Scene.t, h = 1.75 * sc + 6 * clamp(1 - sc / 16, 0, 1), b = Math.sin(t * .09 + q.ph), up = h * (.26 + .07 * b); if (y - h * 3 > cl || h > 130) return;
@@ -40,7 +40,7 @@ const Items = {
     if (h > 7) sprite('p_item', h < 40 ? k + '_' : k, x, y, h, cl, 0, up); else { const s = Math.max(2, h * .6); if (y - up - s < cl) box(x - s / 2, y - up - s, s, s, t & 4 ? 0xffffff : c); }
   },
   // el cuadro en cubos durante el cambio de bits
-  mosaic(R) { if (!R.sw) return; const n = MOS[Math.min(MOS.length - 1, R.sw - 1 >> 1)], w = Math.ceil(W / n), h = Math.ceil(H / n); moG.imageSmoothingEnabled = false; moG.drawImage(G.canvas, 0, 0, W, H, 0, 0, w, h); G.drawImage(moC, 0, 0, w, h, 0, 0, w * n, h * n); const a = clamp(1 - Math.abs(R.sw - 12) / 7, 0, 1); if (a) box(0, 0, W, H, R.gx ? 0x60ff70 : 0xffd040, .34 * a); },
+  mosaic(R) { if (!R.sw) return; const n = MOS[Math.min(MOS.length - 1, R.sw - 1 >> 1)], w = Math.ceil(W / n), h = Math.ceil(H / n); moG.imageSmoothingEnabled = false; moG.drawImage(G.canvas, 0, 0, W, H, 0, 0, w, h); G.drawImage(moC, 0, 0, w, h, 0, 0, w * n, h * n); const a = clamp(1 - Math.abs(R.sw - 12) / 7, 0, 1); if (a) box(0, 0, W, H, R.gx ? 0xffd040 : 0x60ff70, .34 * a); },
   // efecto en marcha: el dibujo con su barra de tres segundos y los bordes teñidos
   hud(R, x, y, s) {
     if (!R.fx) return; const k = R.fx, c = ITC[k], p = R.fxT / this.T, on = R.fxT > 45 || R.fxT % 10 < 6; if (k !== 'turbo') { const a = .30 * Math.min(1, R.fxT / 30) * (.8 + .2 * Math.sin(Scene.t * .25)), f = `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},`; for (const [x0, x1, u] of [[0, 46, 0], [W, W - 46, W - 46]]) { const g = G.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, f + a + ')'); g.addColorStop(1, f + '0)'); G.fillStyle = g; G.fillRect(u, 0, 46, H); } }
