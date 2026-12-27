@@ -76,7 +76,7 @@
   const col = i => i ? 'var(--b)' : 'var(--a)';
   const fecha = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 
-  const arte = (id, m) => `img/${id}${m ? '-m' : ''}.webp`;
+  const arte = (id, m) => `img/${id === 'vie' ? 'vie2' : id}${m ? '-m' : ''}.webp`;
   function vInicio() {
     const ab = abierta(), ce = cerradas();
     const falta = ab ? (ab.a ? 1 : 0) : null;
