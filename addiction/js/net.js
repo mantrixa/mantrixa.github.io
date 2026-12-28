@@ -57,7 +57,7 @@ const Net = {
 
 const Online = {
   back() { Scene.go(Multi); }, still() { return Net.busy; },
-  enter() { Gfx.prep(OPT.mw | 0); this.i = 0; Net.open(); if (Radio.i < 0 || !Radio.want) Radio.play(7); }, items() { const es = LANG === 'es', nm = (es ? 'TU NOMBRE: ' : 'YOUR NAME: ') + Store.get('ini', 'AAA'); this.L = Net.st === 2 ? Net.rooms() : []; return Net.st === 2 ? [...this.L.map(q => `${es ? 'SALA DE' : 'ROOM OF'} ${q.n} · ${q.k}/8 · ${T(WNAME[q.w].n)} · ${q.b ? (es ? 'CORRIENDO' : 'RACING') : CCS[q.cc].n}`), es ? 'CREAR SALA' : 'CREATE ROOM', nm, T(TX.back)] : [T(TX.back)]; },
+  enter() { Gfx.prep(OPT.mw | 0); this.i = 0; Net.open(); Radio.fondo(); }, items() { const es = LANG === 'es', nm = (es ? 'TU NOMBRE: ' : 'YOUR NAME: ') + Store.get('ini', 'AAA'); this.L = Net.st === 2 ? Net.rooms() : []; return Net.st === 2 ? [...this.L.map(q => `${es ? 'SALA DE' : 'ROOM OF'} ${q.n} · ${q.k}/8 · ${T(WNAME[q.w].n)} · ${q.b ? (es ? 'CORRIENDO' : 'RACING') : CCS[q.cc].n}`), es ? 'CREAR SALA' : 'CREATE ROOM', nm, T(TX.back)] : [T(TX.back)]; },
   update() {
     const L = this.items(); this.i = Math.min(this.i, L.length - 1); if (Net.busy) return; const n = L.length, y = this.y(n); if (!menu(this, L, y, 16, 250)) return; const k = this.i - this.L.length; if (Net.st !== 2 || k === 2) { Snd.play('back'); Scene.go(Multi); return; } Snd.play('ok');
     if (k === 1) Scene.go(Nick); else { const own = k === 0, code = own ? Array.from({ length: 5 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(rnd(31))]).join('') : this.L[this.i].c; Net.enter(code, own).then(v => { if (v) Scene.go(Sala); }); }

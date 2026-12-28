@@ -1,9 +1,10 @@
 // ADDICTION · pantallas: presentación, título, historia, selección, radio, finales, récords y opciones
 'use strict';
 const ok = () => In.now.mok && !In.was.mok, esc = () => In.now.mback && !In.was.mback;
-const cover = (k, a = 1, dy = 0, z = 1) => { const im = IMG[k]; if (!im) return; G.globalAlpha = a; const w = W * z, h = w * im.height / im.width; G.drawImage(im, Math.round((W - w) / 2), Math.round((H - h) / 2 + dy), Math.round(w), Math.round(h)); G.globalAlpha = 1; };
+// una imagen que cubre el cuadro entero
+const cover = (k, a = 1, dy = 0, z = 1) => afuera(() => { const im = IMG[k]; if (!im) return; Marco.lleno = 1; G.globalAlpha = a; const q = Math.max(W / im.width, H / im.height) * z, w = im.width * q, h = im.height * q; G.drawImage(im, Math.round((W - w) / 2), Math.round((H - h) / 2 + dy), Math.round(w), Math.round(h)); G.globalAlpha = 1; });
 // volver: el mismo botón arriba a la izquierda en todas las pantallas que tienen back() · se toca, o Escape / B / ○
-const home = i => Scene.go(Title, { m: 1, i });
+const home = k => Scene.go(Title, { m: 1, k });
 const Back = {
   on() { const c = Scene.cur; return !!c && !!c.back && !c.still?.(); },
   key: () => (In.dev === 'touch' ? '' : In.dev === 'pad' ? PADN[1] : 'ESC'),
@@ -11,13 +12,25 @@ const Back = {
   lab: () => '◄ ' + T(Scene.cur.bt || TX.back), w() { const k = this.key(); return textW(this.lab()) + 14 + (k ? textW(k) + 9 : 0); },
   draw() { if (!this.on()) return; const s = this.lab(), k = this.key(), w = this.w(); plate(4, 3, w, 16, 0x40f0ff, .86); text(s, 11, 8, 0xffffff); if (k) { const x = 4 + w - textW(k) - 9; box(x, 5, textW(k) + 6, 12, 0x1c5a78); text(k, x + 3, 8, 0x90f0ff); } },
 };
-const bgMenu = (dark, spd) => { const u = Scene.under(); if (u) { G.globalAlpha = 1; u.draw(); box(0, 0, W, H, 0x0a0220, .6); } else sunset(dark, spd); };   // sobre una carrera en pausa se ve la carrera
-// fondo de menús: el atardecer de Prophecy corriendo hacia vos, con la grilla al ritmo
-function sunset(dark = 0, spd = 1) {
-  const im = IMG.t_far, md = IMG.t_mid, t = Scene.t * spd, P = Radio.pulse(); if (im) { const x = -Math.round(t * .12) % im.width; G.drawImage(im, x, -14); if (x + im.width < W) G.drawImage(im, x + im.width, -14); }
-  const hz = 150; const g = G.createLinearGradient(0, hz, 0, H); g.addColorStop(0, '#2a0850'); g.addColorStop(1, '#0c0224'); G.fillStyle = g; G.fillRect(0, hz, W, H - hz); G.fillStyle = `rgba(255,60,210,${.45 + .45 * P})`; for (let i = 0; i < 12; i++) { const z = ((i + (t * .035) % 1) / 12), y = hz + 74 * z * z * z; G.fillRect(0, Math.round(y), W, z > .7 ? 2 : 1); } for (let i = -14; i <= 14; i++) { const x1 = W / 2 + i * 9, x2 = W / 2 + i * 62; G.strokeStyle = `rgba(255,60,210,${.3 + .4 * P})`; G.beginPath(); G.moveTo(x1, hz); G.lineTo(x2, H); G.stroke(); }
-  if (md) { const w = md.width, x = -Math.round(t * .9) % w; G.drawImage(md, x, hz + 8 - md.height); if (x + w < W) G.drawImage(md, x + w, hz + 8 - md.height); } box(0, hz, W, 1, 0xff90f0); if (dark) box(0, 0, W, H, 0x0a0220, dark);
+const bgMenu = (dark, spd) => { const u = Scene.under(); if (u) { afuera(() => { G.globalAlpha = 1; u.draw(); }); todo(0x0a0220, .6); Marco.lleno = 1; } else sunset(dark, spd); };   // sobre una carrera en pausa se ve la carrera
+// fondo de cada menú: su propia ilustración, con luces que pasan y letras gigantes de fondo
+const FONDOS = () => new Map([[Mundo, 'carrera'], [Select, 'como'], [Setup, 'carrera'], [Tune, 'disco'], [Multi, 'dos'], [Join, 'dos'], [SetupM, 'dos'], [Online, 'online'], [Nick, 'online'], [Sala, 'online'], [Records, 'records'], [Name, 'records'], [Options, 'opciones'], [Controls, 'opciones'], [Listo, 'como'], [Podio, 'records'], [Hidden, 'opciones']]);
+let fondoM = null;
+function sunset(dark = 0) { fondoM ||= FONDOS(); escena(fondoM.get(Scene.cur) || 'titulo', .20 + dark * .46); }
+function escena(k, dk = .3, o = {}) {
+  afuera(() => {
+    const im = IMG['m_' + k] || IMG.m_titulo, t = Scene.t + (o.t || 0), P = Radio.pulse(); Marco.lleno = 1; box(0, 0, W, H, 0x070b0e); if (!IMG['m_' + k]) loadImg('m_' + k).catch(() => {});
+    if (im) { const z = (o.z || 1.05) + .025 * Math.sin(t * .006), q = Math.max(W / im.width, H / im.height) * z, w = im.width * q, h = im.height * q; G.imageSmoothingEnabled = true; G.drawImage(im, (W - w) / 2 + Math.sin(t * .0043) * (w - W) * .4 + (o.x || 0), (H - h) / 2 + Math.cos(t * .0051) * (h - H) * .4, w, h); G.imageSmoothingEnabled = false; }
+    if (dk) box(0, 0, W, H, 0x05090c, dk); if (o.limpia) return;
+    // letras gigantes que pasan, apenas marcadas
+    { const s = 'ADDICTION · ', w = textW(s, 12) + 12, x = -((t * .5) % w); G.globalAlpha = .05 + .03 * P; for (let q = x; q < W; q += w) text(s, q, H / 2 - 42, 0xf0562a, { s: 12, sh: 0 }); G.globalAlpha = 1; }
+    // faros que cruzan
+    G.globalCompositeOperation = 'lighter'; for (let i = 0; i < 2; i++) { const u = ((t + i * 170) % 340) / 340, x = (i ? 1 - u : u) * (W + 240) - 120, y = H * (i ? .72 : .34); G.globalAlpha = .10 + .08 * P; const g = G.createRadialGradient(x, y, 0, x, y, 110); g.addColorStop(0, i ? 'rgba(240,86,42,.9)' : 'rgba(255,220,160,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); G.fillStyle = g; G.save(); G.translate(0, y); G.scale(1, .25); G.translate(0, -y); G.fillRect(x - 110, y - 110, 220, 220); G.restore(); } G.globalAlpha = 1; G.globalCompositeOperation = 'source-over';
+    marcas(t);
+  });
 }
+// las marcas de los bordes: esquinas, regla y código de tiempo, como en un monitor de montaje
+function marcas(t) { const c = 0xf0d8b0, a = .32; for (const [x, y, dx, dy] of [[4, 4, 1, 1], [W - 5, 4, -1, 1], [4, H - 5, 1, -1], [W - 5, H - 5, -1, -1]]) { box(Math.min(x, x + dx * 10), y, 11, 1, c, a); box(x, Math.min(y, y + dy * 10), 1, 11, c, a); } for (let i = 0; i < 9; i++) { const y = H * .28 + i * H * .055; box(3, y, i % 4 ? 2 : 5, 1, c, a); box(W - (i % 4 ? 5 : 8), y, i % 4 ? 2 : 5, 1, c, a); } }
 function logo(x, y, w) { const im = IMG.logo; if (!im) return; const h = w * im.height / im.width; G.imageSmoothingEnabled = true; G.drawImage(im, Math.round(x - w / 2), Math.round(y), Math.round(w), Math.round(h)); G.imageSmoothingEnabled = false; }
 function menu(self, items, y, dy = 17, w = 170, cx = W / 2) {   // lista con teclado, mando y toque
   const n = items.length; if (In.m('mu')) { self.i = (self.i + n - 1) % n; Snd.play('sel'); } if (In.m('md')) { self.i = (self.i + 1) % n; Snd.play('sel'); } let go = ok(); for (let i = 0; i < n; i++) if (In.tapIn(cx - w / 2, y + i * dy - (dy - 9 >> 1), w, dy)) { if (self.i !== i) Snd.play('sel'); self.i = i; go = true; } return go;
@@ -25,47 +38,22 @@ function menu(self, items, y, dy = 17, w = 170, cx = W / 2) {   // lista con tec
 function drawMenu(self, items, y, dy = 17, w = 170) { items.forEach((s, i) => { const on = i === self.i, yy = y + i * dy, h = Math.min(16, dy + 1); if (on) barra(W / 2 - w / 2 - 4, yy + 3 - (h >> 1), w + 8, h); text(s, W / 2, yy, on ? 0xffffff : 0xd8c0ff, { a: 'c', s: 1 }); }); }
 
 // dibujitos de cada renglón del título
-const ICO = { race: ['#.#.#.#..', '.#.#.#.#.', '#.#.#.#..', '.#.#.#.#.', '#........', '#........', '#........'], multi: ['.##...##.', '.##...##.', '........', '####.####', '####.####', '####.####', '####.####'], story: ['###.#.###', '#..#.#..#', '#..#.#..#', '#..#.#..#', '#..#.#..#', '###.#.###', '...#.#...'], radio: ['.....##..', '...##....', '#########', '#.....#.#', '#.###.###', '#.....#.#', '#########'], rec: ['#########', '#.#####.#', '.#.###.#.', '..#####..', '....#....', '...###...', '..#####..'], opt: ['....#....', '.#.###.#.', '..##.##..', '.##...##.', '..##.##..', '.#.###.#.', '....#....'], hid: ['..#####..', '.#.....#.', '#..###..#', '#.#####.#', '#..###..#', '.#.....#.', '..#####..'] };
+const ICO = { ver: ['.........', '##.......', '#####....', '########.', '#####....', '##.......', '.........'], como: ['..#####..', '.#.....#.', '.....##..', '....#....', '....#....', '.........', '....#....'], disco: ['..#####..', '.#.....#.', '#..###..#', '#..#.#..#', '#..###..#', '.#.....#.', '..#####..'], race: ['#.#.#.#..', '.#.#.#.#.', '#.#.#.#..', '.#.#.#.#.', '#........', '#........', '#........'], multi: ['.##...##.', '.##...##.', '........', '####.####', '####.####', '####.####', '####.####'], story: ['###.#.###', '#..#.#..#', '#..#.#..#', '#..#.#..#', '#..#.#..#', '###.#.###', '...#.#...'], radio: ['.....##..', '...##....', '#########', '#.....#.#', '#.###.###', '#.....#.#', '#########'], rec: ['#########', '#.#####.#', '.#.###.#.', '..#####..', '....#....', '...###...', '..#####..'], opt: ['....#....', '.#.###.#.', '..##.##..', '.##...##.', '..##.##..', '.#.###.#.', '....#....'], hid: ['..#####..', '.#.....#.', '#..###..#', '#.#####.#', '#..###..#', '.#.....#.', '..#####..'] };
 const icono = (k, x, y, c) => { G.fillStyle = css(c); ICO[k].forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') G.fillRect(x + i, y + j, 1, 1); }); };
 const suave = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
-const Title = {
-  enter(a = {}) { this.i = a.i | 0; this.m = a.m ? 1 : 0; this.mt = 0; this.idle = 0; In.typed = ''; this.sq = ''; if (Radio.i < 0 || !Radio.want) Radio.play(7); for (const k of ['grupo', 'menu']) loadImg(k).catch(() => {}); }, bitx: () => (Full.btn() ? W - (In.dev === 'key' ? 101 : 87) : W - 60),
-  items() { return [T(TX.race), T(TX.multi), T(TX.story), T(TX.album), T(TX.rec), T(TX.opt)].concat(Dev.on ? [LANG === 'es' ? 'MENÚ OCULTO' : 'HIDDEN MENU'] : []); },
-  sub() { return T([{ es: 'CUATRO MUNDOS, SESENTA ZONAS Y UNA SOLA CINTA', en: 'FOUR WORLDS, SIXTY ZONES AND ONE TAPE' }, window.claude ? { es: 'DE A DOS EN LA MISMA PANTALLA, O HASTA OCHO EN LÍNEA', en: 'TWO ON ONE SCREEN, OR UP TO EIGHT ONLINE' } : { es: 'DE A DOS EN LA MISMA PANTALLA', en: 'TWO PLAYERS ON ONE SCREEN' }, { es: 'QUÉ PASÓ DESPUÉS DEL DISCO', en: 'WHAT HAPPENED AFTER THE RECORD' }, { es: 'LOS QUINCE TEMAS, DESDE EL ESTRIBILLO', en: 'ALL FIFTEEN TRACKS, FROM THE CHORUS' }, { es: 'LAS MEJORES CARRERAS DE CADA MUNDO', en: 'THE BEST RACES OF EACH WORLD' }, { es: 'IDIOMA, SONIDO, GRÁFICOS, TELE Y CONTROLES', en: 'LANGUAGE, SOUND, GRAPHICS, TV AND CONTROLS' }, { es: 'PARA PROBAR COSAS', en: 'FOR TRYING THINGS OUT' }][this.i]); },
-  geo() { const n = this.items().length, dy = n > 6 ? 17 : 20; return [n, dy, 66]; },
-  update() {
-    this.idle++; this.mt++; if (In.edge.size || In.tap || In.lastPad >= 0) this.idle = 0; if (In.lastPad >= 0) this.sq = (this.sq + 'ABXY..........UDLR.'[In.lastPad - (In.lastPad > 11 ? -2 : 0)]).slice(-12); if ((In.typed.endsWith('MANTRIXA') || this.sq === 'XYYXDXYYXDUU') && !Dev.on) { Dev.on = true; Store.set('hidden', true); Snd.play('goal'); In.typed = ''; }
-    if (this.idle > 60 * 26) { Scene.go(Race, { auto: 1, demo: 1, car: Math.floor(rnd(8)), side: 0, world: Math.floor(rnd(NW)) }); return; } if (!this.m) { if (ok() || In.tap) { this.m = 1; this.mt = 0; Snd.play('ok'); In.tap = null; } return; }
-    if (esc()) { this.m = 0; this.mt = 0; Snd.play('back'); return; } const [n, dy, y] = this.geo(); if (this.mt > 6 && menu(this, this.items(), y, dy, 190, 104)) { Snd.play('ok'); [() => Scene.go(Mundo), () => Scene.go(Multi), () => Scene.go(Intro, {}), () => Scene.go(Tune, { free: 1 }), () => Scene.go(Records), () => Scene.go(Options), () => Scene.go(Hidden)][this.i](); }
-  },
-  draw() {
-    const P = Radio.pulse(), t = Scene.t, es = LANG === 'es', grad = (x0, y0, x1, y1, a, b) => { const g = G.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(8,2,30,${a})`); g.addColorStop(1, `rgba(8,2,30,${b})`); G.fillStyle = g; G.fillRect(0, 0, W, H); }; box(0, 0, W, H, 0x0a0220);
-    if (!this.m) {
-      const z = 1.045 + .02 * Math.sin(t * .006); if (IMG.grupo) cover('grupo', 1, -5 + Math.sin(t * .011) * 2 + (t % 7 === 0 ? .6 : 0), z); else sunset(0, 3);
-      G.globalCompositeOperation = 'lighter'; glow(205, 58, 70 + 10 * P, '255,170,60', .16 + .2 * P); G.strokeStyle = '#ffe8ff'; for (let i = 0; i < 22; i++) { const a = i * 2.399 + (i % 3) * .2, q = ((t * .035 + i * .173) % 1), c = Math.cos(a), s = Math.sin(a) * .7; if (s < -.25) continue; const r0 = 150 + 150 * q, r1 = r0 + 16 + 40 * q; G.globalAlpha = .34 * q; G.beginPath(); G.moveTo(205 + c * r0, 78 + s * r0); G.lineTo(205 + c * r1, 78 + s * r1); G.stroke(); } G.globalAlpha = 1; G.globalCompositeOperation = 'source-over';   // líneas de velocidad en los bordes
-      grad(0, 0, 0, 84, .82, 0); grad(0, H - 50, 0, H - 8, 0, .92); logo(W / 2, 13, 296 + 5 * P); text(es ? 'EL DISCO SIGUE EN LA RUTA' : 'THE RECORD HITS THE ROAD', W / 2, 71, 0xffffff, { a: 'c', ol: 1 });
-      if (t % 50 < 34) chrome(T(In.dev === 'pad' ? TX.startP : In.dev === 'touch' ? TX.startT : TX.start), W / 2, 190, 2, 'oro'); text('© 2026 MANTRIXA · VESTIDOR VIOLETA', W / 2, H - 9, 0xe0c8ff, { a: 'c' }); text('V0.13', W - 6, H - 9, 0xa080e0, { a: 'r' }); return;
-    }
-    const k = suave(this.mt / 24), im = IMG.menu; if (im) { const w = W * 1.03, h = w * im.height / im.width; G.drawImage(im, Math.round((W - w) / 2 + 26 * (1 - k) + Math.sin(t * .008) * 3), Math.round((H - h) / 2), Math.round(w), Math.round(h)); } else sunset(.25, 3);
-    const dx = 26 * (1 - k) + Math.sin(t * .008) * 3, tw = t % 190 < 5 || t % 263 < 3 ? .25 : 1; G.globalCompositeOperation = 'lighter'; glow(302 + dx, 42, 62, '255,70,190', (.12 + .22 * P) * tw); glow(300 + dx, 78, 34, '60,255,230', (.10 + .16 * P) * tw); glow(214 + dx, 149, 26, '255,244,214', .3 + .14 * P); glow(275 + dx, 151, 26, '255,244,214', .3 + .14 * P); G.globalCompositeOperation = 'source-over';   // el neón late y los faros respiran
-    grad(0, 0, 250, 0, .9, 0); logo(108, 7, 192 + 3 * P); text(es ? 'EL DISCO SIGUE EN LA RUTA' : 'THE RECORD HITS THE ROAD', 14, 46, 0xffb8f0, { ol: 1 });
-    const L = this.items(), IK = ['race', 'multi', 'story', 'radio', 'rec', 'opt', 'hid'], [, dy, y0] = this.geo(); L.forEach((s, i) => { const on = i === this.i, e = suave((this.mt - i * 2) / 14), x = 12 - 190 * (1 - e), y = y0 + i * dy; if (on) barra(x, y - 5, 178, 17); else { box(x + 4, y + 9, 150, 1, 0xa070ff, .28); } icono(IK[i], x + 9, y, on ? 0xffffff : 0xff70d8); text(s, x + 26, y, on ? 0xffffff : 0xeedcff, on ? {} : { ol: 1 }); });
-    plate(8, H - 22, W - 16, 17, Gfx.a ? 0x40e8ff : 0x9a78ff, .86); text(this.sub(), 18, H - 17, 0xffffff); text('V0.13', W - 14, H - 17, 0xa890e0, { a: 'r' });
-  },
-};
-const Intro = {
-  enter(a = {}) { this.a = a; this.n = 0; this.k = 0; this.t = 0; const L = this.L = a.next ? [INTRO, INTRO2, INTRO3, INTRO4][OPT.world | 0] || INTRO : INTRO.concat(INTRO2, INTRO3, INTRO4); L.forEach(q => loadImg(q.im).catch(() => {})); }, end() { this.a.next ? Scene.go(Select) : home(2); }, back() { this.a.next ? Scene.go(Mundo) : home(2); }, bitx() { return this.a.next ? W - textW((LANG === 'es' ? 'SALTAR' : 'SKIP') + ' ►') - 78 : null; },
+const Intro = { full: 1,
+  enter(a = {}) { this.a = a; this.n = 0; this.k = 0; this.t = 0; const L = this.L = a.next ? [INTRO, INTRO2, INTRO3, INTRO4][OPT.world | 0] || INTRO : INTRO.concat(INTRO2, INTRO3, INTRO4); L.forEach(q => loadImg(q.im).catch(() => {})); }, end() { this.a.next ? Scene.go(Select) : home('story'); }, back() { this.a.next ? Scene.go(Mundo) : home('story'); }, bitx() { return this.a.next ? W - textW((LANG === 'es' ? 'SALTAR' : 'SKIP') + ' ►') - 78 : null; },
   update() { this.t++; const pg = this.L[this.n], L = T(pg.l), full = L.join('').length * 1.5 + 30; if (this.a.next && Scene.t > 2 && (In.m('mr') || In.tapIn(W - 76, 0, 76, 22))) { In.tap = null; Snd.play('ok'); this.end(); return; } if (ok() || In.tap) { if (this.t < full) this.t = full; else this.adv(); } else if (this.t > full + 150) this.adv(); }, adv() { Snd.play('sel'); if (this.n === this.L.length - 1) this.end(); else { this.n++; this.t = 0; } },
   draw() {
-    box(0, 0, W, H, 0x05010d); for (const q of this.L) if (!IMG[q.im]) loadImg(q.im).catch(() => {}); const pg = this.L[this.n], a = clamp(this.t / 18, 0, 1); cover(pg.im, a, -8 + this.t * .018, 1.06);
+    todo(0x05010d); for (const q of this.L) if (!IMG[q.im]) loadImg(q.im).catch(() => {}); const pg = this.L[this.n], a = clamp(this.t / 18, 0, 1); cover(pg.im, a, -8 + this.t * .018, 1.06);
     box(0, H - 62, W, 62, 0x05010d, .84); box(0, H - 62, W, 1, 0xff48d0); chrome(T(pg.t), 10, H - 74, 2, 'mag', { a: 'l' }); let c = this.t / 1.5; T(pg.l).forEach((s, i) => { const n = clamp(Math.floor(c), 0, s.length); text(s.slice(0, n), 14, H - 46 + i * 14, 0xffffff); c -= s.length; }); text((this.n + 1) + '/' + this.L.length, W - 8, H - 11, 0xa080d0, { a: 'r' }); if (this.a.next) { const s = (LANG === 'es' ? 'SALTAR' : 'SKIP') + ' ►', w = textW(s) + 14; plate(W - w - 4, 3, w, 16, 0xff48d0, .86); text(s, W - 11, 8, 0xffffff, { a: 'r' }); }
   },
 };
 // elegir mundo: cuatro pirámides
-const WC = [0xff48d0, 0x40f0ff, 0xffb030, 0xa078ff], WP = ['mag', 'cian', 'oro', 'lila'];
+const WC = [0xf0562a, 0x58b4b0, 0xf0a830, 0xc8bc9c], WP = ['mag', 'cian', 'oro', 'lila'];
 const Mundo = {
-  back() { home(0); }, still() { return this.go; }, cx: w => 6 + (w & 1) * 204, cy: w => 24 + (w >> 1) * 90,
-  enter() { this.i = OPT.world | 0; this.go = 0; if (Radio.i < 0) Radio.play(7); ROUTES.forEach(r => r.flat().forEach(k => loadImg('bg_' + k).catch(() => {}))); }, pick() { Snd.play('ok'); OPT.world = this.i; saveOpt(); this.go = 1; Gfx.floor(this.i).catch(() => {}); Gfx.world(this.i); },
+  back() { home('race'); }, still() { return this.go; }, cx: w => 6 + (w & 1) * 204, cy: w => 24 + (w >> 1) * 90,
+  enter() { this.i = OPT.world | 0; this.go = 0; Radio.fondo(); ROUTES.forEach(r => r.flat().forEach(k => loadImg('bg_' + k).catch(() => {}))); }, pick() { Snd.play('ok'); OPT.world = this.i; saveOpt(); this.go = 1; Gfx.floor(this.i).catch(() => {}); Gfx.world(this.i); },
   update() {
     if (this.go) { if (Ground.ok[this.i]) Scene.go(OPT.intro ? Intro : Select, { next: 1 }); return; } let j = this.i; if (In.m('ml') || In.m('mr')) j ^= 1; if (In.m('mu') || In.m('md')) j ^= 2; if (j !== this.i && j < NW) { this.i = j; Snd.play('sel'); }
     for (let i = 0; i < NW; i++) if (In.tapIn(this.cx(i), this.cy(i), 200, 86)) { if (this.i === i) { this.pick(); return; } this.i = i; Snd.play('sel'); In.tap = null; } if (ok()) { this.pick(); return; }
@@ -84,7 +72,7 @@ const Mundo = {
 };
 const Select = {
   back() { Scene.go(Mundo); },
-  enter() { Paq.get('pel_gata', Gfx.cur).catch(() => {}); if (setup().its) Gfx.prep(OPT.world | 0); this.i = Store.get('car', 2); this.r = 0; if (Radio.i < 0) Radio.play(7); }, update() {
+  enter() { Paq.get('pel_gata', Gfx.cur).catch(() => {}); if (setup().its) Gfx.prep(OPT.world | 0); this.i = Store.get('car', 2); this.r = 0; Radio.fondo(); }, update() {
     this.r += .16; if (In.m('ml')) { this.i = (this.i + 7) % 8; this.r = 13; Snd.play('sel'); } if (In.m('mr')) { this.i = (this.i + 1) % 8; this.r = 13; Snd.play('sel'); }
     for (let i = 0; i < 8; i++) if (In.tapIn(6 + i * 51, 24, 48, 50)) { if (this.i === i) { this.pick(); return; } this.i = i; Snd.play('sel'); In.tap = null; } if (ok() || In.tapIn(20, 90, 220, 110)) { this.pick(); return; }
   }, pick() { Snd.play('ok'); Store.set('car', this.i); Scene.go(Setup, { car: this.i }); },
@@ -97,7 +85,7 @@ const Select = {
 };
 const rowY = i => Math.round(34 + i * 19.6);
 const Setup = {   // modo, motor, tráfico, rivales, ítems, caja y cámara · cada modo muestra solo lo que se puede elegir
-  enter(a = {}) { this.a = a; this.i = 0; }, back() { Scene.go(Select); },
+  enter(a = {}) { this.a = a; this.i = 0; Radio.fondo(); }, back() { Scene.go(Select); },
   rows() {
     const es = LANG === 'es', L = OPT.mode === 1, yn = es ? ['SÍ', 'NO'] : ['YES', 'NO'], cc = Math.min(OPT.cc, ccMax() - 1); return [
       { l: TX.mode, o: MORD.map(m => T(MODOS[m].n)), v: MORD.indexOf(OPT.mode | 0), s: v => { OPT.mode = MORD[v]; if (setup().its) Gfx.prep(OPT.world | 0); }, d: MODOS[OPT.mode | 0].d },
@@ -126,7 +114,7 @@ const Setup = {   // modo, motor, tráfico, rivales, ítems, caja y cámara · c
 const T2 = (s, x, y, c) => s.split('\n').forEach((q, i) => text(q, x, y + i * 11, c, { ol: 1 }));
 const Tune = {   // dial de la radio · free: desde el título · vivo: con la carrera parada, cada radio suena desde el minuto que va la carrera
   enter(a = {}) { this.a = a; this.i = Radio.i >= 0 ? Radio.i : 7; this.x = this.i; this.st = 0; this.wait = 0; this.pre = 0; if (a.vivo) { this.st = Radio.ld ? 20 : 0; return; } Radio.play(this.i); this.near(); }, near() { Radio.warm(this.i + 1); Radio.warm(this.i + 14); },
-  bt: null, back() { if (this.a.vivo) { this.sale(); return; } this.a.free ? home(3) : this.a.split ? Scene.go(SetupM, this.a.split) : Scene.go(Setup, { car: this.a.car }); }, set(d) { this.i = (this.i + d + 15) % 15; Snd.play('sel'); if (!this.a.vivo) Snd.play('static'); else { Radio.siseo(1); Radio.cierra(.2); } this.st = 20; this.wait = this.a.vivo ? 22 : 14; this.pre = 0; },
+  bt: null, back() { if (this.a.vivo) { this.sale(); return; } this.a.free ? home('disco') : this.a.split ? Scene.go(SetupM, this.a.split) : Scene.go(Setup, { car: this.a.car }); }, set(d) { this.i = (this.i + d + 15) % 15; Snd.play('sel'); if (!this.a.vivo) Snd.play('static'); else { Radio.siseo(1); Radio.cierra(.2); } this.st = 20; this.wait = this.a.vivo ? 22 : 14; this.pre = 0; },
   sale() { if (this.wait > 0) { this.wait = 0; if (Radio.i !== this.i) Radio.sint(this.i); } Scene.out(); },
   update() {
     this.x += (this.i - this.x) * .18; if (this.st > 0) this.st--; if (this.wait > 0 && --this.wait === 0) { if (this.a.vivo) Radio.sint(this.i); else { Radio.play(this.i); this.near(); } } if (!this.a.free && !this.a.vivo && !this.wait && ++this.pre === 70) Radio.pre(this.i);
@@ -157,7 +145,7 @@ const Goal = {
   },
   fig(k, x, y, s = 1, fl = 0, a = 1) { const im = IMG.p_fiesta, f = META.p_fiesta?.[k]; if (!im || !f) return; const w = Math.round(f[2] * s), h = Math.round(f[3] * s), X = Math.round(x - w / 2), Y = Math.round(y - h); G.globalAlpha = a; if (fl) { G.save(); G.translate(X * 2 + w, 0); G.scale(-1, 1); G.drawImage(im, f[0], f[1], f[2], f[3], X, Y, w, h); G.restore(); } else G.drawImage(im, f[0], f[1], f[2], f[3], X, Y, w, h); G.globalAlpha = 1; },
   draw() {
-    const t = Scene.t, a = this.a, D = DRIVERS[a.ci], at = 'car_' + D.id, es = LANG === 'es', bt = Radio.beat(), P = Radio.pulse(), up = (o = 0, h = 6) => Math.abs(Math.sin((bt + o) * Math.PI)) * h; box(0, 0, W, H, 0x05010d); cover('end_' + this.key, clamp(t / 30, 0, 1), -6, 1.04);
+    const t = Scene.t, a = this.a, D = DRIVERS[a.ci], at = 'car_' + D.id, es = LANG === 'es', bt = Radio.beat(), P = Radio.pulse(), up = (o = 0, h = 6) => Math.abs(Math.sin((bt + o) * Math.PI)) * h; todo(0x05010d); cover('end_' + this.key, clamp(t / 30, 0, 1), -6, 1.04);
     // reflectores y fuegos
     if (t > 90) { const q = clamp((t - 90) / 40, 0, 1); G.globalCompositeOperation = 'lighter'; [[40, 0xff48d0, 0], [140, 0x40e8ff, 1.7], [290, 0xffd040, 3.1], [390, 0xa060ff, 4.4]].forEach(([x, c, o]) => { const n = Math.sin(t * .021 + o) * .5, g = G.createLinearGradient(x, H, x + n * 200, 0); g.addColorStop(0, css(c)); g.addColorStop(1, 'rgba(0,0,0,0)'); G.globalAlpha = (.13 + .13 * P) * q; G.fillStyle = g; G.beginPath(); G.moveTo(x - 4, H - 30); G.lineTo(x + n * 300 - 26, -10); G.lineTo(x + n * 300 + 26, -10); G.lineTo(x + 4, H - 30); G.fill(); }); G.globalAlpha = 1; for (const p of this.fw) { G.globalAlpha = Math.min(1, p.t / 20); G.fillStyle = css(p.c); G.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); G.globalAlpha *= .4; G.fillRect(Math.round(p.x - p.vx * 3), Math.round(p.y - p.vy * 3), 2, 2); } G.globalAlpha = 1; G.globalCompositeOperation = 'source-over'; }
     const crowd = (x, y, s, o, k, fl) => { shadow(x, y, 110 * s, 999); this.fig(k, x, y - up(o, 5 * s), s, fl); }, lx = 322, e2 = suave((t - 126) / 46);
@@ -179,7 +167,7 @@ const Goal = {
 };
 const Over = {
   enter(a) { this.a = a; this.i = 0; }, update() { if (Scene.t > 40) { if (menu(this, this.items(), 172, 17, 190)) { Snd.play('ok'); this.i === 0 ? Scene.go(Setup, { car: this.a.ci }) : Scene.go(Name, { score: Math.floor(this.a.score), ci: this.a.ci, dif: this.a.dif }); } } }, items() { return [T(TX.again), LANG === 'es' ? 'TERMINAR' : 'FINISH']; },
-  draw() { box(0, 0, W, H, 0x07010f); const D = DRIVERS[this.a.ci]; for (let y = 0; y < H; y += 3) box(0, y, W, 1, 0x1a0838, .6); chrome(OVER[LANG][0], W / 2, 24, 3, 'rojo'); text(OVER[LANG][1], W / 2, 50, 0xd8b0ff, { a: 'c' }); shadow(164, 136, 100, 999); frame('emp', D.id, 164, 136); shadow(262, 138, 34, 999); frame('x_' + D.id, 's' + (Scene.t >> 5 & 1), 262, 138); text(T(TX.score) + ' ' + Math.floor(this.a.score), W / 2, 150, 0xffe040, { a: 'c' }); if (Scene.t > 40) drawMenu(this, this.items(), 172, 17, 190); },
+  draw() { escena('rueda', .62); const D = DRIVERS[this.a.ci]; chrome(OVER[LANG][0], W / 2, 24, 3, 'rojo'); text(OVER[LANG][1], W / 2, 50, 0xd8b0ff, { a: 'c' }); shadow(164, 136, 100, 999); frame('emp', D.id, 164, 136); shadow(262, 138, 34, 999); frame('x_' + D.id, 's' + (Scene.t >> 5 & 1), 262, 138); text(T(TX.score) + ' ' + Math.floor(this.a.score), W / 2, 150, 0xffe040, { a: 'c' }); if (Scene.t > 40) drawMenu(this, this.items(), 172, 17, 190); },
 };
 const AB = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789.♥♪';
 const Name = {
@@ -191,34 +179,16 @@ const Name = {
   draw() { sunset(.45, 2); chrome(T(TX.name), W / 2, 20, 3, 'mag'); text(this.tt ? reloj(this.a.score) : String(this.a.score), W / 2, 52, 0xffe040, { a: 'c', s: 2 }); this.n.forEach((c, i) => { const x = W / 2 - 44 + i * 44; if (i === this.k) { box(x - 18, 84, 36, 44, 0xc020a0, .7); text('↑', x, 78, 0xffffff, { a: 'c' }); text('↓', x, 134, 0xffffff, { a: 'c' }); } chrome(c, x, 98, 4, 'cian', { sl: 0 }); }); text('OK', W / 2, 180, 0xffffff, { a: 'c', s: 2 }); },
 };
 const Records = {   // arriba el mundo, abajo el modo
-  back() { home(4); }, tabs() { return RECT.filter(q => q.cc !== 3 || ccMax() > 3); }, lab: q => (q.cc != null ? T(MODOS[3].r) + ' ' + CCS[q.cc].n.slice(0, -2) : q.md === 1 && LANG === 'es' ? 'LIBRE' : T(MODOS[q.md].n)), geo(n) { const w = Math.floor(372 / n); return [w, Math.round(W / 2 - w * n / 2)]; },
+  back() { home('rec'); }, tabs() { return RECT.filter(q => q.cc !== 3 || ccMax() > 3); }, lab: q => (q.cc != null ? T(MODOS[3].r) + ' ' + CCS[q.cc].n.slice(0, -2) : q.md === 1 && LANG === 'es' ? 'LIBRE' : T(MODOS[q.md].n)), geo(n) { const w = Math.floor(372 / n); return [w, Math.round(W / 2 - w * n / 2)]; },
   enter(a = {}) { this.hl = a.hl; this.w = a.w ?? OPT.world | 0; this.k = a.k || 0; },
   update() {
-    const B = this.tabs(), n = B.length, [w, x0] = this.geo(n), tw = [0, 1, 2, 3].findIndex(i => In.tapIn(22 + i * 93, 21, 93, 16)), tk = B.findIndex((_, i) => In.tapIn(x0 + i * w, 37, w, 18)), dx = In.m('ml') ? n - 1 : In.m('mr') ? 1 : 0, dy = In.m('mu') ? 3 : In.m('md') ? 1 : 0; if (tw >= 0) this.w = tw; else if (tk >= 0) this.k = tk; else if (dx) this.k = (this.k + dx) % n; else if (dy) this.w = (this.w + dy) % 4; else { if (ok() || In.tap) { Snd.play('back'); home(4); } return; } Snd.play('sel'); In.tap = null;
+    const B = this.tabs(), n = B.length, [w, x0] = this.geo(n), tw = [0, 1, 2, 3].findIndex(i => In.tapIn(22 + i * 93, 21, 93, 16)), tk = B.findIndex((_, i) => In.tapIn(x0 + i * w, 37, w, 18)), dx = In.m('ml') ? n - 1 : In.m('mr') ? 1 : 0, dy = In.m('mu') ? 3 : In.m('md') ? 1 : 0; if (tw >= 0) this.w = tw; else if (tk >= 0) this.k = tk; else if (dx) this.k = (this.k + dx) % n; else if (dy) this.w = (this.w + dy) % 4; else { if (ok() || In.tap) { Snd.play('back'); home('rec'); } return; } Snd.play('sel'); In.tap = null;
   },
   draw() {
     const es = LANG === 'es', B = this.tabs(), n = B.length, [w, x0] = this.geo(n), tt = RECT[this.k].cc != null; sunset(.5, 2); chrome(T(TX.rec), W / 2 + 12, 5, 2, 'oro'); for (let i = 0; i < 4; i++) { const on = i === this.w, x = 22 + i * 93; box(x + 1, 23, 91, 12, on ? WC[i] : 0x160838, on ? .75 : .9); text(T(WNAME[i].n), x + 46, 25, on ? 0xffffff : 0x9080c0, { a: 'c' }); }
     B.forEach((q, i) => { const on = i === this.k, x = x0 + i * w; if (on) barra(x, 38, w - 1, 14); else box(x + 1, 39, w - 3, 12, 0x160838, .9); text(this.lab(q), x + (w >> 1), 41, on ? 0xffffff : 0x9080c0, { a: 'c' }); }); panel(30, 54, W - 60, 156); const L = ERR(this.w, this.k); if (!L.length) text(es ? 'TODAVÍA NO HAY NADIE. TE TOCA A VOS.' : 'NOBODY YET. YOUR TURN.', W / 2, 126, 0xffffff, { a: 'c' });
     L.forEach((r, i) => { const y = 63 + i * 18, on = r[0] === this.hl && Scene.t % 20 < 10, D = DRIVERS[r[2]], at = 'lej_' + D.id; text((i + 1) + 'º', 42, y, 0xff90e8); text(r[1], 70, y, on ? 0xffe040 : 0xffffff); if (IMG[at]) crew(D.id, 'd29', 'm00', 122, y + 10, 9, 999); text(T(D.n), 142, y, D.c); if (r[3]) text(r[3] + (r[4] ? ' ' + T(r[4]) : ''), 196, y, 0x90f0ff); text(tt ? reloj(r[0]) : String(r[0]).padStart(8, '0'), W - 42, y, on ? 0xffe040 : 0xffffff, { a: 'r' }); }); text(es ? '←→ MODO   ↑↓ MUNDO' : '←→ MODE   ↑↓ WORLD', W / 2, 214, 0xffe0ff, { a: 'c', ol: 1 });
   },
-};
-const Options = {   // r[4]: solo cambia desde el título · con una carrera en pausa abajo, los cambios se ven al momento
-  enter(a) { this.R = null; const id = a?.id; this.i = id ? Math.max(0, this.rows().findIndex(r => r[4] === id)) : a?.i ?? 0; }, back() { if (!Scene.out()) home(5); },
-  rows() {
-    const es = LANG === 'es', u = Scene.under(), yn = v => (v ? (es ? 'SÍ' : 'ON') : 'NO'), g = u?.gx ?? (OPT.gfx | 0), tg = k => () => { OPT[k] = !OPT[k]; }; return [
-      [{ es: 'IDIOMA', en: 'LANGUAGE' }, es ? 'ESPAÑOL' : 'ENGLISH', () => { OPT.lang = OPT.lang === 'es' ? 'en' : 'es'; }],
-      ...(u === Split ? [] : [[ACTN.cam, T(CAMS[OPT.cam].n), d => { OPT.cam = (OPT.cam + d + CAMS.length) % CAMS.length; if (u) { u.cam = OPT.cam; CV.set(OPT.cam, 1); } }]]),
-      [{ es: 'VOLUMEN DE MÚSICA', en: 'MUSIC VOLUME' }, OPT.mus, d => { OPT.mus = clamp(OPT.mus + d, 0, 10); }], [{ es: 'VOLUMEN DE EFECTOS', en: 'EFFECTS VOLUME' }, OPT.sfx, d => { OPT.sfx = clamp(OPT.sfx + d, 0, 10); }],
-      ...(u ? [] : [[{ es: 'MÚSICA EN LA RUTA', en: 'MUSIC ON THE ROAD' }, OPT.zoneMus ? (es ? 'LA DE CADA ZONA' : 'ONE PER ZONE') : (es ? 'TU RADIO' : 'YOUR RADIO'), tg('zoneMus')]]),
-      [{ es: 'GRÁFICOS', en: 'GRAPHICS' }, '◄ ' + GFXN[g] + ' ►', () => { OPT.gfx = g ? 0 : 1; const b = Gfx.bank(OPT.gfx); if (u ? Gfx.ready(b, u.keys()) : b.up) { Gfx.set(OPT.gfx); u?.restyle(OPT.gfx); } else Scene.to(Carga, { i: this.i }); }],
-      [{ es: 'FILTRO DE TELE', en: 'TV FILTER' }, '◄ ' + TVN[LANG][OPT.tv] + ' ►', d => { OPT.tv = (OPT.tv + d + TVN.es.length) % TVN.es.length; }], ...(u || Full.app() ? [] : [[TX.full, Full.lab(), () => Full.toggle()]]),
-      [{ es: 'VIBRACIÓN', en: 'RUMBLE' }, yn(OPT.rumble), tg('rumble')],
-      ...(u ? [] : [[{ es: 'HISTORIA AL EMPEZAR', en: 'STORY AT START' }, yn(OPT.intro), tg('intro')], [{ es: 'CÓMO SE JUEGA AL EMPEZAR', en: 'HOW TO PLAY AT START' }, yn(OPT.help), tg('help')]]),
-      [{ es: 'CONTROLES', en: 'CONTROLS' }, '►', null, () => Scene.to(Controls), 'ctl'], [u ? { es: 'VOLVER A LA PAUSA', en: 'BACK TO PAUSE' } : TX.back, '', null, () => this.back()]];
-  },
-  geo(n) { const dy = Math.min(14, Math.floor(170 / n)), h = n * dy + 12, y = Math.max(26, 114 - (h >> 1)); return [dy, y, h, y + 9]; },
-  update() { const R = this.rows(), n = R.length, [dy, , , y0] = this.geo(n); if (In.m('mu')) { this.i = (this.i + n - 1) % n; Snd.play('sel'); } if (In.m('md')) { this.i = (this.i + 1) % n; Snd.play('sel'); } let d = In.m('ml') ? -1 : In.m('mr') ? 1 : 0, go = ok(); for (let i = 0; i < n; i++) if (In.tapIn(50, y0 + i * dy - 4, W - 100, dy)) { this.i = i; go = true; if (In.tap[0] > W / 2 && In.tap[0] < W - 150 && /◄/.test(R[i][1])) d = -1; } const r = R[this.i]; if (go && r[3]) { Snd.play('ok'); r[3](); } else if (r[2] && (d || go)) { r[2](d || 1); saveOpt(); Snd.play('sel'); } },
-  draw() { bgMenu(.5, 2); const R = this.rows(), [dy, py, ph, y0] = this.geo(R.length); chrome(T(TX.opt), W / 2, 8, 2, 'mag'); panel(46, py, W - 92, ph); R.forEach(([k, v], i) => { const y = y0 + i * dy, on = i === this.i; if (on) barra(52, y - 3, W - 104, dy - 1); text(T(k), 62, y, on ? 0xffffff : 0xd8c0ff); text(String(v), W - 62, y, on ? 0xffffff : 0x90f0ff, { a: 'r' }); }); },
 };
 // antes de largar: controles de lo que tenés en la mano y qué hace cada ítem · así en carrera no hay carteles
 const REGLAS = [   // sin ítems se explica la carrera · si: en qué modos va cada regla
@@ -230,7 +200,7 @@ const REGLAS = [   // sin ítems se explica la carrera · si: en qué modos va c
   { si: m => !m || m.riv, c: 0xff70e0, n: { es: 'LOS RIVALES', en: 'THE RIVALS' }, d: { es: 'SON SIETE. CUANTO ANTES\nLLEGUES, MEJOR PUESTO.', en: 'SEVEN OF THEM. ARRIVE\nFIRST.' }, f: (x, y, t) => { const d = DRIVERS[(t >> 6) % 8]; if (IMG['lej_' + d.id]) crew(d.id, 'd29', 'm00', x, y + 11, 12, 999); } },
   { si: m => m && !m.riv, c: 0xff70e0, n: { es: 'LA RADIO', en: 'THE RADIO' }, d: { es: 'ARRANCAN TODAS CON VOS.\nCAMBIALA CUANDO QUIERAS.', en: 'THEY ALL START WITH YOU.\nCHANGE IT ANY TIME.' }, f: (x, y) => { G.save(); G.translate(x - 9, y - 6); G.scale(2, 2); icono('radio', 0, 0, 0xffffff); G.restore(); } }];
 const Listo = {   // a: { to, a, back: [escena, datos], net }
-  enter(a) { this.a = a; if (a.net) this.net = 1; this.md = a.net || a.a?.p ? null : setup(); this.its = a.net || (a.a?.p ? OPT.mit ?? true : this.md.its); this.rg = REGLAS.filter(q => !q.si || q.si(this.md)); if (this.its) Gfx.prep(a.net || a.a?.p ? OPT.mw | 0 : OPT.world | 0); }, back() { Scene.go(...this.a.back); }, go() { Snd.play('ok'); Scene.go(this.a.to, this.a.a); },
+  enter(a) { this.a = a; if (a.solo) Radio.fondo(); if (a.net) this.net = 1; this.md = a.solo || a.net || a.a?.p ? null : setup(); this.its = a.solo ? 0 : a.net || (a.a?.p ? OPT.mit ?? true : this.md.its); this.rg = REGLAS.filter(q => !q.si || q.si(this.md)); if (this.its) Gfx.prep(a.net || a.a?.p ? OPT.mw | 0 : OPT.world | 0); }, back() { this.a.solo ? home('como') : Scene.go(...this.a.back); }, go() { Snd.play('ok'); this.a.solo ? home('como') : Scene.go(this.a.to, this.a.a); },
   update() { if (Scene.t > 8 && (ok() || In.tapIn(W / 2 - 90, 192, 180, 32) || (this.a.a?.p || []).some(q => q.inp && (q.inp.poll(), q.inp.hit('mok') || (q.inp.dev === 'pad' && q.inp.hit('back')))))) this.go(); },
   // columnas de botones: una por jugador
   cols() { const N = d => (d ? (isPS(padAt(d)?.id || '') ? PADS : PADX) : PADN), pad = (P, N2) => a => (a === 'turn' ? ['STICK'] : [N2[P[a][0]]]), key = K => a => (a === 'turn' ? [K.left[0], K.right[0]] : [K[a][0]]).map(keyName), p = this.a.a?.p; if (!p) return [[null, In.dev === 'pad' ? pad(In.P, PADN) : key(In.K)]]; return p.map((q, i) => [(LANG === 'es' ? 'J' : 'P') + (i + 1), KSET[q.dv] ? key(KSET[q.dv]) : pad(In.P, isPS(padAt(+q.dv.slice(1))?.id || '') ? PADS : PADX)]); },
@@ -246,7 +216,7 @@ const Listo = {   // a: { to, a, back: [escena, datos], net }
     }
     panel(208, 26, 200, 146); text(this.its ? (es ? 'EN LA RUTA' : 'ON THE ROAD') : es ? 'LAS REGLAS' : 'THE RULES', 308, 34, 0xff90e8, { a: 'c' }); if (this.its) ITK.forEach((k, i) => { const y = 48 + i * 31, s = k === 'bits' ? (OPT.gfx ? 'b16' : 'b32') : k; box(214, y - 1, 32, 28, ITC[s], .22); sprite('p_item', s + '_', 230, y + 27, META.p_item[s + '_'][3], 999, 0, Math.abs(Math.sin(Scene.t * .06 + i)) * 2); text(T(ITN[k].n), 251, y + 1, pale(ITC[s])); T(ITN[k].d).split('\n').forEach((q, j) => text(q, 251, y + 11 + j * 9, 0xffffff)); }); else this.rg.forEach((q, i) => { const y = 48 + i * 31, t = Scene.t; box(214, y - 1, 32, 28, q.c, .2); q.f(230, y + 13, t); text(T(q.n), 251, y + 1, pale(q.c)); T(q.d).split('\n').forEach((s2, j) => text(s2, 251, y + 11 + j * 9, 0xffffff)); });
     text(es ? 'DERRAPE: DOBLÁ Y TOCÁ EL FRENO. SI DURA, AL SALIR TE DA ENVIÓN.' : 'DRIFT: TURN AND TAP THE BRAKE. HOLD IT AND YOU GET A BOOST.', W / 2, 179, 0xffe040, { a: 'c', ol: 1 });
-    const s = this.a.net ? (es ? 'ENTRAR AL ONLINE ►' : 'GO ONLINE ►') : es ? '¡A CORRER! ►' : "LET'S RACE! ►"; barra(W / 2 - 78, 194, 156, 20); text(s, W / 2, 201, Scene.t % 50 < 34 ? 0xffffff : 0xffc0f0, { a: 'c' }); text(es ? 'SE APAGA EN OPCIONES' : 'TURN IT OFF IN OPTIONS', W - 8, 213, 0x8060c0, { a: 'r' });
+    if (this.a.solo) this.its = Math.floor(Scene.t / 420) & 1; const s = this.a.solo ? (es ? 'ENTENDIDO ►' : 'GOT IT ►') : this.a.net ? (es ? 'ENTRAR AL ONLINE ►' : 'GO ONLINE ►') : es ? '¡A CORRER! ►' : "LET'S RACE! ►"; barra(W / 2 - 78, 194, 156, 20); text(s, W / 2, 201, Scene.t % 50 < 34 ? 0xffffff : 0xffc0f0, { a: 'c' }); if (!this.a.solo) text(es ? 'SE APAGA EN OPCIONES' : 'TURN IT OFF IN OPTIONS', W - 8, 213, 0x8060c0, { a: 'r' });
   },
 };
 const rowC = i => 40 + Math.round(i * 11.5);
@@ -258,7 +228,7 @@ const Controls = {
   draw() { bgMenu(.55, 2); chrome(LANG === 'es' ? 'CONTROLES' : 'CONTROLS', W / 2, 8, 2, 'mag'); panel(28, 24, W - 56, 192); text(LANG === 'es' ? 'TECLADO' : 'KEYBOARD', 206, 29, 0xff90e8, { a: 'c' }); text('XBOX', 292, 29, PADN === PADX && In.pad ? 0xffffff : 0xa0ff90, { a: 'c' }); text('PS4 / PS5', 352, 29, PADN === PADS && In.pad ? 0xffffff : 0x90b8ff, { a: 'c' }); const pn = (a, N) => In.P[a].map(b => N[b]).join(' ').replace('OPTIONS', 'OPT.'); ACT.forEach((a, i) => { const y = rowC(i), on = i === this.i; if (on) barra(34, y - 2, W - 68, 11, this.w && Scene.t % 20 < 10 ? 0xffa020 : 0xe828b8); text(T(ACTN[a]), 42, y, 0xffffff); if (on && this.w) text(LANG === 'es' ? 'PULSÁ UNA TECLA O UN BOTÓN' : 'PRESS A KEY OR A BUTTON', 266, y, 0xffffff, { a: 'c' }); else { text(In.K[a].slice(0, 2).map(keyName).join(' / '), 206, y, 0x90f0ff, { a: 'c' }); text(pn(a, PADX), 292, y, 0xa0ff90, { a: 'c' }); text(pn(a, PADS), 352, y, 0x90b8ff, { a: 'c' }); } }); [LANG === 'es' ? 'VOLVER A LOS DE FÁBRICA' : 'RESTORE DEFAULTS', T(TX.back)].forEach((s, k) => { const i = ACT.length + k, y = rowC(i) + 1, on = i === this.i; if (on) barra(34, y - 2, W - 68, 11); text(s, W / 2, y, 0xffffff, { a: 'c' }); }); },
 };
 const Hidden = {   // menú oculto: para probar (se abre escribiendo MANTRIXA en el título)
-  back() { home(6); },
+  back() { home('hid'); },
   enter() { this.i = 0; }, items() { return [(LANG === 'es' ? 'ZONA: ' : 'ZONE: ') + 'M' + (1 + Math.floor(Dev.zone / 15)) + ' ' + T(ZONES[ZKEYS[Dev.zone]].n), (LANG === 'es' ? 'TIEMPO INFINITO: ' : 'INFINITE TIME: ') + (Dev.inf ? 'SÍ' : 'NO'), (LANG === 'es' ? 'PILOTO AUTOMÁTICO: ' : 'AUTOPILOT: ') + (Dev.auto ? 'SÍ' : 'NO'), LANG === 'es' ? 'ARRANCAR EN ESA ZONA' : 'START THERE', ...ROUTES[Math.floor(Dev.zone / 15)][4].map(k => 'FINAL: ' + T(ZONES[k].n)), T(TX.back)]; },
   update() { const d = In.m('ml') ? -1 : In.m('mr') ? 1 : 0; if (d && this.i === 0) { Dev.zone = (Dev.zone + d + ZKEYS.length) % ZKEYS.length; Snd.play('sel'); } if (menu(this, this.items(), 40, 16, 260)) { Snd.play('ok'); const i = this.i, k = ZKEYS[Dev.zone], car = Store.get('car', 2); if (i === 0) Dev.zone = (Dev.zone + 1) % ZKEYS.length; else if (i === 1) Dev.inf = !Dev.inf; else if (i === 2) Dev.auto = !Dev.auto; else if (i === 3) Scene.go(Race, { car, key: k, world: worldOf(k), row: ROUTES[worldOf(k)].findIndex(r => r.includes(k)), radio: ZONES[k].trk, auto: Dev.auto }); else if (i < 9) Scene.go(Goal, { ci: car, route: [ROUTES[worldOf(k)][4][i - 4]], score: 1e6, bonus: 2e5, left: 20, el: 281.4, freed: 40, place: 1, top: 298, auto: 1 }); else Scene.go(Title); } },
   draw() { sunset(.55, 2); chrome(LANG === 'es' ? 'MENÚ OCULTO' : 'HIDDEN MENU', W / 2, 10, 2, 'cian'); panel(60, 28, W - 120, 176); drawMenu(this, this.items(), 40, 16, 260); },
@@ -266,12 +236,15 @@ const Hidden = {   // menú oculto: para probar (se abre escribiendo MANTRIXA en
 
 // ---------- arranque ----------
 const CARS = DRIVERS.flatMap(d => ['car_' + d.id, 'lej_' + d.id, 'x_' + d.id]).concat('mir');
-const ESSENTIAL = [['ground', 'png'], ['emp', 'png'], ['gate', 'png'], ['p_misc', 'png'], ['p_item', 'png'], ['p_crucero', 'png'], ['p_turbo', 'png'], ['t_far', 'png'], ['t_mid', 'png'], ['logo', 'png'], ['panel', 'png'], ['bar', 'png'], ['menu', 'png'], ['grupo', 'png'], ...CARS.map(c => [c, 'png']), ...DRIVERS.map(d => ['sel_' + d.id, 'png']), ...['beach', 'neon', 'dinero'].flatMap(z => [['bg_' + z, 'png'], ['n_' + z, 'png'], ['p_' + z, 'png']]), ...TKEYS.map(k => [k, 'png'])];
-const LAZY = DRIVERS.map(d => ['ck_' + d.id, 'png']).concat(DRIVERS.map(d => ['cp_' + d.id, 'png'])).concat([['p_fiesta', 'png']]);
+const ESSENTIAL = [['ground', 'png'], ['emp', 'png'], ['gate', 'png'], ['p_misc', 'png'], ['p_item', 'png'], ['p_crucero', 'png'], ['p_turbo', 'png'], ['logo', 'png'], ['m_titulo', 'png'], ['q_pub', 'png'], ['q_larg', 'png'], ['q_calle', 'png'], ['q_cielo', 'png'], ...CARS.map(c => [c, 'png']), ...DRIVERS.map(d => ['sel_' + d.id, 'png']), ...['beach', 'neon', 'dinero'].flatMap(z => [['bg_' + z, 'png'], ['n_' + z, 'png'], ['p_' + z, 'png']]), ...TKEYS.map(k => [k, 'png'])];
+const LAZY = ['carrera', 'dos', 'online', 'disco', 'auto', 'records', 'como', 'opciones', 'bandera', 'ojos', 'rueda', 'espejo', ...DRIVERS.map(d => 'p_' + d.id)].map(k => ['m_' + k, 'png']).concat(DRIVERS.map(d => ['ck_' + d.id, 'png'])).concat(DRIVERS.map(d => ['cp_' + d.id, 'png'])).concat([['p_fiesta', 'png']]);
 let acc = 0, lastT = 0;
 function loop(now) {
   requestAnimationFrame(loop); const d = Math.min(100, now - lastT); lastT = now; acc += d; let n = 0; View.watch(d);
   while (acc >= 1000 / 60 - .5 && n < 4) { acc -= 1000 / 60; if (acc < 0) acc = 0; n++; In.poll(); Radio.tick(); Net.hb(); if (Scene.cur !== Boot || !Boot.busy()) Luz.tick(); Full.tick(); Bits.tick(); Scene.tick(); In.end(); In.last = Scene.cur === Controls ? In.last : null; }
-  if (n) { G.globalAlpha = 1; G.globalCompositeOperation = 'source-over'; View.src = null; Scene.cur.draw(); Back.draw(); if (Scene.fade > 0) box(0, 0, W, H, 0x05010d, clamp(Scene.fade / 12, 0, 1)); Full.draw(); Bits.draw(); Bits.over(); View.flip(); }
+  if (n) {
+    Marco.de(null); G.globalAlpha = 1; G.globalCompositeOperation = 'source-over'; G.fillStyle = '#030406'; G.fillRect(0, 0, BW, BH); View.src = null; Marco.de(Scene.cur); Scene.cur.draw(); Marco.de(Scene.cur); Back.draw(); if (Scene.fade > 0) todo(0x030406, Math.min(.999, Scene.fade / 12)); Full.draw(); Bits.draw(); Marco.en(null, () => Bits.over()); View.flip();
+  }
 }
+Race.full = 1;
 function start() { View.init(); In.init(); Full.init(); Radio.init(); Scene.set(Boot); requestAnimationFrame(t => { lastT = t; loop(t); }); }

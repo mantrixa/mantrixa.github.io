@@ -10,14 +10,14 @@ const SNDI = {
   reves: t => { [660, 440, 620, 400].forEach((f, i) => t(f, .12, { d: i * .09, f2: f * (i & 1 ? 1.5 : .66), v: .26 })); },
   bits: (t, n) => { [523, 784, 1046, 1568, 2093].forEach((f, i) => t(f, .07, { d: i * .045, v: .22 })); n(.18, { f: 6000, v: .12 }); },
 };
-const [moC, moG] = mkCanvas(W, 224), MOS = [2, 3, 5, 8, 12, 14, 12, 8, 5, 3, 2];
+const [moC, moG] = mkCanvas(BW, BH); Marco.al.push(() => { moC.width = BW; moC.height = BH; }); const MOS = [2, 3, 5, 8, 12, 14, 12, 8, 5, 3, 2];
 const Items = {
   T: 180,   // tres segundos
   start(R, seed) { R.it = []; R.itz = 0; R.its = seed; R.fx = null; R.fxT = 0; R.sw = 0; R.want = 0; R.n16 = 0; R.gx = OPT.gfx | 0; },
-  // una zona: cuatro fichas repartidas (una por tramo) y ocho ítems, a veces de a dos para elegir
+  // una zona: cuatro fichas repartidas (una por tramo) y doce ítems, a veces de a dos para elegir
   lay(R, i) {
-    const Z = Track.zones[i], r = rng((seedOf(Z.key) ^ Math.imul(R.its | 1, 2654435761)) >>> 0), z0 = Z.z0 + 330, st = 250, bag = ['turbo', 'turbo', 'turbo', 'lento', 'lento', 'lento', 'reves', 'reves'], chip = [0, 1, 2, 3].map(q => q * 3 + Math.floor(r() * 3)); for (let k = bag.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [bag[k], bag[j]] = [bag[j], bag[k]]; }
-    for (let k = 0; k < 12; k++) { const z = z0 + k * st + (r() - .5) * 90, l = Math.floor(r() * 4), kind = chip.includes(k) ? 'bits' : bag.pop(); R.it.push({ k: kind, z, x: LANES[l], ph: r() * 6 }); if (kind !== 'bits' && r() < .4) R.it.push({ k: kind === 'turbo' ? (r() < .5 ? 'lento' : 'reves') : 'turbo', z, x: LANES[(l + 2) % 4], ph: r() * 6 }); else { r(); r(); } }
+    const Z = Track.zones[i], r = rng((seedOf(Z.key) ^ Math.imul(R.its | 1, 2654435761)) >>> 0), z0 = Z.z0 + 420, st = 350, bag = ['turbo', 'turbo', 'turbo', 'turbo', 'turbo', 'lento', 'lento', 'lento', 'lento', 'reves', 'reves', 'reves'], chip = [0, 1, 2, 3].map(q => q * 4 + Math.floor(r() * 4)); for (let k = bag.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [bag[k], bag[j]] = [bag[j], bag[k]]; }
+    for (let k = 0; k < 16; k++) { const z = z0 + k * st + (r() - .5) * 90, l = Math.floor(r() * 4), kind = chip.includes(k) ? 'bits' : bag.pop(); R.it.push({ k: kind, z, x: LANES[l], ph: r() * 6 }); if (kind !== 'bits' && r() < .4) R.it.push({ k: kind === 'turbo' ? (r() < .5 ? 'lento' : 'reves') : 'turbo', z, x: LANES[(l + 2) % 4], ph: r() * 6 }); else { r(); r(); } }
   },
   tick(R, z0) {
     while (R.itz < Track.zones.length) this.lay(R, R.itz++); const P = R.P; if (R.it.length && R.it[0].z < P.z - 60) R.it = R.it.filter(q => q.z > P.z - 30);

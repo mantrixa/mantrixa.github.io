@@ -1,17 +1,31 @@
 // ADDICTION · núcleo: pantalla, letras, imágenes, entradas y sonido
 'use strict';
-const W = 416; let H = 224;   // H cambia a 112 mientras se dibuja cada mitad de la pantalla partida
+// BW x BH: el cuadro entero, según el formato elegido · W x H: el lugar donde está dibujando la escena (los menús, 416 x 224 en el medio; cada mitad de la partida, la mitad)
+let W = 416, H = 224, BW = 416, BH = 224, OX = 0, OY = 0;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
-const css = c => '#' + c.toString(16).padStart(6, '0');
+// los colores de la interfaz: negro, petróleo, naranja quemado y crema · los de cada zona no pasan por acá
+const TINTE = { ff48d0: 'e8512b', ff40c0: 'e8512b', ff70e0: 'f0875a', ff7ae0: 'f0875a', ff70d8: 'f0875a', ff90e8: 'e8a878', ff90e9: 'e8a878', ffa8f0: 'd2bf9c', ffb0f0: 'f3d9b8', ffb8f0: 'd2bf9c', ffc0f0: 'f3d9b8', ffe0ff: 'f0e4c8', e828b8: 'd8431c', c020a0: 'c23c18', d02040: '8f1420', '6a1890': '5a2414',
+  '40f0ff': '66c4bc', '40e8ff': '58b4b0', '40d8ff': '58a8a8', '90f0ff': 'a4d8cc', a0f0ff: 'a4d8cc', '60e0ff': '80d0c4', '1c5a78': '1d4448', '8050ff': '34747a', b070ff: '3c7c80', a070ff: '3c7c80', a060ff: '3c7c80', '9a78ff': '3c7c80', '9070e0': '4c8486', c0a0ff: 'a4b8b0', d8b0ff: 'cfc0a0', d8c0ff: 'dccfae', e0c8ff: 'dccfae', e0d0ff: 'dccfae', eedcff: 'f0e4c8', c0a8f0: 'c8bc9c', b8a0e8: 'a89f86', a080d0: '8c9a94', a080e0: '8c9a94', a890e0: '8c9a94', '9080c0': '7c8a86', '8060c0': '6c7c78', a898c8: '8c9a94', '7a58d0': '3f686c', '7a50d0': '3f686c', '5a4890': '34484c', '5a2aa8': '2a5358', '3a1a70': '1a2c30', '2a1a50': '1a272b', '1a0838': '101a1e', '160838': '0f1a1e', '34246a': '1f3338', '0a0220': '07090c', '0c0428': '080d10', '07010f': '050709', '0a0218': '07080b', '05010d': '030406', '1c0c48': '12262b', '5a3ab0': '2c5458', '2a1268': '14323a', '0b0428': '070d11', '3a2a78': '24404a', '2a1c5c': '16282e', '1c1048': '122026', '3c2a7c': '2a4a50', '2c1c60': '1c343a', '0c0628': '060a0d', '1a0b46': '0e1b20', '211052': '132830', '7a4ad0': '2f6066', '3a6a90': '2c4c50', '6a58a0': '4c6466' };
+const css = c => { const s = c.toString(16).padStart(6, '0'); return '#' + (TINTE[s] || s); }, tin = c => { const s = TINTE[c.toString(16).padStart(6, '0')]; return s ? parseInt(s, 16) : c; };
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; }
 const [buf, G0] = mkCanvas(W, H); let G = G0;
 const Store = { mem: {}, get(k, d) { try { const v = localStorage.getItem('addiction_' + k); return v === null ? this.mem[k] ?? d : JSON.parse(v); } catch (e) { return this.mem[k] ?? d; } }, set(k, v) { try { localStorage.setItem('addiction_' + k, JSON.stringify(v)); delete this.mem[k]; } catch (e) { this.mem[k] = v; /* sin guardado: dura lo que dura la partida */ } } };
-const OPT = Object.assign({ lang: 'es', mus: 8, sfx: 7, tv: 3, mode: 0, cc: 1, traf: 2, cam: 0, gear: 0, zoneMus: false, rumble: true, intro: true, gfx: 0, items: true, riv: true, help: true }, Store.get('opt', {}));
+const OPT = Object.assign({ lang: 'es', mus: 8, sfx: 5, tv: 3, mode: 0, cc: 1, traf: 2, cam: 0, gear: 0, zoneMus: false, rumble: true, intro: true, gfx: 0, items: true, riv: true, help: true, fmt: 0, temb: 1, det: 2, vol: 1, avis: false, asis: false, mot: true, viz: -1, vizp: true }, Store.get('opt', {}));
 if (!OPT.v || OPT.v < 2) { OPT.v = 2; OPT.tv = 3; delete OPT.diff; Store.set('opt', OPT); }   // v0.2: VHS por defecto
+if (OPT.v < 3) { OPT.v = 3; OPT.sfx = 5; OPT.mus = 8; Store.set('opt', OPT); }   // v0.14: efectos en 5 y música en 8
 LANG = OPT.lang;
 const saveOpt = () => { LANG = OPT.lang; Store.set('opt', OPT); Snd.vol(); };
 
+// ---------- formato de pantalla ----------
+const FORMS = [{ n: { es: 'COMPLETA', en: 'FILL' } }, { n: { es: 'ARCADE 13:7', en: 'ARCADE 13:7' }, w: 416, h: 224 }, { n: { es: 'HD 16:9', en: 'HD 16:9' }, w: 416, h: 234 }, { n: { es: 'ULTRA 21:9', en: 'ULTRA 21:9' }, w: 522, h: 224 }, { n: { es: 'RETRO 4:3', en: 'RETRO 4:3' }, w: 416, h: 312 }];
+const Marco = {
+  // las escenas con full usan todo el cuadro; las demás, el centro
+  de(s) { const f = !s || s.full; W = f ? BW : 416; H = f ? BH : 224; OX = f ? 0 : (BW - 416) >> 1; OY = f ? 0 : (BH - 224) >> 1; G.setTransform(1, 0, 0, 1, OX, OY); },
+  en(s, fn) { const a = W, b = H, c = OX, d = OY; this.de(s); try { return fn(); } finally { W = a; H = b; OX = c; OY = d; G.setTransform(1, 0, 0, 1, c, d); } },
+  talla(a) { const F = FORMS[OPT.fmt | 0]; if (F?.w) return [F.w, F.h]; const p = v => Math.round(v / 2) * 2; return a >= 13 / 7 ? [Math.min(540, p(224 * a)), 224] : [416, Math.min(312, p(416 / a))]; },
+  pon(w, h) { BW = w; BH = h; buf.width = w; buf.height = h; G0.imageSmoothingEnabled = false; for (const f of this.al) f(); Scene.cur?.talla?.(); for (const q of Scene.st) q.s?.talla?.(); this.de(Scene.cur); }, al: [], lleno: 0,   // al: lo que cambia de tamaño con el cuadro
+};
 // ---------- pantalla ----------
 let GT = 0;   // cuadros mostrados (lo usan los filtros)
 const rndi = (a, b) => Math.floor(rnd(a, b + 1)), pick = a => a[Math.floor(Math.random() * a.length)], chance = p => Math.random() < p;
@@ -22,14 +36,14 @@ const View = {
   init() { this.cv = $('pantalla'); this.g = this.cv.getContext('2d'); this.disp = document.createElement('canvas'); this.dctx = this.disp.getContext('2d'); addEventListener('resize', () => this.fit()); this.fit(); },
   fit() {
     const dpr = Math.min(3, devicePixelRatio || 1), w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr));
-    this.cv.width = w; this.cv.height = h; let s = Math.min(w / W, h / H); if (s >= 3 && !Full.on() && !matchMedia('(pointer: coarse)').matches) s = Math.floor(s * 4) / 4; this.s = s; this.x = Math.round((w - W * s) / 2); this.y = Math.round((h - H * s) / 2); this.dpr = dpr;
-    this.k = clamp(Math.round(s), 1, this.kMax || (matchMedia('(pointer: coarse)').matches ? 3 : 4)); this.disp.width = W * this.k; this.disp.height = H * this.k; this.pats = {}; this.frame = null; this.tints = null; this.moshKey = 0;
+    this.cv.width = w; this.cv.height = h; const [bw, bh] = Marco.talla(w / h); if (bw !== BW || bh !== BH) Marco.pon(bw, bh); let s = Math.min(w / BW, h / BH); if (s >= 3 && OPT.fmt && !Full.on() && !matchMedia('(pointer: coarse)').matches) s = Math.floor(s * 4) / 4; this.s = s; this.x = Math.round((w - BW * s) / 2); this.y = Math.round((h - BH * s) / 2); this.dpr = dpr;
+    this.k = clamp(Math.round(s), 1, this.kMax || (matchMedia('(pointer: coarse)').matches ? 3 : 4)); this.disp.width = BW * this.k; this.disp.height = BH * this.k; this.pats = {}; this.frame = null; this.tints = null; this.moshKey = 0;
   },
   // si el equipo no llega con el filtro puesto, baja la resolución del filtro (no la del juego)
   watch(d) { if (d > 90 || !(OPT.tv | 0)) return; this.ema = (this.ema ?? 16) * .97 + d * .03; if (++this.wn > 240 && this.ema > 22 && this.k > 2) { this.kMax = this.k - 1; this.ema = 16; this.wn = 0; this.fit(); } }, wn: 0,
   pat(name, w, h, draw) { if (!this.pats[name]) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); this.pats[name] = this.dctx.createPattern(c, 'repeat'); } return this.pats[name]; },
   flip() {
-    GT++; const g = this.g, w = Math.round(W * this.s), h = Math.round(H * this.s), tv = OPT.tv | 0; g.fillStyle = '#05010d'; g.fillRect(0, 0, this.cv.width, this.cv.height); if (tv === 0) { g.imageSmoothingEnabled = false; g.drawImage(this.src || buf, this.x, this.y, w, h); return; }
+    GT++; const g = this.g, w = Math.round(BW * this.s), h = Math.round(BH * this.s), tv = OPT.tv | 0; g.fillStyle = '#030406'; g.fillRect(0, 0, this.cv.width, this.cv.height); if (tv === 0) { g.imageSmoothingEnabled = false; g.drawImage(this.src || buf, this.x, this.y, w, h); return; }
     const d = this.dctx, DW = this.disp.width, DH = this.disp.height; let tgt = d; if (tv === 10) { const c = FILM.draw(this.src || buf, DW, DH, this.k); if (c) { g.imageSmoothingEnabled = w !== DW; g.imageSmoothingQuality = 'high'; g.drawImage(c, this.x, this.y, w, h); return; } }
     if (tv === 2 || tv === 3 || tv >= 8) { if (!this.frame) { this.frame = document.createElement('canvas'); this.frame.width = DW; this.frame.height = DH; this.fctx = this.frame.getContext('2d'); } tgt = this.fctx; }
     tgt.setTransform(1, 0, 0, 1, 0, 0); tgt.globalAlpha = 1; tgt.globalCompositeOperation = 'source-over'; tgt.imageSmoothingEnabled = tv === 5 || tv === 6; tgt.imageSmoothingQuality = 'high'; tgt.drawImage(this.src || buf, 0, 0, DW, DH); d.setTransform(1, 0, 0, 1, 0, 0); d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
@@ -143,11 +157,11 @@ const View = {
     const bn = Math.floor(Radio.beat()), beatKey = inGame && bn !== this.moshB && bn % 4 === 0; this.moshB = bn;
     if (!prev || GT >= this.moshKey || beatKey) { X.drawImage(F, 0, 0); this.moshKey = GT + 300 + Math.floor(Math.random() * 200); }
     else {
-      const mvx = -Math.round(camDx * DW / W), hud = DH * 40 / 224;
+      const mvx = -Math.round(camDx * DW / BW), hud = DH * 44 / BH;
       for (let by = 0; by < rows; by++) for (let bx = 0; bx < cols; bx++) {
         const x = bx * bs, y = by * bs, i = (by * cols + bx) * 4;
         const diff = Math.abs(cur[i] - prev[i]) + Math.abs(cur[i + 1] - prev[i + 1]) + Math.abs(cur[i + 2] - prev[i + 2]);
-        if (inGame && (y < hud || y > DH * 176 / 224)) { X.drawImage(F, x, y, bs, bs, x, y, bs, bs); continue; }   // el HUD del juego siempre se lee (v0.34: en el álbum y los menús, toda la pantalla)
+        if (inGame && (y < hud || y > DH * (BH - 48) / BH)) { X.drawImage(F, x, y, bs, bs, x, y, bs, bs); continue; }   // el HUD del juego siempre se lee (v0.34: en el álbum y los menús, toda la pantalla)
         if (diff > 36) {   // algo se mueve acá: arrastra los píxeles viejos (vector de movimiento) en vez de mostrar los nuevos
           if (Math.random() < 0.3) { X.drawImage(F, x, y, bs, bs, x, y, bs, bs); continue; }
           const dx = mvx + Math.round(Math.sin(GT * 0.07 + by * 0.9) * k * 2), dy = Math.round(Math.cos(GT * 0.05 + bx * 0.6) * k * 1.5);
@@ -200,6 +214,11 @@ function text(str, x, y, c = 0xffffff, o = {}) {
 function wrap(str, n) { const o = []; let l = ''; for (const w of str.split(' ')) { if ((l + ' ' + w).trim().length > n) { o.push(l); l = w; } else l = (l + ' ' + w).trim(); } o.push(l); return o; }
 const box = (x, y, w, h, c, a = 1) => { G.globalAlpha = a; G.fillStyle = typeof c === 'number' ? css(c) : c; G.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); G.globalAlpha = 1; };
 
+// ---------- todo el cuadro ----------
+// los fondos de los menús llegan hasta el borde aunque la escena ocupe solo el medio · lleno: el fondo ya cubrió todo
+const afuera = fn => { const g = G; if (g !== G0) return fn(); return Marco.en(null, fn); };
+const todo = (c, a = 1) => afuera(() => { if (a === 1) Marco.lleno = 1; box(0, 0, W, H, c, a); });
+
 // ---------- imágenes ----------
 // dos juegos de dibujos: anime 90s (carpeta img/a) y prerender SNES (img) · lo compartido es igual en los dos
 let IMG = {}, META = ATLAS_A, ZINFO = ZINFO_A;
@@ -214,7 +233,7 @@ const Paq = {
   },
   get(k, b) { if (!PAQ[k]) return Promise.reject(404); const n = this.name(PAQ[k], b); return (this.f[n] ||= this.pull(n).catch(e => { delete this.f[n]; throw e; })).then(m => { if (!m[k]) throw 404; const s = atob(m[k]), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return new Blob([b], { type: 'image/webp' }); }); },
 };
-function loadImg(k, ext = 'png', b = Gfx.cur) { const S = SHARED.has(k), B = S ? Gfx.SH : b.IMG; return B[k] ? Promise.resolve(B[k]) : b.fly[k] ||= (S ? fetch('img/' + k + '.' + ext).then(r => (r.ok ? r.blob() : Promise.reject(r.status))) : Paq.get(k, b)).then(q => new Promise((ok, no) => { const im = new Image(); im.onload = () => { B[k] = im; ok(im); }; im.onerror = no; im.src = URL.createObjectURL(q); })).finally(() => { delete b.fly[k]; }); }
+function loadImg(k, ext = 'png', b = Gfx.cur) { const S = SHARED.has(k), B = S ? Gfx.SH : b.IMG; return B[k] ? Promise.resolve(B[k]) : b.fly[k] ||= (S ? fetch('img/' + k + '.' + ext, { cache: 'no-cache' }).then(r => (r.ok ? r.blob() : Promise.reject(r.status))) : Paq.get(k, b)).then(q => new Promise((ok, no) => { const im = new Image(); im.onload = () => { B[k] = im; ok(im); }; im.onerror = no; im.src = URL.createObjectURL(q); })).finally(() => { delete b.fly[k]; }); }
 // dibuja un cuadro de una hoja: ancla en el piso (gx, gy)
 function frame(at, k, x, y, s = 1, g = G) { const f = META[at][k]; let im = IMG[at], fx, fy; if (!im || !f) return; [fx, fy] = f; if (Gfx.a) { const e = Luz.flat(at, k); if (e) { im = e.c; fx = fy = 0; } } g.drawImage(im, fx, fy, f[2], f[3], Math.round(x - f[4] * s), Math.round(y - f[5] * s), Math.max(1, Math.round(f[2] * s)), Math.max(1, Math.round(f[3] * s))); }
 
@@ -240,12 +259,13 @@ const In = {
     addEventListener('keydown', e => { if (e.repeat) { if (/Arrow|Space/.test(e.code)) e.preventDefault(); return; } this.dev = 'key'; this.held.add(e.code); this.edge.add(e.code); this.last = e.code; if (/^[a-z]$/i.test(e.key)) this.typed = (this.typed + e.key.toUpperCase()).slice(-12); if (/Arrow|Space|Enter/.test(e.code)) e.preventDefault(); Snd.unlock(); });
     addEventListener('keyup', e => this.held.delete(e.code)); addEventListener('blur', () => { this.held.clear(); Scene.cur?.blur?.(); });
     const cv = $('pantalla'), pt = e => { const r = cv.getBoundingClientRect(), d = View.dpr; return [((e.clientX - r.left) * d - View.x) / View.s, ((e.clientY - r.top) * d - View.y) / View.s]; };
-    const T0 = new Map(); const sync = () => { const t = this.touch; t.l = t.r = t.b = 0; t.x = 0; for (const p of T0.values()) { if (p.side === 'L') t.x = clamp((p.x - p.x0) / 26, -1, 1); else if (p.y > 90 && !(p.x > W - 74 && p.y > H - 62) && !(p.x > 274 && p.x < 344 && p.y > 178)) t.b = 1; } };
-    cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.focus(); Snd.unlock(); const [x, y] = pt(e); this.tap = [x, y]; if (e.pointerType !== 'mouse') { this.dev = 'touch'; T0.set(e.pointerId, { x, y, x0: x, side: x < W / 2 ? 'L' : 'R' }); this.fingers = T0.size; sync(); } });
+    const T0 = new Map(); const sync = () => { const t = this.touch; t.l = t.r = t.b = 0; t.x = 0; for (const p of T0.values()) { if (p.side === 'L') t.x = clamp((p.x - p.x0) / 26, -1, 1); else { const [rx, ry, rw] = rbtn(); if (p.y > BH * .4 && !(p.x > BW - 74 && p.y > BH - 62) && !(p.x > rx - 10 && p.x < rx + rw + 6 && p.y > ry - 9)) t.b = 1; } } };
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.focus(); Snd.unlock(); const [x, y] = pt(e); this.tapR = [x, y]; if (e.pointerType !== 'mouse') { this.dev = 'touch'; T0.set(e.pointerId, { x, y, x0: x, side: x < BW / 2 ? 'L' : 'R' }); this.fingers = T0.size; sync(); } });
     cv.addEventListener('pointermove', e => { const p = T0.get(e.pointerId); if (p) { [p.x, p.y] = pt(e); sync(); } });
     for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { T0.delete(e.pointerId); this.fingers = T0.size; if (n === 'pointercancel') Full.ask = 0; else if (Full.ask && e.pointerType !== 'touch') Full.run(); sync(); }); cv.addEventListener('contextmenu', e => e.preventDefault());
   },
   poll() {
+    Marco.de(Scene.cur); if (this.tapR) { this.tap = [this.tapR[0] - OX, this.tapR[1] - OY]; this.tapR = null; }
     const ps = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(q => q && q.connected && q.buttons.length > 8), p = ps.find(q => q.buttons.some(z => z.pressed)) || ps.find(q => q.index === this.padI) || ps[0] || null; if (p) this.padI = p.index; if (p && p !== this.pad) PADN = isPS(p.id) ? PADS : PADX; this.pad = p; const bv = p ? padBtns(p) : [], b = bv.map(q => q > .35); this.lastPad = b.findIndex((v, i) => v && !this.padWas[i]); if (this.lastPad >= 0) { this.dev = 'pad'; Snd.unlock(); } this.padB = b;
     const ax = p ? (Math.abs(p.axes[0]) > .16 ? p.axes[0] : 0) : 0; if (ax) this.dev = 'pad'; this.was = this.now; const n = this.now = {};
     for (const a of ACT) n[a] = this.K[a].some(k => this.held.has(k) || this.edge.has(k)) || this.P[a].some(i => b[i]);
@@ -266,9 +286,11 @@ const keyName = k => ({ ShiftRight: { es: 'SHIFT D', en: 'R SHIFT' }[LANG], Peri
 const Snd = {
   ac: null, m: null, s: null, n: null, engs: [], ei: 0, ev: 1, skidN: null,
   unlock() {
-    if (!this.ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const a = this.ac = new A(); this.s = a.createGain(); this.s.connect(a.destination); this.m = a.createGain(); this.lp = a.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.connect(this.m); this.m.connect(a.destination); const b = this.n = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.vol(); Radio.wire(); }
+    if (!this.ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const a = this.ac = new A(); this.s = a.createGain(); this.s.connect(a.destination); this.m = a.createGain(); this.lp = a.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.connect(this.m); this.m.connect(a.destination); this.an = a.createAnalyser(); this.an.fftSize = 512; this.an.smoothingTimeConstant = .72; this.lp.connect(this.an); this.fq = new Uint8Array(256); const b = this.n = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.vol(); Radio.wire(); }
     if (this.ac.state !== 'running') this.ac.resume().catch(() => {}); Radio.kick();
   },
+  // qué está sonando, por bandas (0 a 1) · sin audio, lo inventa con el pulso
+  bandas() { if (this.an && this.ac.state === 'running' && Radio.live()) { this.an.getByteFrequencyData(this.fq); return this.fq; } return null; },
   vol() { if (!this.ac) return; this.s.gain.value = Math.pow(OPT.sfx / 10, 1.6) * .55; this.m.gain.value = Math.pow(OPT.mus / 10, 1.5); },
   tone(f, t, o = {}) { const a = this.ac; if (!a || a.state !== 'running') return; const q = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + (o.d || 0); q.type = o.w || 'square'; q.frequency.setValueAtTime(f, t0); if (o.f2) q.frequency.exponentialRampToValueAtTime(o.f2, t0 + t); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(o.v ?? .3, t0 + .005); g.gain.exponentialRampToValueAtTime(.001, t0 + t); q.connect(g); g.connect(this.s); q.start(t0); q.stop(t0 + t + .02); },
   noise(t, o = {}) { const a = this.ac; if (!a || a.state !== 'running') return; const q = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter(), t0 = a.currentTime + (o.d || 0); q.buffer = this.n; q.loop = true; f.type = o.ty || 'bandpass'; f.frequency.setValueAtTime(o.f || 1200, t0); if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t0 + t); f.Q.value = o.q ?? .8; g.gain.setValueAtTime(o.v ?? .5, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + t); q.connect(f); f.connect(g); g.connect(this.s); q.start(t0, Math.random()); q.stop(t0 + t + .02); },
@@ -289,6 +311,6 @@ const Snd = {
 // ---------- escenas ----------
 // st: escenas que quedaron abajo (la carrera en pausa mientras se tocan las opciones)
 const Scene = { cur: null, t: 0, fade: 0, next: null, arg: null, st: [], under() { return this.st[0]?.s; },
-  push(s, a) { this.st.push({ s: this.cur, t: this.t }); this.sub(s, a); }, sub(s, a) { this.cur = s; this.t = 0; In.lock(); In.tap = null; s.enter?.(a); }, to(s, a) { this.st.length ? this.sub(s, a) : this.go(s, a); },
-  out() { const q = this.st.pop(); if (!q) return false; this.cur = q.s; this.t = q.t; In.lock(); In.tap = null; q.s.resume?.(); return true; },
-  go(s, a) { if (this.next) return; this.next = s; this.arg = a; this.fade = 1; }, set(s, a) { for (const q of this.st.splice(0)) q.s.leave?.(); this.cur?.leave?.(); this.cur = s; this.t = 0; In.lock(); s.enter?.(a); }, tick() { if (this.next) { this.fade += 1; if (this.fade >= 12) { const s = this.next; this.next = null; this.set(s, this.arg); } } else if (this.fade > 0) this.fade--; if (!this.next) { this.under()?.below?.(); if (!Back.hit()) this.cur.update(); this.t++; } } };
+  push(s, a) { this.st.push({ s: this.cur, t: this.t }); this.sub(s, a); }, sub(s, a) { this.cur = s; Marco.de(s); this.t = 0; In.lock(); In.tap = null; s.enter?.(a); }, to(s, a) { this.st.length ? this.sub(s, a) : this.go(s, a); },
+  out() { const q = this.st.pop(); if (!q) return false; this.cur = q.s; Marco.de(q.s); this.t = q.t; In.lock(); In.tap = null; q.s.resume?.(); return true; },
+  go(s, a) { if (this.next) return; this.next = s; this.arg = a; this.fade = 1; }, set(s, a) { for (const q of this.st.splice(0)) q.s.leave?.(); this.cur?.leave?.(); this.cur = s; Marco.de(s); this.t = 0; In.lock(); s.enter?.(a); }, tick() { if (this.next) { this.fade += 1; if (this.fade >= 12) { const s = this.next; this.next = null; this.set(s, this.arg); } } else if (this.fade > 0) this.fade--; if (!this.next) { this.under()?.below?.(); if (!Back.hit()) this.cur.update(); this.t++; } } };

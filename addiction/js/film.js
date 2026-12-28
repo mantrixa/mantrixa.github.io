@@ -42,17 +42,17 @@ float N(vec2 p, int s){ ivec2 i = ivec2(floor(p)); vec2 f = fract(p); f = f * f 
 float R(int s){ return r(ivec2(7, 3), s); }
 void main(){
   // la película tiembla apenas en la ventanilla
-  vec2 w = vec2(R(20) - .5, R(21) - .5) * vec2(.55, .38) * k / sz, u = v + w, q = v - .5, ca = q * .0030, s1 = vec2(.8, .35) * k / sz, s2 = vec2(-.35, .8) * k / sz;
+  vec2 w = vec2(R(20) - .5, R(21) - .5) * vec2(.10, .07) * k / sz, u = v + w, q = v - .5, ca = q * .0030, s1 = vec2(.8, .35) * k / sz, s2 = vec2(-.35, .8) * k / sz;
   vec3 c = vec3(texture(a, u + ca).r, texture(a, u).g, texture(a, u - ca).b), sf = (texture(a, u + s1).rgb + texture(a, u - s1).rgb + texture(a, u + s2).rgb + texture(a, u - s2).rgb) * .25; c = mix(c, sf, .34);
   // halo: la luz atraviesa la emulsión y vuelve rojiza
   vec3 h1 = textureLod(b, u, 1.6).rgb, h2 = textureLod(b, u, 2.8).rgb, h3 = textureLod(b, u, 4.).rgb; float hl = dot(h1 * .30 + h2 * .42 + h3 * .40, vec3(.4, .45, .15)); vec3 g = vec3(.62, .20, .10) * hl + (h2 * .20 + h3 * .30); c = 1. - (1. - c) * (1. - min(g * ha, .85));
   // color: saturado pero oscuro, negros lavados hacia el azul y blancos crema
   float l = dot(c, vec3(.3, .59, .11)); c = max(mix(vec3(l), c, 1.14), 0.); c = pow(min(c, 1.), vec3(1.10)); c = mix(c, c * c * (3. - 2. * c), .30); c = mix(vec3(.050, .042, .088), vec3(1., .968, .885), c); c += vec3(-.018, .012, .030) * (1. - l) * l * 2.;
   // grano: más fuerte en los tonos medios, otro distinto en cada cuadro de película
-  l = dot(c, vec3(.3, .59, .11)); vec2 p = v * sz / max(1., k * .42); float n = N(p, 0) * .62 + N(p * 2.03 + 11., 1) * .5; vec3 nc = vec3(N(p * .9 + 5., 2), N(p * .9 + 23., 3), N(p * .9 + 41., 4)); c += (n + nc * .42) * (.040 + .105 * sqrt(max(l, 0.)) * (1. - l * .72));
+  l = dot(c, vec3(.3, .59, .11)); vec2 p = v * sz / max(1., k * .42); float n = N(p, 0) * .62 + N(p * 2.03 + 11., 1) * .5; vec3 nc = vec3(N(p * .9 + 5., 2), N(p * .9 + 23., 3), N(p * .9 + 41., 4)); c += (n + nc * .42) * (.028 + .074 * sqrt(max(l, 0.)) * (1. - l * .72));
   // polvo del acetato: una mota cada tanto
-  for (int i = 0; i < 3; i++) if (R(30 + i) < .10) { vec2 m = (v - vec2(R(40 + i), R(50 + i))) * sz / k; m += vec2(N(m * .8, 5), N(m * .8 + 9., 6)) * .8; float z = 1. - smoothstep(.5, 1.5, length(m * vec2(1., .55 + R(60 + i)))); c = mix(c, R(33 + i) < .6 ? vec3(.06, .05, .08) : vec3(.95, .93, .86), z * .75); }
-  c *= (1. - .30 * dot(q, q) * 1.6) * (1. + (R(22) - .5) * .022);
+  for (int i = 0; i < 3; i++) if (R(30 + i) < .05) { vec2 m = (v - vec2(R(40 + i), R(50 + i))) * sz / k; m += vec2(N(m * .8, 5), N(m * .8 + 9., 6)) * .8; float z = 1. - smoothstep(.5, 1.5, length(m * vec2(1., .55 + R(60 + i)))); c = mix(c, R(33 + i) < .6 ? vec3(.06, .05, .08) : vec3(.95, .93, .86), z * .75); }
+  c *= (1. - .30 * dot(q, q) * 1.6) * (1. + (R(22) - .5) * .007);
   o = vec4(c, 1.);
 }`,
   gl: null, bad: 0, n: 0, soft: 0,   // soft: solo para probar sin placa de video
@@ -72,9 +72,9 @@ void main(){
     if (!this.init()) return null; const g = this.gl, c = this.c, T = this.T, tri = (i, f, w, h) => { const q = this.P[i]; g.bindFramebuffer(g.FRAMEBUFFER, f); g.viewport(0, 0, w, h); g.useProgram(q.p); return q.U; };
     if (this.w !== DW || c.height !== DH) { c.width = this.w = DW; c.height = DH; g.bindTexture(g.TEXTURE_2D, T[1]); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, DW, DH, 0, g.RGBA, g.UNSIGNED_BYTE, null); g.bindFramebuffer(g.FRAMEBUFFER, this.F[0]); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, T[1], 0); }
     g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, T[0]); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src);
-    let U = tri(0, this.F[0], DW, DH); g.uniform1i(U.t, 0); g.uniform2f(U.sz, src.width, src.height); g.uniform1f(U.k, Math.max(2, k)); g.uniform1f(U.on, src.width === W ? 1 : 0); g.drawArrays(g.TRIANGLES, 0, 3);
+    let U = tri(0, this.F[0], DW, DH); g.uniform1i(U.t, 0); g.uniform2f(U.sz, src.width, src.height); g.uniform1f(U.k, Math.max(2, k)); g.uniform1f(U.on, src.width === BW ? 1 : 0); g.drawArrays(g.TRIANGLES, 0, 3);
     U = tri(1, this.F[1], 208, 112); g.uniform1i(U.t, 0); g.drawArrays(g.TRIANGLES, 0, 3); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, T[2]); g.generateMipmap(g.TEXTURE_2D);
-    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, T[1]); U = tri(2, null, DW, DH); g.uniform1i(U.a, 0); g.uniform1i(U.b, 1); g.uniform2f(U.sz, DW, DH); g.uniform1f(U.k, k); g.uniform1f(U.ha, src.width === W ? 1 : .22); g.uniform1i(U.fr, Math.floor(performance.now() / 1000 * 24) % 65536); g.drawArrays(g.TRIANGLES, 0, 3); return c;
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, T[1]); U = tri(2, null, DW, DH); g.uniform1i(U.a, 0); g.uniform1i(U.b, 1); g.uniform2f(U.sz, DW, DH); g.uniform1f(U.k, k); g.uniform1f(U.ha, src.width === BW ? 1 : .22); g.uniform1i(U.fr, Math.floor(performance.now() / 1000 * 24) % 65536); g.drawArrays(g.TRIANGLES, 0, 3); return c;
   },
   // sin WebGL: lo mismo, más simple
   G: null,

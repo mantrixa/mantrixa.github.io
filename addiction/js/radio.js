@@ -8,9 +8,10 @@ const MUDO = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAAB
 const una = (e, ev, ms = 20000) => new Promise((ok, no) => { const fin = (f, v) => () => { clearTimeout(t); e.removeEventListener(ev, a); e.removeEventListener('error', b); f(v); }, a = fin(ok), b = fin(no, 'error'), t = setTimeout(fin(no, 'tarde'), ms); e.addEventListener(ev, a); e.addEventListener('error', b); });
 const Radio = {
   i: -1, want: false, ld: false, held: 0, xmas: 0, url: {}, raw: {}, buf: {}, use: [], lru: [], src: null, p0: 0, t0: 0, bz: -1, tr: 1, cr: 1, stopT: 0,
+  tm: 0, alfin: null, esp: null,   // tm: suena un tema entero (menús y disco) · alfin: qué hacer cuando termina
   D: [], k: 0, tk: 0, vivo: 0, on: 0, clk: 0, corre: 0, prev: 0, sis: 0, rng: 0, last: 0, lista: 0,   // D: dos reproductores para poder cruzar una radio con otra · clk: por qué segundo va la carrera
   init() {
-    this.D = [0, 1].map(() => { const e = new Audio(); e.preload = 'auto'; const d = { e, u: '', g: null, f: null }; e.addEventListener('ended', () => { if (d === this.D[this.k] && (this.vivo || this.on) && this.want) { e.currentTime = 0; e.play().catch(() => {}); } }); return d; });
+    this.D = [0, 1].map(() => { const e = new Audio(); e.preload = 'auto'; const d = { e, u: '', g: null, f: null }; e.addEventListener('ended', () => { if (d === this.D[this.k] && (this.vivo || this.on) && this.want) { if (this.on && this.alfin) { this.alfin(); return; } e.currentTime = 0; e.play().catch(() => {}); } }); return d; });
     fetch('music/' + RADIO[0].f + '.mp3', { headers: { Range: 'bytes=0-1' } }).then(r => { this.rng = r.status === 206 ? 1 : 0; r.body?.cancel?.().catch?.(() => {}); }).catch(() => {});   // si el sitio deja pedir pedazos, el tema suena sin bajarlo entero
   },
   get e() { return this.D[this.k].e; },
@@ -21,7 +22,7 @@ const Radio = {
     this.gN = G1(0, Snd.m); this.fN = a.createBiquadFilter(); this.fN.type = 'bandpass'; this.fN.Q.value = .7; this.fN.frequency.value = 2400; this.fN.connect(this.gN); const s = a.createBufferSource(); s.buffer = Snd.n; s.loop = true; s.connect(this.fN); s.start(); this.gW = G1(0, Snd.m); this.oW = a.createOscillator(); this.oW.frequency.value = 900; this.oW.connect(this.gW); this.oW.start();
   },
   // primer toque: habilita los reproductores (en el teléfono solo se puede desde un toque) y arranca lo que estaba esperando
-  kick() { if (!this.ul && this.D.length && !this.vivo && !this.on) { this.ul = 1; for (const d of this.D) try { d.u = ''; d.e.src = MUDO; d.e.play().catch(() => { this.ul = 0; }); } catch (e) { this.ul = 0; } } if (this.want && !this.held) { if (this.vivo || this.on) { if (this.e.paused && !this.ld) { if (this.lista || this.on) this.e.play().catch(() => {}); else this.sint(this.i, !this.corre); } } else this.begin(); } },
+  kick() { if (!this.ul && this.D.length && !this.vivo && !this.on) { this.ul = 1; for (const d of this.D) try { d.u = ''; d.e.src = MUDO; d.e.play().catch(() => { this.ul = 0; }); } catch (e) { this.ul = 0; } } if (this.esp) { const q = this.esp; this.esp = null; this.toca(...q); return; } if (this.want && !this.held) { if (this.vivo || this.on) { if (this.e.paused && !this.ld) { if (this.lista || this.on) this.e.play().catch(() => {}); else this.sint(this.i, !this.corre); } } else this.begin(); } },
   get(f) { return fetch('music/' + f + '.mp3').then(r => (r.ok ? r : Promise.reject(r.status))); },
   fetch(i) {   // el tema entero en memoria · se guardan los últimos cuatro
     this.lru = [i, ...this.lru.filter(k => k !== i)]; for (const k of this.lru.splice(4)) { const p = this.url[k]; delete this.url[k]; p?.then(u => { if (!this.D.some(d => d.u === u)) URL.revokeObjectURL(u); }).catch(() => {}); }
@@ -39,7 +40,7 @@ const Radio = {
   // ---------- menús: el estribillo en loop ----------
   play(i) {
     i = (i + 15) % 15; this.want = true; this.held = 0; this.xmas = 0; this.prev = 0; if (this.stopT) { this.stopT = 0; this.rate(1); } if (this.i === i && !this.vivo && (this.src || this.on || this.ld)) return;
-    this.cierra(.22); this.halt(1); this.i = i; this.ld = true; this.cr = 1; if (Snd.ac) this.begin(); else this.warm(i);
+    this.cierra(.22); this.halt(1); this.tm = 0; this.alfin = null; this.esp = null; this.i = i; this.ld = true; this.cr = 1; if (Snd.ac) this.begin(); else this.warm(i);
   },
   begin() {
     const i = this.i; if (i < 0 || this.src || this.on || this.vivo || !Snd.ac || this.bz === i) return; this.bz = i;
@@ -50,11 +51,21 @@ const Radio = {
     const tk = ++this.tk, d = this.D[this.k ^= 1]; this.fetch(i).then(async u => { if (tk !== this.tk) return; d.e.src = d.u = u; await una(d.e, 'loadedmetadata'); if (tk !== this.tk || !this.want || this.vivo) return; d.e.currentTime = BAR(i) * CUE[i][0]; this.on = 1; this.ld = false; this.abre(d, .05); return d.e.play(); }).catch(() => { this.ld = false; });
   },
 
+  // ---------- un tema entero, desde t segundos: el menú (Pasaje Orbital, en loop) y el disco ----------
+  toca(i, t = 0, cb = null) {
+    i = (i + 15) % 15; const tk = ++this.tk; this.want = true; this.held = 0; this.prev = 0; this.xmas = 0; this.stopT = 0; this.tr = 1; this.cierra(.3); if (this.src) { const s = this.src; this.src = null; try { s.stop(Snd.ac.currentTime + .34); } catch (e) { /* */ } } if (this.sis) this.siseo(0); this.muffle(false); this.bz = -1; this.vivo = 0; this.on = 0; this.tm = 1; this.p0 = 0; this.i = i; this.ld = true; this.cr = 1; this.alfin = cb; this.clk = t; this.esp = null;
+    if (!Snd.ac || Snd.ac.state !== 'running') { this.esp = [i, t, cb]; if (!Snd.ac) return; } const d = this.D[this.k ^= 1];
+    this.pon(d, i, tk).catch(e => { if ((e === 'error' || e?.name === 'NotSupportedError') && this.rng && tk === this.tk) { this.rng = 0; d.u = ''; return this.pon(d, i, tk); } throw e; }).then(ok => { if (!ok || tk !== this.tk) return; this.esp = null; this.ld = false; this.on = 1; if (this.held) { d.e.pause(); return; } this.abre(d, .06); }).catch(() => { if (tk === this.tk) { this.ld = false; this.esp = [i, t, cb]; } });
+  },
+  fondo() { if (this.tm && this.i === 6 && this.want && !this.held && !this.alfin && !this.xmas) return; this.toca(6); },
+  salta(t) { const e = this.e; if ((this.on || this.vivo) && e.duration > 1) { e.currentTime = clamp(t, 0, e.duration - .5); this.clk = e.currentTime; } },
+  ahora() { const e = this.D.length && (this.on || this.vivo) ? this.e : null; return e && e.duration > 1 && isFinite(e.duration) ? [e.currentTime, e.duration] : [0, 0]; },
+
   // ---------- carrera: las quince al aire ----------
   largada(i) { this.want = true; this.held = 0; this.prev = 0; this.xmas = 0; this.stopT = 0; this.tr = 1; this.clk = 0; this.corre = 0; this.sint(i, 1); },
   // sintoniza: lo que sonaba se cierra, sisea el dial y entra la otra en el minuto que va · ya: sin estática (la largada)
   sint(i, ya = 0) {
-    i = (i + 15) % 15; const tk = ++this.tk; this.want = true; this.xmas = 0; this.stopT = 0; this.cierra(ya ? .3 : .34); if (this.src) { const s = this.src; this.src = null; this.p0 = 0; try { s.stop(Snd.ac.currentTime + .4); } catch (e) { /* */ } } this.bz = -1; this.on = 0; this.vivo = 1; this.i = i; this.ld = true; this.lista = 0; this.cr = 1; if (!ya) this.siseo(1); const d = this.D[this.k ^= 1], t1 = performance.now() + (ya ? 0 : 420);
+    i = (i + 15) % 15; const tk = ++this.tk; this.want = true; this.xmas = 0; this.stopT = 0; this.tm = 0; this.alfin = null; this.esp = null; this.cierra(ya ? .3 : .34); if (this.src) { const s = this.src; this.src = null; this.p0 = 0; try { s.stop(Snd.ac.currentTime + .4); } catch (e) { /* */ } } this.bz = -1; this.on = 0; this.vivo = 1; this.i = i; this.ld = true; this.lista = 0; this.cr = 1; if (!ya) this.siseo(1); const d = this.D[this.k ^= 1], t1 = performance.now() + (ya ? 0 : 420);
     this.pon(d, i, tk).catch(e => { if ((e === 'error' || e?.name === 'NotSupportedError') && this.rng && tk === this.tk) { this.rng = 0; d.u = ''; return this.pon(d, i, tk); } throw e; }).then(async ok => { const q = t1 - performance.now(); if (ok && q > 0) await new Promise(r => setTimeout(r, q));   // si el sitio no deja sonar el archivo suelto, se baja entero
       if (!ok || tk !== this.tk) return; this.ld = false; this.siseo(0); if (this.held) { d.e.pause(); return; } const t = this.seg(d.e); if (this.corre && !this.prev && Math.abs(d.e.currentTime - t) > .35) d.e.currentTime = t; this.lista = this.corre = 1; this.abre(d, ya ? .03 : .55);
     }).catch(() => { if (tk === this.tk) { this.ld = false; this.siseo(0); } });
@@ -80,7 +91,7 @@ const Radio = {
   pos() { return this.src ? this.p0 + Math.max(0, Snd.ac.currentTime - this.t0) * this.cr : this.p0; },
   rate(v) { if (this.src) { this.p0 = this.pos(); this.t0 = Math.max(this.t0, Snd.ac.currentTime); try { this.src.playbackRate.setValueAtTime(Math.max(.02, v), Snd.ac.currentTime); } catch (e) { /* */ } } if (this.on || this.vivo) try { this.e.preservesPitch = v === 1; this.e.playbackRate = Math.max(.08, v); } catch (e) { /* */ } this.cr = v; },
   slow(on) { this.tr = on ? .72 : 1; }, drag() { if (this.stopT > 0 || this.tr === this.cr) return; this.rate(Math.abs(this.tr - this.cr) < .012 ? this.tr : this.cr + (this.tr - this.cr) * .12); },
-  stop() { this.want = false; this.halt(); },
+  stop() { this.want = false; this.tm = 0; this.esp = null; this.halt(); },
   pause(p) {
     if (p) { if (this.held) return; this.held = 1; this.prev = 0; if (this.src) { this.p0 = this.pos(); try { this.src.stop(); } catch (e) { /* */ } this.src = null; } if (this.sis) this.siseo(0); if (this.vivo || this.on) { const d = this.D[this.k]; if (d.g) d.g.gain.setTargetAtTime(0, Snd.ac.currentTime, .03); setTimeout(() => { if (this.held) for (const q of this.D) q.e.pause(); }, 130); } return; }
     if (!this.held) return; this.held = 0; if (!this.want) return; if (this.vivo || this.on) { if (this.vivo && !this.lista) { this.sint(this.i, !this.corre); return; } const d = this.D[this.k]; d.e.play().then(() => { if (!this.held) this.abre(d, .05); }).catch(() => {}); } else this.begin();

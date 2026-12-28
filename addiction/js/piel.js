@@ -9,18 +9,18 @@ const Piel = {
 };
 // placa del tablero
 function plate(x, y, w, h, c = 0xff48d0, a = .72) {
-  x = Math.round(x); y = Math.round(y); w = Math.max(6, Math.round(w)); h = Math.max(6, Math.round(h)); if (typeof c !== 'number') c = 0xff48d0;
+  x = Math.round(x); y = Math.round(y); w = Math.max(6, Math.round(w)); h = Math.max(6, Math.round(h)); if (typeof c !== 'number') c = 0xff48d0; c = tin(c);
   const im = Gfx.a ? Piel.get('a' + w + '|' + h + '|' + c, w + 2, h + 2, r => {
-    const s = Math.min(5, Math.max(2, Math.round(h * .16))), L = i => 1 + Math.round(s * (1 - i / (h - 1))), R = i => 1 + w - Math.round(s * i / (h - 1)), dk = mixN(c, 0x0a0224, .84), dd = mixN(c, 0x06011a, .93);
+    const s = Math.min(5, Math.max(2, Math.round(h * .16))), L = i => 1 + Math.round(s * (1 - i / (h - 1))), R = i => 1 + w - Math.round(s * i / (h - 1)), dk = mixN(c, 0x070b0e, .82), dd = mixN(c, 0x040608, .92);
     for (let i = -1; i <= h; i++) { const j = clamp(i, 0, h - 1); r(L(j) - 1, i + 1, R(j) - L(j) + 2, 1, 0x05010f); }   // tinta
     for (let i = 0; i < h; i++) { const l = L(i), q = R(i), m = Math.round(l + (q - l) * (.62 - .3 * i / h)); r(l, i + 1, q - l, 1, dd); r(l, i + 1, m - l, 1, dk); if (i < 2) r(l, i + 1, q - l, 1, i ? c : mixN(c, 0xffffff, .5)); r(l, i + 1, i < 2 ? 0 : 2, 1, c); }
     for (let i = 0; i < Math.min(6, h - 3); i++) r(R(h - 1 - i) - (6 - i), h - i, 6 - i, 1, c);   // escuadra de color
   }) : Piel.get('s' + w + '|' + h + '|' + c, w + 2, h + 2, r => {
     const lt = mixN(c, 0xffffff, .55), dk = mixN(c, 0x000008, .62), o = i => (i < 1 || i > h - 2 ? 2 : i < 2 || i > h - 3 ? 1 : 0);
     for (let i = 0; i < h; i++) r(1 + o(i), 1 + i, w - 2 * o(i), 1, 0x07020f);
-    for (let i = 1; i < h - 1; i++) { const q = Math.max(1, o(i)), t = i / h, base = mixN(mixN(c, 0x2a1458, .55), 0x0a0322, Math.min(1, t * 1.25)); r(1 + q, 1 + i, w - 2 * q, 1, mixN(base, 0xffffff, i < h * .42 ? .17 - .1 * t : 0)); }
+    for (let i = 1; i < h - 1; i++) { const q = Math.max(1, o(i)), t = i / h, base = mixN(mixN(c, 0x24383a, .55), 0x05090b, Math.min(1, t * 1.25)); r(1 + q, 1 + i, w - 2 * q, 1, mixN(base, 0xffffff, i < h * .42 ? .17 - .1 * t : 0)); }
     r(3, 2, w - 4, 1, lt); r(2, 3, 1, h - 5, mixN(lt, c, .4)); r(3, h - 1, w - 4, 1, dk); r(w - 1, 3, 1, h - 5, dk); r(3, 3, w - 5, 1, mixN(lt, c, .55), .5); r(3, 3, 2, 1, 0xffffff);
-    if (w > 54 && h > 30) for (const [px, py] of [[4, 5], [w - 5, 5], [4, h - 5], [w - 5, h - 5]]) { r(px, py, 2, 2, 0x140830); r(px, py, 1, 1, lt); }   // tornillos
+    if (w > 54 && h > 30) for (const [px, py] of [[4, 5], [w - 5, 5], [4, h - 5], [w - 5, h - 5]]) { r(px, py, 2, 2, 0x0b1416); r(px, py, 1, 1, lt); }   // tornillos
   });
   G.globalAlpha = Gfx.a ? Math.min(1, a * 1.12) : Math.min(1, a * 1.25); G.drawImage(im, x - 1, y - 1); G.globalAlpha = 1;
 }
@@ -37,27 +37,27 @@ function panel(x, y, w, h) {
   }) : Piel.get('Q' + w + '|' + h, w + 6, h + 6, r => {
     const o = i => (i < 1 || i > h - 2 ? 3 : i < 2 || i > h - 3 ? 2 : i < 4 || i > h - 5 ? 1 : 0); for (let i = 0; i < h; i++) r(4 + o(i), 5 + i, w - 2 * o(i), 1, 0x05010f, .5);
     for (let i = 0; i < h; i++) r(1 + o(i), 1 + i, w - 2 * o(i), 1, 0x090214);
-    for (let i = 1; i < h - 1; i++) { const q = Math.max(1, o(i)), t = i / h, m = t < .5 ? mixN(0xd8c4ff, 0x7a52c8, t * 2) : mixN(0x7a52c8, 0x34186e, t * 2 - 1); r(1 + q, 1 + i, w - 2 * q, 1, m); }   // metal violeta
-    r(4, 2, w - 6, 1, 0xffffff); r(2, 4, 1, h - 6, 0xf0e4ff); r(4, h - 1, w - 6, 1, 0x1a0a40); r(w - 1, 4, 1, h - 6, 0x2a1458); r(6, 6, w - 10, h - 10, 0x07020f);
-    for (let i = 7; i < h - 5; i++) r(7, i, w - 12, 1, mixN(0x2a1268, 0x0b0428, (i - 7) / (h - 12))); r(7, h - 5, w - 12, 1, 0xa888e8); r(w - 5, 7, 1, h - 11, 0x9878d8); for (let i = 7; i < 7 + Math.min(16, h * .22); i++) r(7, i, w - 12, 1, 0xffffff, .09 - (i - 7) * .004);
-    for (const [px, py] of [[3, 3], [w - 3, 3], [3, h - 3], [w - 3, h - 3]]) { r(px, py, 2, 2, 0x1a0a40); r(px, py, 1, 1, 0xffffff); }
+    for (let i = 1; i < h - 1; i++) { const q = Math.max(1, o(i)), t = i / h, m = t < .5 ? mixN(0xe6e0cc, 0x6c8482, t * 2) : mixN(0x6c8482, 0x1c3034, t * 2 - 1); r(1 + q, 1 + i, w - 2 * q, 1, m); }   // metal petróleo
+    r(4, 2, w - 6, 1, 0xffffff); r(2, 4, 1, h - 6, 0xf6f0dc); r(4, h - 1, w - 6, 1, 0x0b1618); r(w - 1, 4, 1, h - 6, 0x142426); r(6, 6, w - 10, h - 10, 0x07020f);
+    for (let i = 7; i < h - 5; i++) r(7, i, w - 12, 1, mixN(0x12323a, 0x060c0f, (i - 7) / (h - 12))); r(7, h - 5, w - 12, 1, 0x7ca09a); r(w - 5, 7, 1, h - 11, 0x64847f); for (let i = 7; i < 7 + Math.min(16, h * .22); i++) r(7, i, w - 12, 1, 0xffffff, .09 - (i - 7) * .004);
+    for (const [px, py] of [[3, 3], [w - 3, 3], [3, h - 3], [w - 3, h - 3]]) { r(px, py, 2, 2, 0x0b1618); r(px, py, 1, 1, 0xffffff); }
   });
   G.globalAlpha = Gfx.a ? .94 : .97; G.drawImage(im, x - 1, y - 1); G.globalAlpha = 1;
 }
 // barra del renglón elegido · con un brillo que la recorre
 function barra(x, y, w, h = 15, c = 0xe828b8) {
-  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const an = Gfx.a, s = an ? Math.round(h * .4) : 0; G.drawImage(an ? Piel.get('b' + w + '|' + h + '|' + c, w + 6, h + 5, r => {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); c = tin(c); const an = Gfx.a, s = an ? Math.round(h * .4) : 0; G.drawImage(an ? Piel.get('b' + w + '|' + h + '|' + c, w + 6, h + 5, r => {
     const L = i => 1 + Math.round(s * (1 - i / (h - 1))), R = i => 1 + w - Math.round(s * i / (h - 1)); for (let i = 0; i < h; i++) r(L(i) + 3, i + 4, R(i) - L(i), 1, 0x05010f, .6); for (let i = -1; i <= h; i++) { const j = clamp(i, 0, h - 1); r(L(j) - 1, i + 1, R(j) - L(j) + 2, 1, 0x05010f); }
-    for (let i = 0; i < h; i++) { const l = L(i), q = R(i); r(l, i + 1, q - l, 1, i < h * .5 ? mixN(c, 0xffffff, .2) : c); if (!i) r(l, 1, q - l, 1, 0xffffff); r(q - 9, i + 1, 3, 1, 0xffffff, .85); r(q - 4, i + 1, 2, 1, 0xffffff, .85); if (i > h - 3) r(l, i + 1, q - l, 1, mixN(c, 0x200030, .4)); }
+    for (let i = 0; i < h; i++) { const l = L(i), q = R(i); r(l, i + 1, q - l, 1, i < h * .5 ? mixN(c, 0xffffff, .2) : c); if (!i) r(l, 1, q - l, 1, 0xffffff); r(q - 9, i + 1, 3, 1, 0xffffff, .85); r(q - 4, i + 1, 2, 1, 0xffffff, .85); if (i > h - 3) r(l, i + 1, q - l, 1, mixN(c, 0x200800, .4)); }
   }) : Piel.get('B' + w + '|' + h + '|' + c, w + 6, h + 5, r => {
     const o = i => Math.round(Math.max(0, h / 2 - Math.sqrt(Math.max(0, h * h / 4 - Math.pow(i + .5 - h / 2, 2))))); for (let i = 0; i < h; i++) r(3 + o(i), i + 4, w - 2 * o(i), 1, 0x05010f, .55); for (let i = 0; i < h; i++) r(1 + o(i), i + 1, w - 2 * o(i), 1, 0x12041e);
-    for (let i = 1; i < h - 1; i++) { const q = o(i) + 1, t = i / h; r(1 + q, i + 1, w - 2 * q, 1, t < .45 ? mixN(mixN(c, 0xffffff, .55), mixN(c, 0xffffff, .1), t / .45) : mixN(c, mixN(c, 0x10001c, .62), (t - .45) / .55)); } for (let i = 2; i < h * .4; i++) r(1 + o(i) + 5, i + 1, w - 2 * o(i) - 10, 1, 0xffffff, .3); r(1 + h * .5, h - 2, w - h, 1, mixN(c, 0xffffff, .45), .7);
+    for (let i = 1; i < h - 1; i++) { const q = o(i) + 1, t = i / h; r(1 + q, i + 1, w - 2 * q, 1, t < .45 ? mixN(mixN(c, 0xffffff, .55), mixN(c, 0xffffff, .1), t / .45) : mixN(c, mixN(c, 0x140400, .62), (t - .45) / .55)); } for (let i = 2; i < h * .4; i++) r(1 + o(i) + 5, i + 1, w - 2 * o(i) - 10, 1, 0xffffff, .3); r(1 + h * .5, h - 2, w - h, 1, mixN(c, 0xffffff, .45), .7);
   }), x - 1, y - 1);
   const u = ((Scene.t * 3) % 210) / 100; if (u < 1) { const px = Math.round(x + 6 + u * (w - 26)); G.globalAlpha = an ? .4 : .3; G.fillStyle = '#fff'; for (let i = 1; i < h - 1; i++) G.fillRect(px + Math.round((an ? s : 5) * (1 - i / h)), y + i, an ? 5 : 7, 1); G.globalAlpha = 1; }
 }
 // títulos: cromados en 32 bits, planos y entintados en 16
-const CHROME = {}, PALS = { mag: ['#ffffff', '#ffb8f4', '#ff2ac0', '#3a0a60', '#6a50ff', '#58e0ff', '#ffffff'], oro: ['#ffffff', '#ffe89a', '#ff9a20', '#5a1030', '#ff5a40', '#ffd27a', '#fff6d8'], cian: ['#ffffff', '#c0fff8', '#30c8ff', '#10205a', '#5060ff', '#90f0ff', '#ffffff'], rojo: ['#ffffff', '#ffc0b0', '#ff3040', '#40081c', '#c02060', '#ff8a70', '#ffffff'], lila: ['#ffffff', '#e4d4ff', '#9a68ff', '#1c0c50', '#6040d0', '#c8a0ff', '#ffffff'] };
-const PLAN = { mag: ['#ffffff', '#ffb4ee', '#ff3cc4', '#7a1890'], oro: ['#ffffff', '#ffec90', '#ffa41c', '#a02818'], cian: ['#ffffff', '#b8fff6', '#28c4f4', '#243c9c'], rojo: ['#ffffff', '#ffc4b4', '#ff3040', '#6c0c34'], lila: ['#ffffff', '#dccaff', '#9560ff', '#3a1c94'] };
+const CHROME = {}, PALS = { mag: ['#ffffff', '#ffe6c8', '#f0662e', '#3a0e06', '#c23c18', '#ffb070', '#fff2d8'], oro: ['#ffffff', '#ffeeb4', '#f0a830', '#4a1c08', '#e06a20', '#ffd890', '#fff6d8'], cian: ['#ffffff', '#dcf4ea', '#58b8b0', '#0c2a30', '#2c7074', '#a4dcd0', '#ffffff'], rojo: ['#ffffff', '#ffc8b0', '#e83028', '#380808', '#a01c14', '#ff8a60', '#ffffff'], lila: ['#ffffff', '#f6ecd4', '#b8a888', '#2a2620', '#7c705c', '#e4d8bc', '#ffffff'] };
+const PLAN = { mag: ['#fff8ea', '#ffd4a8', '#f0562a', '#8c2410'], oro: ['#fffaf0', '#ffe6a0', '#f0a028', '#8a3c10'], cian: ['#ffffff', '#c8ece4', '#4cb0a8', '#17484c'], rojo: ['#ffffff', '#ffc8b0', '#e83028', '#5c0c0c'], lila: ['#ffffff', '#f2e8d0', '#c0ae8a', '#4c4434'] };
 function chrome(str, cx, y, s, pal = 'mag', o = {}) {
   const an = Gfx.a; str = String(str).toUpperCase(); const k = (an ? 'a' : 's') + str + s + pal + (o.sl ?? 1); let c = CHROME[k];
   if (!c) {
@@ -66,7 +66,7 @@ function chrome(str, cx, y, s, pal = 'mag', o = {}) {
     const [f, fg] = mkCanvas(w, h), top = 3 + 2 * s, bot = 3 + 9 * s; fg.drawImage(m, 0, 0); fg.globalCompositeOperation = 'source-in';
     if (an) { const P = PLAN[pal]; fg.fillStyle = P[1]; fg.fillRect(0, 0, w, h); fg.globalCompositeOperation = 'source-atop'; fg.fillStyle = P[2]; fg.fillRect(0, Math.round(top + (bot - top) * .5), w, h); fg.fillStyle = P[0]; fg.fillRect(0, 0, w, top + Math.max(1, s >> 1)); }
     else { const gr = fg.createLinearGradient(0, top, 0, bot), P = PALS[pal]; if (s >= 3) [0, .2, .47, .5, .56, .8, 1].forEach((q, i) => gr.addColorStop(q, P[i])); else [[0, 0], [.42, 1], [.58, 2], [1, 5]].forEach(([q, i]) => gr.addColorStop(q, P[i])); fg.fillStyle = gr; fg.fillRect(0, 0, w, h); }
-    const tint = v => { const [d, dg] = mkCanvas(w, h); dg.drawImage(m, 0, 0); dg.globalCompositeOperation = 'source-in'; dg.fillStyle = v; dg.fillRect(0, 0, w, h); return d; }, d = tint(an ? '#0a0218' : '#12032a'), N8 = [[0, 1], [2, 1], [1, 0], [1, 2], [0, 0], [2, 2], [0, 2], [2, 0]];
+    const tint = v => { const [d, dg] = mkCanvas(w, h); dg.drawImage(m, 0, 0); dg.globalCompositeOperation = 'source-in'; dg.fillStyle = v; dg.fillRect(0, 0, w, h); return d; }, d = tint('#07090c'), N8 = [[0, 1], [2, 1], [1, 0], [1, 2], [0, 0], [2, 2], [0, 2], [2, 0]];
     const [e, eg] = mkCanvas(w + 5, h + 5); if (an && s > 1) { const q = tint(PLAN[pal][3]), n = Math.min(3, s); for (let i = n; i >= 1; i--) for (const [a, b] of i === n ? N8 : [[1, 1]]) eg.drawImage(i === n ? d : q, i + a - 1 + (i === n ? 0 : 1), i + b - 1 + (i === n ? 0 : 1)); } else for (let i = Math.max(1, s - 1); i >= 1; i--) eg.drawImage(d, i + 1, i + 1);
     for (const [a, b] of N8) eg.drawImage(d, a, b); eg.drawImage(f, 1, 1); c = CHROME[k] = e;
   }
@@ -74,30 +74,30 @@ function chrome(str, cx, y, s, pal = 'mag', o = {}) {
 }
 // luz del tablero (vueltas, barras): inclinada y plana, o con bisel
 function led(x, y, w, h, c, on = 1) {
-  if (Gfx.a) { const k = Math.max(1, Math.round(h * .3)); box(x + 1, y, w, k, on ? mixN(c, 0xffffff, .35) : 0x3a2a78); box(x, y + k, w, h - k, on ? c : 0x2a1c5c); }
+  c = tin(c);   if (Gfx.a) { const k = Math.max(1, Math.round(h * .3)); box(x + 1, y, w, k, on ? mixN(c, 0xffffff, .35) : 0x3a2a78); box(x, y + k, w, h - k, on ? c : 0x2a1c5c); }
   else { box(x, y, w, h, on ? c : 0x1c1048); box(x, y, w, 1, on ? mixN(c, 0xffffff, .6) : 0x3c2a7c); box(x, y, 1, h, on ? mixN(c, 0xffffff, .35) : 0x2c1c60); box(x, y + h - 1, w, 1, on ? mixN(c, 0x000000, .5) : 0x0c0628); }
 }
 
 // ---------- BITS: pasar de 16 a 32 y volver ----------
 // SELECT en el mando, B en el teclado y el botón BITS en la pantalla · cambia los dibujos, el tablero y los menús
-const [biC, biG] = mkCanvas(W, 224), biS = document.createElement('canvas'); biS.width = W; biS.height = 224; const biH = biS.getContext('2d', { willReadFrequently: true });
+const [biC, biG] = mkCanvas(BW, BH), biS = document.createElement('canvas'); biS.width = BW; biS.height = BH; Marco.al.push(() => { biC.width = biS.width = BW; biC.height = biS.height = BH; biG.imageSmoothingEnabled = false; }); const biH = biS.getContext('2d', { willReadFrequently: true });
 const Bits = {
   t: 0, N: 34, i: 0, wait: -1, msg: 0, was: {},
-  race() { const c = Scene.cur, u = Scene.under(); return c === Race || c === Split ? c : u === Race || u === Split ? u : null; },
+  race() { const c = Scene.cur === Ver ? Race : Scene.cur, u = Scene.under(); return c === Race || c === Split ? c : u === Race || u === Split ? u : null; },
   now() { const r = this.race(); return (r === Race ? r.gx : r === Split ? r.w?.[0]?.Race?.gx : OPT.gfx) | 0; },
-  off() { const c = Scene.cur; return !c || c === Boot || c === Carga || (c === Controls && Controls.w) || !!Scene.next || (c === Race && c.demo); },
+  off() { const c = Scene.cur; return !c || c === Boot || c === Apertura || c === Carga || (c === Controls && Controls.w) || !!Scene.next || (c === Race && c.demo); },
   // el botón: en carrera va entre los puntos y el tiempo; en los menús, arriba a la derecha
-  at() { const c = Scene.cur; if (this.off() || c === Split || (c === Race && H < 200)) return null; if (c === Race) return [89, 3]; const x = c.bitx?.(); return [x ?? W - 60, 3]; },
+  at() { const c = Scene.cur; if (this.off() || c === Split || c === Ver || c === Disco || (c === Race && (H < 200 || c.pr || c.demo))) return null; if (c === Race) return [89, 3]; const x = c.bitx?.(); return [x ?? W - 60, 3]; },
   pads() { let v = 0; for (const p of [...(navigator.getGamepads ? navigator.getGamepads() : [])]) if (p && p.connected) { const b = padBtns(p), on = In.P.bits.some(k => b[k] > .35); if (on && !this.was[p.index]) v = 1; this.was[p.index] = on; } return v; },
   tick() {
     if (this.t > 0 && ++this.t > this.N) this.t = 0; if (this.msg > 0) this.msg--; const pad = this.pads(); if (this.off()) { this.wait = -1; return; } const q = this.at(), tap = q && In.tapIn(q[0] - 3, 0, 62, 24); if (tap) In.tap = null;
-    if (tap || pad || (Scene.cur !== Nick && In.K.bits.some(k => In.edge.has(k)))) { if (this.wait >= 0) this.wait = -1; else if (!this.t) this.ask(this.now() ? 0 : 1); } if (this.wait >= 0 && this.ready(this.wait)) this.go(this.wait);
+    if (tap || pad || (Scene.cur !== Nick && !(Scene.cur === Name) && In.K.bits.some(k => In.edge.has(k)))) { if (this.wait >= 0) this.wait = -1; else if (!this.t) this.ask(this.now() ? 0 : 1); } if (this.wait >= 0 && this.ready(this.wait)) this.go(this.wait);
   },
-  ready(i) { const b = Gfx.bank(i), r = this.race(); return r ? Gfx.ready(b, r.keys()) : b.up && ['menu', 'grupo'].every(k => b.IMG[k]); },
+  ready(i) { const b = Gfx.bank(i), r = this.race(); return r ? Gfx.ready(b, r.keys()) : b.up && !!b.IMG.m_titulo; },
   ask(i) {
     if (this.ready(i)) return this.go(i); this.wait = i; Snd.play('sel'); const b = Gfx.bank(i), r = this.race(); Gfx.load(null, b).then(() => (r ? Gfx.floor(WORLD, b).then(() => r.keys().forEach(k => ['bg_', 'n_', 'p_'].forEach(p => loadImg(p + k, 'png', b).catch(() => {})))) : 0)).catch(() => { if (this.wait === i) { this.wait = -1; Snd.play('back'); } });
   },
-  go(i) { this.wait = -1; this.i = i; biG.drawImage(G.canvas, 0, 0, W, 224, 0, 0, W, 224); OPT.gfx = i; saveOpt(); const r = this.race(); Gfx.set(i); r?.restyle(i); this.t = 1; this.N = Scene.cur === Race || Scene.cur === Split ? 24 : 34; this.msg = 70; Snd.play('bits'); },
+  go(i) { this.wait = -1; this.i = i; biG.drawImage(buf, 0, 0); OPT.gfx = i; saveOpt(); const r = this.race(); Gfx.set(i); r?.restyle(i); this.t = 1; this.N = Scene.cur === Race || Scene.cur === Split ? 24 : 34; this.msg = 70; Snd.play('bits'); },
   // ficha con patitas
   pill(x, y) { const i = this.now(), s = BITN[i] + ' BITS', c = i ? 0x40e8ff : 0xffc030; for (let k = 0; k < 7; k++) { box(x + 5 + k * 7, y - 1, 3, 1, i ? 0x90f4ff : 0xffe090); box(x + 5 + k * 7, y + 14, 3, 1, i ? 0x90f4ff : 0xffe090); } plate(x, y, 56, 14, c, .9); if (this.msg > 0 && this.msg % 12 < 6) { G.strokeStyle = '#ffffff'; G.strokeRect(x + .5, y + .5, 55, 13); } text(s, x + 28, y + 4, this.msg > 0 && this.msg % 12 < 6 ? c : 0xffffff, { a: 'c' }); },
   draw() {

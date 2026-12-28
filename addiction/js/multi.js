@@ -1,11 +1,11 @@
 // ADDICTION · varios jugadores: dos mundos en pantalla partida, tráfico compartido, salas online y podio
 'use strict';
 // ---------- mundos: cada jugador tiene su ruta, su cámara y su media pantalla ----------
-const BASE = { Race, Track, CV, Skid, Fx, Cam }, Main = { G: G0, H: 224, Race, Track, CV, Skid, Fx, Cam, ei: 0, ev: 1 };
+const BASE = { Race, Track, CV, Skid, Fx, Cam }, Main = { G: G0, get H() { return BH; }, Race, Track, CV, Skid, Fx, Cam, ei: 0, ev: 1 };
 function mkWorld(i) {
-  const [c, g] = mkCanvas(W, 112); return { c, G: g, H: 112, ei: i + 1, ev: .6, Race: Object.create(BASE.Race), Track: Object.assign(Object.create(BASE.Track), { segs: [], zones: [], fork: null, goalZ: 0 }), CV: Object.assign(Object.create(BASE.CV), { i: 0, t: 1, from: null }), Skid: Object.assign(Object.create(BASE.Skid), { m: new Map() }), Fx: { p: [], k: '', dots: [], pops: [], flash: 0 }, Cam: { x: 0, sm: 0, head: 0, bg: 0, hz: HZ, sx: 0, sy: 0, zi: 0, zf: 1, shake: 0 } };
+  const [c, g] = mkCanvas(BW, BH >> 1); return { c, G: g, get H() { return BH >> 1; }, ei: i + 1, ev: .6, Race: Object.create(BASE.Race), Track: Object.assign(Object.create(BASE.Track), { segs: [], zones: [], fork: null, goalZ: 0 }), CV: Object.assign(Object.create(BASE.CV), { i: 0, t: 1, from: null }), Skid: Object.assign(Object.create(BASE.Skid), { m: new Map() }), Fx: { p: [], k: '', dots: [], pops: [], flash: 0 }, Cam: { x: 0, sm: 0, head: 0, bg: 0, hz: HZ, sx: 0, sy: 0, zi: 0, zf: 1, shake: 0 } };
 }
-function use(w) { G = w.G; H = w.H; ({ Race, Track, CV, Skid, Fx, Cam } = w); Snd.ei = w.ei; Snd.ev = w.ev; Gfx.use(Gfx.bank(w === Main ? OPT.gfx | 0 : w.Race.gx ?? (OPT.gfx | 0))); }
+function use(w) { G = w.G; W = BW; H = w.H; if (w !== Main && (w.c.width !== W || w.c.height !== H)) { w.c.width = W; w.c.height = H; G.imageSmoothingEnabled = false; } ({ Race, Track, CV, Skid, Fx, Cam } = w); Snd.ei = w.ei; Snd.ev = w.ev; Gfx.use(Gfx.bank(w === Main ? OPT.gfx | 0 : w.Race.gx ?? (OPT.gfx | 0))); }
 
 // ---------- la partida: quiénes corren, reloj común, tráfico y rivales iguales para todos ----------
 const FZ = ZLEN * SEG, ZL = FZ + FORKN * SEG, GZ = 4 * ZL + ZLAST * SEG, rowOf = z => clamp(Math.floor(z / ZL), 0, 4), TLV = [27, 31, 35, 38.5], r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
@@ -79,8 +79,7 @@ BASE.Race.hudS = function () {
   Items.hud(this, 92, H - 33, 19);
   if (P.drift && P.dt > 8) { const cx = clamp(W / 2 + (P.x - Cam.x) * CV.k, 90, W - 90), y0 = CV.in ? 60 : CV.py - 80 * CV.k / PXU, k = clamp(P.dt / 62, 0, 1); text('+' + Math.round(P.dp / 100) * 100, cx, y0, k >= 1 && Scene.t % 8 < 4 ? 0xffe040 : 0x60e0ff, { a: 'c', ol: 1 }); box(cx - 20, y0 + 9, 40, 3, 0x0c0428, .85); box(cx - 20, y0 + 9, 40 * k, 3, k >= 1 ? 0xffe040 : 0x40f0ff); }
   if (this.st === 'grid') { const t = this.cd, n = t < 70 ? 0 : t < 130 ? 1 : t < 190 ? 2 : 3; for (let i = 0; i < 3; i++) { box(W / 2 - 26 + i * 19, 24, 14, 12, 0x0c0428, .85); box(W / 2 - 24 + i * 19, 26, 10, 8, i < n ? 0xff2040 : 0x401038); } }
-  const since = this.zi && this.st === 'run' ? P.z - zn.z0 : -1; if (since > 0 && since < 260) text(T(zn.Z.n), W / 2, 47, 0xff90e8, { a: 'c', ol: 1 });
-  for (const m of this.msg) if (m.big) chrome(m.s + (m.sub ? ' ' + m.sub : ''), W / 2, 28, 2, blink ? 'oro' : 'cian');
+  const since = this.zi && this.st === 'run' ? P.z - zn.z0 : -1, mg = this.msg.find(m => m.big); if (mg) chrome(mg.s + (mg.sub ? ' ' + mg.sub : ''), W / 2, 28, 2, blink ? 'oro' : 'cian'); else if (since > 0 && since < 420) { const s = T(zn.Z.n), w = textW(s) + 16; chapa(G, W / 2 - w / 2, 25, w, 17, VERDE[WORLD]); text(s, W / 2, 30, 0xfff6e0, { a: 'c', sh: 0 }); }
   const F = Track.fork; if (F && !F.done && this.st === 'run') { const d = F.z + 100 - P.z; if (d < 330 && d > -20) { const rr = ROUTE[F.row + 1], l = P.x < 0, q = (k, x, on, c, a, b) => { const s = a + T(ZONES[k].n) + b, w = textW(s) + 10; plate(x - w / 2, 25, w, 13, on ? c : 0x5a4890, on ? .84 : .55); text(s, x, 28, on ? c : 0xa898c8, { a: 'c' }); }; q(rr[F.pos], 92, l, 0x40f0ff, '◄ ', ''); q(rr[F.pos + 1], W - 92, !l, 0xff7ae0, '', ' ►'); } }
   if (this.st === 'over' && this.over > 30) chrome(OVER[LANG][0], W / 2, 36, 2, 'rojo'); if (this.fin) text(es ? 'ESPERANDO A LOS DEMÁS' : 'WAITING FOR THE OTHERS', W / 2, 54, 0xffffff, { a: 'c', ol: 1 });
 };
@@ -108,7 +107,7 @@ function mkInp(dv) {
 }
 
 // ---------- pantalla partida ----------
-const Split = {   // a: { p: [{dv, ci, man}, …], radio }
+const Split = { full: 1,   // a: { p: [{dv, ci, man}, …], radio }
   enter(a) {
     this.a = a; this.paused = false; this.pi = 0; this.f = 0; this.radT = 260; this.done = 0; this.w = [mkWorld(0), mkWorld(1)]; Fx.dots = []; const S = this, nm = i => (LANG === 'es' ? 'J' : 'P') + (i + 1), st = {}; setWorld(OPT.mw);
     this.mp = Object.assign(Object.create(MPB), {
@@ -125,20 +124,20 @@ const Split = {   // a: { p: [{dv, ci, man}, …], radio }
   rows() { const es = LANG === 'es'; return [T(TX.cont), 'RADIO: ' + RADIO[Math.max(0, Radio.i)].n, T(TX.opt), T(TX.full) + ': ' + Full.lab(), T(TX.again), es ? 'CAMBIAR CONDUCTORES' : 'CHANGE DRIVERS', T(TX.quit)]; },
   update() {
     const P = this.a.p; for (const q of P) q.inp.poll(); if (this.radT > 0) this.radT--;
-    if (this.paused) { for (const q of P) if (q.inp.dev === 'pad') for (const a of ['mu', 'md', 'mok', 'mback']) if (q.inp.hit(a)) In.now[a] = true; const go = menu(this, this.rows(), 80, 14, 208); if (esc() || In.edge.has('KeyP')) { this.paused = false; Radio.pause(false); return; } if (!go) return; Snd.play('ok'); if (this.i === 0) { this.paused = false; Radio.pause(false); } else if (this.i === 1) this.dial(); else if (this.i === 2) { Radio.pause(false); Scene.push(Options); } else if (this.i === 3) Full.toggle(); else if (this.i === 4) Scene.go(Split, Object.assign({}, this.a, { radio: Radio.i })); else if (this.i === 5) Scene.go(Join, { p: P }); else { Radio.stop(); home(1); } return; }
+    if (this.paused) { for (const q of P) if (q.inp.dev === 'pad') for (const a of ['mu', 'md', 'mok', 'mback']) if (q.inp.hit(a)) In.now[a] = true; const go = menu(this, this.rows(), 80, 14, 208); if (esc() || In.edge.has('KeyP')) { this.paused = false; Radio.pause(false); return; } if (!go) return; Snd.play('ok'); if (this.i === 0) { this.paused = false; Radio.pause(false); } else if (this.i === 1) this.dial(); else if (this.i === 2) { Radio.pause(false); Scene.push(Options); } else if (this.i === 3) Full.toggle(); else if (this.i === 4) Scene.go(Split, Object.assign({}, this.a, { radio: Radio.i })); else if (this.i === 5) Scene.go(Join, { p: P }); else { Radio.stop(); home('multi'); } return; }
     if (In.edge.has('Escape') || In.edge.has('KeyP') || P.some(q => q.inp.dev === 'pad' && (q.inp.hit('back') || q.inp.off))) { this.i = 0; this.pauseNow(); return; }
     if (!Ground.ok[WORLD]) return; if (this.wake > 0) { this.wake--; return; } this.f++; for (const w of this.w) { use(w); Race.update(); if (Race.radT > 218 && Race.st !== 'grid') this.radT = 200; Race.radT = 0; P[Race.arg.me].cam = Race.cam; } use(Main); if (this.wantR) this.dial();
   },
   draw() {
-    for (const w of this.w) { use(w); G.globalAlpha = 1; G.globalCompositeOperation = 'source-over'; Race.draw(); } use(Main); this.w.forEach((w, i) => G.drawImage(w.c, 0, i * 112)); box(0, 111, W, 2, 0x0a0218); box(0, 111, W, 1, 0xff48d0, .8);
-    if (this.radT > 0 && Radio.i >= 0) { const s = Radio.xmas ? '♪ JINGLE BELLS' : `A${String(Radio.i + 1).padStart(2, '0')} ♪ ${RADIO[Radio.i].n}`, w = textW(s) + 14, a = Math.min(1, this.radT / 20); plate(W / 2 - w / 2, 105, w, 14, 0xff48d0, .85 * a); G.globalAlpha = a; text(s, W / 2, 109, 0xffffff, { a: 'c' }); G.globalAlpha = 1; }
+    for (const w of this.w) { use(w); G.globalAlpha = 1; G.globalCompositeOperation = 'source-over'; Race.draw(); } use(Main); this.w.forEach((w, i) => G.drawImage(w.c, 0, i * (BH >> 1))); const mh = BH >> 1; box(0, mh - 1, W, 2, 0x0a0218); box(0, mh - 1, W, 1, 0xff48d0, .8);
+    if (this.radT > 0 && Radio.i >= 0) { const s = Radio.xmas ? '♪ JINGLE BELLS' : `A${String(Radio.i + 1).padStart(2, '0')} ♪ ${RADIO[Radio.i].n}`, w = textW(s) + 14, a = Math.min(1, this.radT / 20); plate(W / 2 - w / 2, mh - 7, w, 14, 0xff48d0, .85 * a); G.globalAlpha = a; text(s, W / 2, mh - 3, 0xffffff, { a: 'c' }); G.globalAlpha = 1; }
     if (this.paused && !Scene.under()) { box(0, 0, W, H, 0x0a0220, .62); panel(W / 2 - 114, 54, 228, 126); chrome(T(TX.pause), W / 2, 61, 2, 'mag'); drawMenu(this, this.rows(), 80, 14, 208); }
   },
 };
 // quién juega con qué: cada uno aprieta su botón y elige
 const Join = {
   back() { Scene.go(Multi); }, bk: 1,   // bk: solo Escape (Borrar es del jugador 1)
-  enter(a = {}) { this.D = {}; this.s = [null, null]; this.go = 0; if (a.p) a.p.forEach((q, i) => { this.s[i] = { inp: this.dev(q.dv), dv: q.dv, ci: q.ci, man: q.man, ok: 0, r: 0 }; }); if (Radio.i < 0 || !Radio.want) Radio.play(7); },
+  enter(a = {}) { this.D = {}; this.s = [null, null]; this.go = 0; if (a.p) a.p.forEach((q, i) => { this.s[i] = { inp: this.dev(q.dv), dv: q.dv, ci: q.ci, man: q.man, ok: 0, r: 0 }; }); Radio.fondo(); },
   dev(k) { return this.D[k] ||= mkInp(k); }, free(ci, k, d = 1) { const o = this.s[1 - k]; while (o && o.ci === ci) ci = (ci + d + 8) % 8; return ci; },
   update() {
     for (const p of navigator.getGamepads ? navigator.getGamepads() : []) if (p && p.connected && p.buttons.length > 8) this.dev('p' + p.index); this.dev('kl'); this.dev('kr'); for (const k in this.D) this.D[k].poll(); if (Scene.t < 4) return; for (const k in this.D) { const I = this.D[k]; if (I.dev === 'pad' && I.hit('mback') && !this.s.some(q => q && q.dv === k)) { Snd.play('back'); this.back(); return; } }
@@ -175,9 +174,9 @@ const SetupM = {
 function drawRows(R, sel) { R.forEach((r, i) => { const y = rowY(i), on = i === sel; if (on) box(24, y - 5, W - 48, 19, 0x6a1890, .55); text(T(r.l), 32, y + 1, on ? 0xffffff : 0xffa8f0); Setup.cells(r).forEach(([x, w], j) => { const s = j === r.v; box(x, y - 4, w, 17, s ? (r.l === TX.cc && j === 3 ? 0xd02040 : 0xc020a0) : 0x160838, s ? .95 : .8); if (s && on) { G.strokeStyle = Scene.t % 20 < 12 ? '#ffffff' : '#ffb0f0'; G.strokeRect(x + .5, y - 3.5, w - 1, 16); } text(r.o[j], x + 6, y + 1, s ? 0xffffff : 0xb8a0e8); }); }); }
 
 const Multi = {
-  enter() { this.i = this.i || 0; if (Radio.i < 0 || !Radio.want) Radio.play(7); }, items() { const es = LANG === 'es'; return [es ? 'PANTALLA PARTIDA' : 'SPLIT SCREEN', 'ONLINE', T(TX.back)]; },
-  back() { home(1); }, update() { if (menu(this, this.items(), 104, 20, 210)) { Snd.play(this.i === 2 ? 'back' : 'ok'); this.i === 2 ? home(1) : this.i === 1 && OPT.help && !Listo.net ? Scene.go(Listo, { to: Online, net: 1, back: [Multi] }) : Scene.go([Join, Online][this.i]); } },
-  draw() { const es = LANG === 'es'; if (IMG.grupo) { cover('grupo', 1, -4, 1.05 + .015 * Math.sin(Scene.t * .008)); box(0, 0, W, H, 0x0a0220, .58); } else sunset(.35, 3); logo(W / 2, 20, 224); chrome(T(TX.multi), W / 2, 74, 2, 'oro'); panel(W / 2 - 122, 90, 244, 74); drawMenu(this, this.items(), 104, 20, 210); T([{ es: 'DOS EN LA MISMA PANTALLA, CON UN TECLADO O CON MANDOS', en: 'TWO ON ONE SCREEN, WITH ONE KEYBOARD OR WITH PADS' }, { es: 'HASTA OCHO, CADA UNO EN SU PANTALLA', en: 'UP TO EIGHT, EACH ON THEIR OWN SCREEN' }, { es: '', en: '' }][this.i]).split('\n').forEach((s, i) => text(s, W / 2, 178 + i * 11, 0xffffff, { a: 'c', ol: 1 })); },
+  enter() { this.i = this.i || 0; Radio.fondo(); }, items() { const es = LANG === 'es'; return [es ? 'PANTALLA PARTIDA' : 'SPLIT SCREEN', 'ONLINE', T(TX.back)]; },
+  back() { home('multi'); }, update() { if (menu(this, this.items(), 104, 20, 210)) { Snd.play(this.i === 2 ? 'back' : 'ok'); this.i === 2 ? home('multi') : this.i === 1 && OPT.help && !Listo.net ? Scene.go(Listo, { to: Online, net: 1, back: [Multi] }) : Scene.go([Join, Online][this.i]); } },
+  draw() { const es = LANG === 'es'; sunset(.15); logo(W / 2, 10, 216); chrome(T(TX.multi), W / 2, 72, 2, 'oro'); panel(W / 2 - 122, 90, 244, 74); drawMenu(this, this.items(), 104, 20, 210); T([{ es: 'DOS EN LA MISMA PANTALLA, CON UN TECLADO O CON MANDOS', en: 'TWO ON ONE SCREEN, WITH ONE KEYBOARD OR WITH PADS' }, { es: 'HASTA OCHO, CADA UNO EN SU PANTALLA', en: 'UP TO EIGHT, EACH ON THEIR OWN SCREEN' }, { es: '', en: '' }][this.i]).split('\n').forEach((s, i) => text(s, W / 2, 178 + i * 11, 0xffffff, { a: 'c', ol: 1 })); },
 };
 
 // ---------- podio ----------

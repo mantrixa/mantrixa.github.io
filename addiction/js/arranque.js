@@ -9,7 +9,7 @@ const easeOut = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 const easeBack = x => { x = Math.min(1, Math.max(0, x)); const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
 // la intro se dibuja al doble de resolución y con color de 15 bits, como el modo 16 BITS de Prophecy
-const HD_K = 2, [hdC, hdG] = (() => { const c = document.createElement('canvas'); c.width = W * HD_K; c.height = 224 * HD_K; return [c, c.getContext('2d', { willReadFrequently: true })]; })();
+const HD_K = 2, [hdC, hdG] = (() => { const c = document.createElement('canvas'); c.width = BW * HD_K; c.height = BH * HD_K; return [c, c.getContext('2d', { willReadFrequently: true })]; })(); Marco.al.push(() => { hdC.width = BW * HD_K; hdC.height = BH * HD_K; });
 function quant555(d) {
   for (let i = 0; i < d.length; i += 4) { d[i] = (d[i] & 0xf8) | (d[i] >> 5); d[i + 1] = (d[i + 1] & 0xf8) | (d[i + 1] >> 5); d[i + 2] = (d[i + 2] & 0xf8) | (d[i + 2] >> 5); d[i + 3] = 255; }
 }
@@ -114,6 +114,7 @@ const BootSnd = {
 // ---------- la escena ----------
 // Los navegadores no dejan sonar nada hasta el primer toque o tecla: si el sonido está bloqueado, espera en negro y el logo arranca junto con su sonido.
 const Boot = {
+  full: 1,
   ph: 'chk', t: 0, T: 0, p: 0, ready: false, imgs: false, snd: {},
   enter() {
     Object.assign(this, { ph: 'chk', t: 0, T: 0, p: 0, ready: false, imgs: false, snd: {}, waitA: 0, go: 0 }); Gfx.set(OPT.gfx | 0); Snd.unlock();
@@ -138,7 +139,7 @@ const Boot = {
       if (this.t > 330 || (press && this.t > 30)) { this.ph = 'load'; this.t = 0; BootSnd.stop(press ? 0.3 : 1.6); }
       return;
     }
-    if (this.ph === 'load' && this.ready) Scene.go(Title);
+    if (this.ph === 'load' && this.ready) Scene.go(OPT.aper === false ? Title : Apertura);
   },
   draw() {
     const old = G, ph = this.ph; G = hdG; G.setTransform(1, 0, 0, 1, 0, 0); G.globalAlpha = 1; G.globalCompositeOperation = 'source-over'; G.setTransform(HD_K, 0, 0, HD_K, 0, 0); G.imageSmoothingEnabled = false;
