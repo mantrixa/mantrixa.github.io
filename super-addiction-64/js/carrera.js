@@ -91,7 +91,7 @@ const Carrera = {
   // ---------- dibujo ----------
   draw() {
     const g = GLX.g, k = Pan.k, H = Pan.H, t = this.tt; GLX.dib = 0; if (this.vs.length > 1 || 1) { g.disable(g.SCISSOR_TEST); g.clearColor(.04, .06, .09, 1); g.clear(g.COLOR_BUFFER_BIT); }
-    this.vs.forEach((v, n) => { const C = this.cam[n]; GLX.vista(v.x * k, (H - v.y - v.h) * k, v.w * k, v.h * k); GLX.camara(C, v.w / v.h); this.m.dibuja(C, t); this.objetos(C, t); for (const a of this.autos) { if (C.a !== a) { const d = (a.x - C.x) * C.F[0] + (a.z - C.z) * C.F[2]; if (d < 2.6 || d > this.T.niebla[2]) continue; } a.dibuja(C, this, t); } if (this.fan) this.fantasma(C, t); this.particulas(C); Lote.dibuja(this.T.luz); });
+    this.vs.forEach((v, n) => { const C = this.cam[n]; GLX.vista(v.x * k, (H - v.y - v.h) * k, v.w * k, v.h * k); GLX.camara(C, v.w / v.h); this.m.dibuja(C, t); this.objetos(C, t); for (const a of this.autos) { if (C.a !== a) { const d = (a.x - C.x) * C.F[0] + (a.z - C.z) * C.F[2]; if (d < 2.6 || d > this.T.niebla[2]) continue; a.velo = !this.demo && d < 6.4 ? .42 : 1; } else a.velo = 1; a.dibuja(C, this, t); } if (this.fan) this.fantasma(C, t); this.particulas(C); Lote.dibuja(this.T.luz); });
     Hud.carrera(this);
   },
   objetos(C, t) {
