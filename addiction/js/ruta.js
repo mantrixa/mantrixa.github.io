@@ -14,6 +14,7 @@ let CV = { pz: 6.1, h: 2.27, hz: 104, k: FOC / 6.1, py: 196, in: 0, i: 0, t: 1, 
   tick() { const c = camP(this.i); if (this.t < 1) { this.t = Math.min(1, this.t + .06); const e = this.t * this.t * (3 - 2 * this.t); for (const q of ['pz', 'h', 'hz']) this[q] = this.from[q] + (c[q] - this.from[q]) * e; } else { this.pz = c.pz; this.h = c.h; this.hz = c.hz; } this.k = this.in ? PXU : FOC / this.pz; this.py = this.in ? H - 14 : this.hz + this.h * this.k; } };
 // huellas de goma: por cada medio metro de ruta, dónde pisaron las ruedas
 let Skid = { m: new Map(), add(z0, z1, xs, a) { for (let q = Math.floor(z0 * 2); q <= Math.floor(z1 * 2); q++) { const o = this.m.get(q); if (o) o.push(...xs.map(x => [x, a])); else this.m.set(q, xs.map(x => [x, a])); } if (this.m.size > 700) for (const k of this.m.keys()) { this.m.delete(k); if (this.m.size < 500) break; } }, clear() { this.m.clear(); } };
+const ZLEN = 1960, ZLAST = 1850;   // largo de cada zona, en tramos de 2 m (la última es la de la llegada)
 const forkS = t => FK * t * t;   // separación de cada brazo respecto del medio
 const seedOf = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -30,7 +31,7 @@ let Track = {
     this.zones.push({ key, row, z0: i0 * SEG, i0, Z });
     const push = (c, yy) => { const s = { y: yy, c, s: 0, oth: 0, zi, mix: 0, pr: [] }; S.push(s); return s; };
     const sec = (en, ho, le, c, dy) => { const n = en + ho + le, a = y; for (let i = 0; i < n; i++) { const k = i < en ? (i / en) ** 2 : i < en + ho ? 1 : 1 - ((i - en - ho) / le) ** 2, t = i / n; push(c * k, a + dy * (.5 - .5 * Math.cos(Math.PI * t))); } y = a + dy; };
-    const last = row === 4, L = last ? 1580 : 1680, MAG = [.0020, .0036, .0054, .0074]; sec(20, zi ? 40 : 70, 10, 0, 0);
+    const last = row === 4, L = last ? ZLAST : ZLEN, MAG = [.0020, .0036, .0054, .0074]; sec(20, zi ? 40 : 70, 10, 0, 0);
     let side = r() < .5 ? -1 : 1;
     while (S.length - i0 < L - 70) {
       const q = r(), hard = Math.min(3, Math.floor(r() * (2.1 + row * .42))), c = MAG[hard] * Z.curv * (.85 + .3 * r()) * side, room = y - y0, up = (room > 26 ? -1 : room < -26 ? 1 : r() < .5 ? -1 : 1) * (6 + 18 * r()) * Z.hills; if (r() < .72) side = -side;
@@ -126,11 +127,12 @@ function roadRow(y, cx, sc, z, dz, sg, C) {
 }
 
 // ---------- cuadro completo ----------
+const RBTN = [284, 187, 54, 30];   // botón de la radio en la pantalla táctil, al lado del mapa
 const PX = new Float32Array(DRAW + 2), PY = new Float32Array(DRAW + 2), PS = new Float32Array(DRAW + 2), CL = new Float32Array(DRAW + 2);
 let Cam = { x: 0, sm: 0, head: 0, bg: 0, hz: HZ, sx: 0, sy: 0, zi: 0, zf: 1, shake: 0 };
 function drawBG(k, a) {
   const I = ZINFO[k], im = IMG['bg_' + k], nr = IMG['n_' + k]; if (!im) return; G.globalAlpha = a; const top = Math.round(I.h === 224 ? (Cam.hz - CV.hz) * .35 + (CV.hz - HZ) : Cam.hz - I.sky); let x = -(((Cam.bg * .55) % I.w) + I.w) % I.w; x = Math.round(x);
-  if (top > 0) { G.drawImage(im, 0, 0, I.w, 1, x, 0, I.w, top); G.drawImage(im, 0, 0, I.w, 1, x + I.w, 0, I.w, top); } if (I.h === 224) { G.drawImage(im, x, top - 4); G.drawImage(im, x + I.w, top - 4); if (top < 4) box(0, 220 + top, W, 8 - Math.min(0, top), 0x08041a, a); } else { G.drawImage(im, x, top); if (x + I.w < W) G.drawImage(im, x + I.w, top); }
+  if (top > 0) { const t = Math.min(top, I.h); G.save(); G.translate(0, top); G.scale(1, -1); G.drawImage(im, 0, 0, I.w, t, x, 0, I.w, t); if (x + I.w < W) G.drawImage(im, 0, 0, I.w, t, x + I.w, 0, I.w, t); G.restore(); } if (I.h === 224) { G.drawImage(im, x, top - 4); G.drawImage(im, x + I.w, top - 4); if (top < 4) box(0, 220 + top, W, 8 - Math.min(0, top), 0x08041a, a); } else { G.drawImage(im, x, top); if (x + I.w < W) G.drawImage(im, x + I.w, top); }
   if (I.h !== 224) { G.fillStyle = `rgb(${I.haze.map((v, i) => (v * .6 + I.avg[i] * .4) | 0)})`; G.fillRect(0, Math.round(Cam.hz) + 22, W, H); }
   if (nr) { let q = -(((Cam.bg * 1.25) % 704) + 704) % 704; q = Math.round(q); const ny = Math.round(Cam.hz) - 45 + (ZONES[k].space ? -18 : k === 'crucero' ? 6 : 0); G.drawImage(nr, q, ny); if (q + 704 < W) G.drawImage(nr, q + 704, ny); }
   G.globalAlpha = 1;
@@ -147,14 +149,28 @@ function carSprite(at, k, x, y, sc, clip, alpha = 1) {
 const YAWS = [-62, -44, -29, -17, -8, 0, 8, 17, 29, 44, 62], yawKey = a => { let b = 0, d = 1e9; for (const y of YAWS) if (Math.abs(y - a) < d) { d = Math.abs(y - a); b = y; } return 'd' + b; };
 // auto + piloto: el auto y quien maneja son dos dibujos; así el piloto se mueve solo
 function crew(id, yk, st, x, y, sc, clip, alpha = 1) {
-  const far = sc < PXU * .8 && IMG['lej_' + id], at = (far ? 'lej_' : 'car_') + id, s = far ? sc / .66 : sc; if (LZ && sc > 7) Luz.cast(at, yk, x, y, s / PXU, clip); carSprite(at, yk, x, y, s, clip, alpha); const k = st + '_' + yk.slice(1); if (sc > 5) carSprite(at, META[at][k] ? k : 'm00_' + yk.slice(1), x, y, s, clip, alpha);
+  const far = sc < PXU * .8 && IMG['lej_' + id], at = (far ? 'lej_' : 'car_') + id, s = far ? sc / .66 : sc, q = Cu.de(at, yk), k = st + '_' + yk.slice(1); if (LZ && sc > 7 && alpha === 1) Luz.cast(q ? q[0] : at, q ? q[1] : yk, x, y, s / PXU, clip);
+  if (!q) { carSprite(at, yk, x, y, s, clip, alpha); if (sc > 5) carSprite(at, META[at][k] ? k : 'm00_' + yk.slice(1), x, y, s, clip, alpha); return; }
+  carSprite(q[0], q[1], x, y, s, clip, alpha); if (sc <= 5) return; const m = q[1][0] + 'm', w = '010'[st[2]] || 0, y0 = '_' + yk.slice(1); if (st[0] === 'm' || !META[at][k]) { carSprite(q[0], m + (st[0] === 'm' ? w : 0) + y0, x, y + (st[1] === '1' ? s / PXU : 0), s, clip, alpha); return; }
+  const A = META[q[0]][m + 0 + y0], B = META[at]['m00' + y0]; carSprite(at, k, x + (A[2] / 2 - A[4] - B[2] / 2 + B[4]) * s / PXU, y + (B[5] - A[5]) * s / PXU, s, clip, alpha);   // los gestos son los del llano, corridos a donde quedó el asiento
 }
+// cuestas: cada auto tiene cuadros con la ruta inclinada -14, -7, 7 y 14 grados, además del llano · se elige según la cuesta donde está parado y desde dónde lo mira la cámara
+const Cu = {
+  i: 2, f: 1, G: [-14, -7, 0, 7, 14],
+  pon(z, h, dz, o) { const s = (Track.y(z + 1.7) - Track.y(Math.max(0, z - 1.7))) / 3.4, a = (Math.atan(s) + Math.atan2(h, dz)) * 57.3 - 18.5; let i = o?.cu ?? 2; if (Math.abs(a - this.G[i]) > 4.6) { i = clamp(Math.round(a / 7) + 2, 0, 4); if (o) o.cu = i; } this.i = i; this.f = clamp(Math.sin((a + 18.5) / 57.3) / .317, .16, 1.75); },
+  // hoja y cuadro inclinados · null: usa el de siempre
+  de(at, k) { if (this.i === 2) return null; const q = at.startsWith('car_') ? 'pen_' + at.slice(4) : at.startsWith('lej_') ? 'pel_' + at.slice(4) : at[1] === '_' ? 'pt_' + at.slice(2) : null, j = (this.i > 2 ? this.i - 1 : this.i) + k; return q && IMG[q] && META[q]?.[j] ? [q, j] : null; },
+  warm(D, b = Gfx.cur) { Luz.warm(['pen_' + D.id, ...DRIVERS.map(d => 'pel_' + d.id), ...TKEYS.map(k => 'pt_' + k.slice(2))], b); },
+};
 const TY = [-26, -12, 0, 12, 26], tyKey = a => { let b = 0, d = 1e9; for (const y of TY) if (Math.abs(y - a) < d) { d = Math.abs(y - a); b = y; } return 'd' + b; };
 
 // cars: [{z,x,draw(x,y,sc,clip)}] · player: {z,x} se dibuja con drawPlayer cuando toca su distancia
 function drawWorld(P, cars, drawPlayer) {
   CV.tick(); const S = Track.segs, camZ = P.z - CV.pz, b = clamp(Math.floor(camZ / SEG), 0, S.length - 4); PULSE = Radio.pulse(); BEATN = Math.floor(Radio.beat());
-  const yP = Track.y(P.z), sl = (Track.y(P.z + 10) - yP) / 10; Cam.sm += (sl - Cam.sm) * .09; Cam.hz = CV.hz + Cam.sm * FOC * .62; const camY = yP + CV.h; Cam.x = P.x * (CV.in ? 1 : .88); const jx = Cam.shake > .1 ? rnd(-Cam.shake, Cam.shake) : 0, jy = Cam.shake > .1 ? rnd(-Cam.shake, Cam.shake) : 0, hz = Cam.hz + jy;
+  // la cámara va atrás siguiendo la cuesta: el auto queda siempre apoyado en el mismo lugar y lo que sube y baja es la ruta
+  const yP = Track.y(P.z), sl = CV.in ? (Track.y(P.z + 10) - yP) / 10 : (Track.y(P.z + 6) - Track.y(Math.max(0, P.z - CV.pz))) / (6 + Math.min(P.z, CV.pz)); Cam.sm += (sl - Cam.sm) * (CV.in ? .1 : .14); const tilt = Math.tanh(Cam.sm * 2.6) * (CV.in ? 66 : 50) * (H / 224); let camY = yP + CV.h;
+  if (CV.in) Cam.hz = CV.hz + tilt; else { camY -= tilt / CV.k; for (const d of [0, 1.5, 3, 4.5]) camY = Math.max(camY, Track.y(Math.max(0, camZ + d)) + CV.h * (.46 - d * .04)); Cam.hz = CV.hz + (CV.h + yP - camY) * CV.k; }
+  Cam.x = P.x * (CV.in ? 1 : .88); const jx = Cam.shake > .1 ? rnd(-Cam.shake, Cam.shake) : 0, jy = Cam.shake > .1 ? rnd(-Cam.shake, Cam.shake) : 0, hz = Cam.hz + jy;
   // cielo (con fundido al cambiar de zona)
   const za = Track.zones[Cam.zi], zb = Cam.zf < 1 && Cam.zi ? Track.zones[Cam.zi - 1] : null; if (zb) { drawBG(zb.key, 1); drawBG(za.key, Cam.zf); } else drawBG(za.key, 1);
   if (Luz.on) { if (!Object.hasOwn(Cam, 'luz') || !Cam.luz) Cam.luz = Luz.mk(); LZ = Luz.scene(Cam.luz, za.key, zb && zb.key, zb ? Cam.zf : 1, Cam.bg, PULSE); }
@@ -172,8 +188,10 @@ function drawWorld(P, cars, drawPlayer) {
   for (let n = N - 1; n >= 0; n--) {
     const s = S[b + n], sc = PS[n], cl = CL[n];
     if (s.gate && sc < 200) { const g = Gates[s.gate](), h = 11.8 * sc; sprite(g, 'gate', PX[n], PY[n], h, cl, 0, 0); }
+    if (LZ && sc > 4.4 && !ZONES[Track.zones[s.zi].key].space) for (const p of s.pr) if (!p.up) Luz.piso(PX[n] + p.x * sc, PY[n], p.w * sc, p.h * sc, cl);
     for (const p of s.pr) sprite(p.at, p.k, PX[n] + p.x * sc, PY[n] + .5, p.h * sc, cl, p.fl, p.up * sc + (p.up ? Math.sin(Scene.t * .05 + p.x) * .4 * sc : 0));
-    if (B[n]) for (const c of B[n].sort((a, q) => q.z - a.z)) { const t = c.z / SEG - (b + n), dz = Math.max(.5, c.z - camZ), q = FOC / dz, cx = W / 2 + ((PX[n] - W / 2 - jx) / sc * (1 - t) + (PX[n + 1] - W / 2 - jx) / PS[n + 1] * t) * q + jx + (c.x + (c.side ? c.side * (s.s || 0) : 0) + (c.other ? s.oth || 0 : 0)) * q, cy = hz + (camY - (s.y + (S[b + n + 1].y - s.y) * t)) * q; if (dz > (CV.in ? 1.9 : 1.4)) c.draw(cx, cy, q, cl); }
-    if (n === pn) drawPlayer(W / 2 + (P.x - Cam.x) * CV.k + jx, hz + CV.h * CV.k, cl);
+    if (B[n]) for (const c of B[n].sort((a, q) => q.z - a.z)) { const t = c.z / SEG - (b + n), dz = Math.max(.5, c.z - camZ), q = FOC / dz, cx = W / 2 + ((PX[n] - W / 2 - jx) / sc * (1 - t) + (PX[n + 1] - W / 2 - jx) / PS[n + 1] * t) * q + jx + (c.x + (c.side ? c.side * (s.s || 0) : 0) + (c.other ? s.oth || 0 : 0)) * q, yc = s.y + (S[b + n + 1].y - s.y) * t, cy = hz + (camY - yc) * q; if (dz > (CV.in ? 1.9 : 1.4)) { Cu.pon(c.z, camY - yc, dz, c.o); c.draw(cx, cy, q, cl); } }
+    if (n === pn) { Cu.pon(P.z, camY - yP, CV.pz, P); drawPlayer(W / 2 + (P.x - Cam.x) * CV.k + jx, hz + (camY - yP) * CV.k, cl); }
   }
+  Cu.i = 2; Cu.f = 1;
 }

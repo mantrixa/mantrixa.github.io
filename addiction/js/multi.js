@@ -8,7 +8,7 @@ function mkWorld(i) {
 function use(w) { G = w.G; H = w.H; ({ Race, Track, CV, Skid, Fx, Cam } = w); Snd.ei = w.ei; Snd.ev = w.ev; Gfx.use(Gfx.bank(w === Main ? OPT.gfx | 0 : w.Race.gx ?? (OPT.gfx | 0))); }
 
 // ---------- la partida: quiénes corren, reloj común, tráfico y rivales iguales para todos ----------
-const ZL = 3860, FZ = 3360, GZ = 4 * ZL + 3160, rowOf = z => clamp(Math.floor(z / ZL), 0, 4), TLV = [27, 31, 35, 38.5], r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+const FZ = ZLEN * SEG, ZL = FZ + FORKN * SEG, GZ = 4 * ZL + ZLAST * SEG, rowOf = z => clamp(Math.floor(z / ZL), 0, 4), TLV = [27, 31, 35, 38.5], r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 const posIn = (R, r) => ROUTE[r].indexOf(R.route[r]), sideAt = (R, r) => (R.route.length - 1 > r ? (posIn(R, r + 1) > posIn(R, r) ? 1 : -1) : 0);
 // dónde está otro auto visto desde mi ruta · null: va por otra
 function place(R, q) {
@@ -40,7 +40,7 @@ const MPB = {
   // un rival de la máquina: lo piensa un solo equipo y los demás lo copian
   think(R, q, dt, t) {
     q.xr += clamp(q.x - (q.xp ?? q.x), -1, 1); let lead = -1, last = 1e9; const hs = [[R.P.z, R.st === 'run']].concat(R.rv.filter(h => h.hum && !h.gone).map(h => [h.z, !h.st])); for (const [z, on] of hs) if (on) { lead = Math.max(lead, z); last = Math.min(last, z); } const gap = lead < 0 ? 0 : q.z > lead ? q.z - lead : q.z < last ? q.z - last : 0;
-    const vis = !q.hide && q.z < Track.segs.length * SEG - 8, c = vis ? Track.at(q.z).c : .0018, tp = q.d.top / 3.6 * q.sk * this.dif.rv * this.dif.K, vc = Math.sqrt(13.5 / (Math.max(1e-5, Math.abs(c)) * .27)), v = Math.min(tp, vc) * (gap > 260 ? .58 : gap > 110 ? .76 : gap > 40 ? .88 : gap < -260 ? 1.08 : gap < -90 ? 1.03 : .97);
+    const vis = !q.hide && q.z < Track.segs.length * SEG - 8, c = vis ? Track.at(q.z).c : .0018, tp = q.d.top / 3.6 * q.sk * this.dif.rv * this.dif.K, vc = Math.sqrt(13.5 / (Math.max(1e-5, Math.abs(c)) * .27 * this.dif.ag)), v = Math.min(tp, vc) * (gap > 260 ? .58 : gap > 110 ? .76 : gap > 40 ? .88 : gap < -260 ? 1.08 : gap < -90 ? 1.03 : .97);
     q.v += clamp(v - q.v, -40 * dt, (10 + 9 * q.d.acc) * (.35 + .65 * this.dif.K) * dt); if (q.hit > 0) { q.hit--; q.v *= .985; } q.z = Math.min(q.z + q.v * dt, GZ + 500); if (!q.ft && q.z >= GZ) q.ft = t; if (q.g && --q.g.t <= 0) q.g = null; if (!q.g && Math.random() < .002) q.g = { k: 'lf'[Math.floor(rnd(2))], t: 42 };
     const r = rowOf(q.z), u = q.z - r * ZL - FZ; if (r < 4 && u > 0 && q.rt === r) { q.sd = q.xr < 0 ? -1 : 1; q.ps += q.sd > 0 ? 1 : 0; q.rt++; }
     let bx = q.tx; for (const s of this.slots(t, q.z + 1, q.z + 34)) if (Math.abs(s.x - q.xr) < 2.5) bx = s.x + (s.x > 0 ? -3.4 : 3.4); if (vis) for (const [z, x] of [[R.P.z, R.P.x], ...R.rv.filter(h => h !== q && !h.hide && !h.gone).map(h => [h.z, h.x])]) { const d = z - q.z; if (d > 0 && d < 16 && Math.abs(q.x - x) < 2.3) bx = q.xr + (q.x > x ? 3 : -3) * (Math.abs(q.xr) > 4 && q.x * (q.x - x) > 0 ? -1 : 1); }
@@ -114,24 +114,25 @@ const Split = {   // a: { p: [{dv, ci, man}, …], radio }
     this.mp = Object.assign(Object.create(MPB), {
       list: a.p.map((q, i) => ({ id: i, ci: q.ci, nm: nm(i) })), w: WORLD, dif: setupOf(OPT.mcc ?? 2, OPT.mtraf ?? 2), clk: OPT.mclk ?? true, riv: OPT.mriv ?? true, items: OPT.mit ?? true, seed: Math.floor(rnd(1e9)), t: () => (S.f - 250) / 60, host: R => R.id === 0, get: id => st[id], lost: () => false, put(R, t) { st[R.id] = this.state(R, t); },
       getAI() { const R0 = S.w[0].Race, L = R0.rv.filter(q => q.ai).map(q => ({ z: q.z, xr: q.xr, v: q.v, yaw: q.yaw, rt: q.rt, ps: q.ps, sd: q.sd, ft: q.ft, g: q.g?.k })); L.t = this.t(); return L; },
-      pushAI(R, c, dv, dx) { if (R.id === 0) return; const q = S.w[0].Race.rv.find(z => z.ai === c.ai); if (q) { q.v += dv; q.xr += dx; q.hit = 14; } }, close(R) { S.done = 1; Scene.go(Podio, { rows: this.rows(R), dif: this.dif, split: S.a }); }, quit() {},
+      pushAI(R, c, dv, dx) { if (R.id === 0) return; const q = S.w[0].Race.rv.find(z => z.ai === c.ai); if (q) { q.v += dv; q.xr += dx; q.hit = 14; } }, dial() { S.wantR = 1; }, close(R) { S.done = 1; Scene.go(Podio, { rows: this.rows(R), dif: this.dif, split: S.a }); }, quit() {},
     }).init();
-    this.w.forEach((w, i) => { use(w); const q = a.p[i]; q.inp ||= mkInp(q.dv); Race.enter({ car: q.ci, man: !!q.man, mp: this.mp, me: i, inp: q.inp, cam: q.cam ?? 0, mute: 1 }); }); use(Main); Radio.play(a.radio ?? 7, 1);
+    this.w.forEach((w, i) => { use(w); const q = a.p[i]; q.inp ||= mkInp(q.dv); Race.enter({ car: q.ci, man: !!q.man, mp: this.mp, me: i, inp: q.inp, cam: q.cam ?? 0, mute: 1 }); }); use(Main); this.rad = 0; this.wantR = 0; this.wake = 0; Radio.largada(a.radio ?? 7);
   },
   leave() { for (let i = 1; i < 3; i++) { Snd.ei = i; Snd.engine(false); } Snd.ei = 0; Radio.muffle(false); use(Main); }, blur() { this.pauseNow(); },
-  keys() { return this.w.flatMap(w => w.Race.route.slice(-2)); }, restyle(i) { for (const w of this.w) w.Race.gx = i; }, resume() { Radio.pause(true); },
+  keys() { return this.w.flatMap(w => w.Race.route.slice(-2)); }, restyle(i) { for (const w of this.w) w.Race.gx = i; Cu.warm(this.w[0].Race.D, Gfx.bank(i)); }, resume() { if (this.rad) { const p = this.rad === 2; this.rad = 0; this.radT = 220; Radio.menu(0); if (p) Radio.pause(true); else { this.paused = false; this.wake = 42; } return; } Radio.pause(true); },
+  dial() { this.rad = this.paused ? 2 : 1; this.paused = true; this.wantR = 0; for (let i = 1; i < 3; i++) { Snd.ei = i; Snd.engine(false); } Snd.ei = 0; Radio.menu(1); Scene.push(Tune, { vivo: 1 }); },
   pauseNow() { if (this.paused || this.done) return; this.paused = true; this.i = 0; In.lock(); Radio.pause(true); for (let i = 1; i < 3; i++) { Snd.ei = i; Snd.engine(false); } Snd.ei = 0; },
-  rows() { const es = LANG === 'es'; return [T(TX.cont), T(TX.opt), T(TX.full) + ': ' + Full.lab(), T(TX.again), es ? 'CAMBIAR CONDUCTORES' : 'CHANGE DRIVERS', T(TX.quit)]; },
+  rows() { const es = LANG === 'es'; return [T(TX.cont), 'RADIO: ' + RADIO[Math.max(0, Radio.i)].n, T(TX.opt), T(TX.full) + ': ' + Full.lab(), T(TX.again), es ? 'CAMBIAR CONDUCTORES' : 'CHANGE DRIVERS', T(TX.quit)]; },
   update() {
     const P = this.a.p; for (const q of P) q.inp.poll(); if (this.radT > 0) this.radT--;
-    if (this.paused) { for (const q of P) if (q.inp.dev === 'pad') for (const a of ['mu', 'md', 'mok', 'mback']) if (q.inp.hit(a)) In.now[a] = true; const go = menu(this, this.rows(), 84, 16, 208); if (esc() || In.edge.has('KeyP')) { this.paused = false; Radio.pause(false); return; } if (!go) return; Snd.play('ok'); if (this.i === 0) { this.paused = false; Radio.pause(false); } else if (this.i === 1) { Radio.pause(false); Scene.push(Options); } else if (this.i === 2) Full.toggle(); else if (this.i === 3) Scene.go(Split, Object.assign({}, this.a, { radio: Radio.i })); else if (this.i === 4) Scene.go(Join, { p: P }); else { Radio.stop(); home(1); } return; }
+    if (this.paused) { for (const q of P) if (q.inp.dev === 'pad') for (const a of ['mu', 'md', 'mok', 'mback']) if (q.inp.hit(a)) In.now[a] = true; const go = menu(this, this.rows(), 80, 14, 208); if (esc() || In.edge.has('KeyP')) { this.paused = false; Radio.pause(false); return; } if (!go) return; Snd.play('ok'); if (this.i === 0) { this.paused = false; Radio.pause(false); } else if (this.i === 1) this.dial(); else if (this.i === 2) { Radio.pause(false); Scene.push(Options); } else if (this.i === 3) Full.toggle(); else if (this.i === 4) Scene.go(Split, Object.assign({}, this.a, { radio: Radio.i })); else if (this.i === 5) Scene.go(Join, { p: P }); else { Radio.stop(); home(1); } return; }
     if (In.edge.has('Escape') || In.edge.has('KeyP') || P.some(q => q.inp.dev === 'pad' && (q.inp.hit('back') || q.inp.off))) { this.i = 0; this.pauseNow(); return; }
-    if (!Ground.ok[WORLD]) return; this.f++; for (const w of this.w) { use(w); Race.update(); if (Race.radT > 218 && Race.st !== 'grid') this.radT = 200; Race.radT = 0; P[Race.arg.me].cam = Race.cam; } use(Main);
+    if (!Ground.ok[WORLD]) return; if (this.wake > 0) { this.wake--; return; } this.f++; for (const w of this.w) { use(w); Race.update(); if (Race.radT > 218 && Race.st !== 'grid') this.radT = 200; Race.radT = 0; P[Race.arg.me].cam = Race.cam; } use(Main); if (this.wantR) this.dial();
   },
   draw() {
     for (const w of this.w) { use(w); G.globalAlpha = 1; G.globalCompositeOperation = 'source-over'; Race.draw(); } use(Main); this.w.forEach((w, i) => G.drawImage(w.c, 0, i * 112)); box(0, 111, W, 2, 0x0a0218); box(0, 111, W, 1, 0xff48d0, .8);
     if (this.radT > 0 && Radio.i >= 0) { const s = Radio.xmas ? '♪ JINGLE BELLS' : `A${String(Radio.i + 1).padStart(2, '0')} ♪ ${RADIO[Radio.i].n}`, w = textW(s) + 14, a = Math.min(1, this.radT / 20); plate(W / 2 - w / 2, 105, w, 14, 0xff48d0, .85 * a); G.globalAlpha = a; text(s, W / 2, 109, 0xffffff, { a: 'c' }); G.globalAlpha = 1; }
-    if (this.paused && !Scene.under()) { box(0, 0, W, H, 0x0a0220, .62); panel(W / 2 - 114, 54, 228, 126); chrome(T(TX.pause), W / 2, 61, 2, 'mag'); drawMenu(this, this.rows(), 84, 16, 208); }
+    if (this.paused && !Scene.under()) { box(0, 0, W, H, 0x0a0220, .62); panel(W / 2 - 114, 54, 228, 126); chrome(T(TX.pause), W / 2, 61, 2, 'mag'); drawMenu(this, this.rows(), 80, 14, 208); }
   },
 };
 // quién juega con qué: cada uno aprieta su botón y elige

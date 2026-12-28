@@ -1,66 +1,100 @@
-// ADDICTION · la radio: cada tema entra por el estribillo
-// 1) el estribillo es un loop corto y exacto de 16 compases (music/e01…e15): carga enseguida y no se corta al dar la vuelta
-// 2) en carrera, cuando termina una vuelta del loop sigue el tema entero desde el primer drop, y al llegar a la salida vuelve al estribillo
+// ADDICTION · la radio
+// 1) en los menús suena el estribillo de cada tema en loop: 16 compases exactos (music/e01…e15)
+// 2) en carrera las quince radios arrancan juntas, desde el principio del tema, y siguen al aire: si cambiás, la otra ya va por el minuto que va tu carrera
+// 3) el cambio es de dial: lo que sonaba se cierra, sisea la estática y la radio nueva se abre
 'use strict';
 const BAR = i => 240 / RADIO[i].bpm, PADL = .25, LOOP = i => 16 * BAR(i);
 const MUDO = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
+const una = (e, ev, ms = 20000) => new Promise((ok, no) => { const fin = (f, v) => () => { clearTimeout(t); e.removeEventListener(ev, a); e.removeEventListener('error', b); f(v); }, a = fin(ok), b = fin(no, 'error'), t = setTimeout(fin(no, 'tarde'), ms); e.addEventListener(ev, a); e.addEventListener('error', b); });
 const Radio = {
-  el: null, i: -1, url: {}, raw: {}, buf: {}, use: [], want: false, ld: false, node: null, gL: null, gS: null, song: 0, on: 0, hs: 0, src: null, p0: 0, t0: 0, stopT: 0, xmas: 0, held: 0, cool: 0, bz: -1, hu: -1, lu: null,
-  init() { this.el = new Audio(); this.el.preload = 'auto'; this.el.addEventListener('ended', () => { if (this.on) this.again(); }); },
+  i: -1, want: false, ld: false, held: 0, xmas: 0, url: {}, raw: {}, buf: {}, use: [], lru: [], src: null, p0: 0, t0: 0, bz: -1, tr: 1, cr: 1, stopT: 0,
+  D: [], k: 0, tk: 0, vivo: 0, on: 0, clk: 0, corre: 0, prev: 0, sis: 0, rng: 0, last: 0, lista: 0,   // D: dos reproductores para poder cruzar una radio con otra · clk: por qué segundo va la carrera
+  init() {
+    this.D = [0, 1].map(() => { const e = new Audio(); e.preload = 'auto'; const d = { e, u: '', g: null, f: null }; e.addEventListener('ended', () => { if (d === this.D[this.k] && (this.vivo || this.on) && this.want) { e.currentTime = 0; e.play().catch(() => {}); } }); return d; });
+    fetch('music/' + RADIO[0].f + '.mp3', { headers: { Range: 'bytes=0-1' } }).then(r => { this.rng = r.status === 206 ? 1 : 0; r.body?.cancel?.().catch?.(() => {}); }).catch(() => {});   // si el sitio deja pedir pedazos, el tema suena sin bajarlo entero
+  },
+  get e() { return this.D[this.k].e; },
   wire() {
     const a = Snd.ac; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* solo en iPhone: suena aunque esté en silencio */ }
-    this.gL = a.createGain(); this.gL.connect(Snd.lp); this.gS = a.createGain(); this.gS.gain.value = 0; this.gS.connect(Snd.lp); try { this.node = a.createMediaElementSource(this.el); this.node.connect(this.gS); } catch (e) { this.node = null; }
+    const G1 = (v, to) => { const g = a.createGain(); g.gain.value = v; g.connect(to); return g; };
+    for (const d of this.D) try { const n = a.createMediaElementSource(d.e); d.g = G1(0, Snd.lp); d.f = a.createBiquadFilter(); d.f.type = 'lowpass'; d.f.frequency.value = 20000; n.connect(d.f); d.f.connect(d.g); } catch (e) { d.g = d.f = null; }
+    this.gN = G1(0, Snd.m); this.fN = a.createBiquadFilter(); this.fN.type = 'bandpass'; this.fN.Q.value = .7; this.fN.frequency.value = 2400; this.fN.connect(this.gN); const s = a.createBufferSource(); s.buffer = Snd.n; s.loop = true; s.connect(this.fN); s.start(); this.gW = G1(0, Snd.m); this.oW = a.createOscillator(); this.oW.frequency.value = 900; this.oW.connect(this.gW); this.oW.start();
   },
-  // primer toque: habilita el reproductor (en el teléfono solo se puede desde un toque) y arranca lo que estaba esperando
-  kick() { if (!this.ul && this.el && !this.on && !this.hs) { this.ul = 1; try { this.el.src = MUDO; this.el.play().catch(() => { this.ul = 0; }); } catch (e) { this.ul = 0; } } if (this.want && !this.held) { if (this.on) { if (this.el.paused) this.el.play().catch(() => {}); } else this.begin(); } },
+  // primer toque: habilita los reproductores (en el teléfono solo se puede desde un toque) y arranca lo que estaba esperando
+  kick() { if (!this.ul && this.D.length && !this.vivo && !this.on) { this.ul = 1; for (const d of this.D) try { d.u = ''; d.e.src = MUDO; d.e.play().catch(() => { this.ul = 0; }); } catch (e) { this.ul = 0; } } if (this.want && !this.held) { if (this.vivo || this.on) { if (this.e.paused && !this.ld) { if (this.lista || this.on) this.e.play().catch(() => {}); else this.sint(this.i, !this.corre); } } else this.begin(); } },
   get(f) { return fetch('music/' + f + '.mp3').then(r => (r.ok ? r : Promise.reject(r.status))); },
-  fetch(i) { return this.url[i] ||= this.get(RADIO[i].f).then(r => r.blob()).then(b => URL.createObjectURL(b)).catch(e => { delete this.url[i]; throw e; }); },
+  fetch(i) {   // el tema entero en memoria · se guardan los últimos cuatro
+    this.lru = [i, ...this.lru.filter(k => k !== i)]; for (const k of this.lru.splice(4)) { const p = this.url[k]; delete this.url[k]; p?.then(u => { if (!this.D.some(d => d.u === u)) URL.revokeObjectURL(u); }).catch(() => {}); }
+    return this.url[i] ||= this.get(RADIO[i].f).then(r => r.blob()).then(b => URL.createObjectURL(b)).catch(e => { delete this.url[i]; throw e; });
+  },
+  file(i) { return this.rng && !this.url[i] ? Promise.resolve('music/' + RADIO[i].f + '.mp3') : this.fetch(i); },
   loop(i) {   // el estribillo ya decodificado · se guardan pocos porque ocupan memoria
     this.use = [i, ...this.use.filter(k => k !== i)].slice(0, 3); for (const k in this.buf) if (!this.use.includes(+k)) delete this.buf[k]; if (this.buf[i]) return Promise.resolve(this.buf[i]); if (!Snd.ac) return Promise.reject(0);
     return (this.raw[i] ||= this.get('e' + RADIO[i].f.slice(1)).then(r => r.arrayBuffer()).catch(e => { delete this.raw[i]; throw e; })).then(b => new Promise((ok, no) => { const p = Snd.ac.decodeAudioData(b.slice(0), ok, no); p?.catch?.(no); })).then(b => { if (this.use.includes(i)) this.buf[i] = b; return b; });
   },
   warm(i) { i = (i + 15) % 15; if (!this.raw[i]) (this.raw[i] = this.get('e' + RADIO[i].f.slice(1)).then(r => r.arrayBuffer())).catch(() => { delete this.raw[i]; }); },
-  // song: en carrera, detrás del estribillo viene el tema entero
-  play(i, song = 0) {
-    i = (i + 15) % 15; this.want = true; this.held = 0; this.xmas = 0; if (this.stopT) { this.stopT = 0; this.rate(1); } this.song = song ? 1 : 0; if (this.i === i && (this.src || this.on) && !this.ld) { if (song) this.fetch(i).catch(() => {}); return; }
-    this.halt(); this.i = i; this.ld = true; this.cr = 1; if (Snd.ac) this.begin(); else this.warm(i); if (song) this.fetch(i).catch(() => {});
+  // el tema que vas a correr, listo desde antes de largar
+  pre(i) { i = (i + 15) % 15; const d = this.D[1 - this.k]; if (this.vivo || this.on) return; this.file(i).then(u => { if (!this.vivo && d.u !== u && d !== this.D[this.k]) { d.e.src = d.u = u; d.e.load(); } }).catch(() => {}); },
+
+  // ---------- menús: el estribillo en loop ----------
+  play(i) {
+    i = (i + 15) % 15; this.want = true; this.held = 0; this.xmas = 0; this.prev = 0; if (this.stopT) { this.stopT = 0; this.rate(1); } if (this.i === i && !this.vivo && (this.src || this.on || this.ld)) return;
+    this.cierra(.22); this.halt(1); this.i = i; this.ld = true; this.cr = 1; if (Snd.ac) this.begin(); else this.warm(i);
   },
   begin() {
-    const i = this.i; if (i < 0 || this.src || this.on || !Snd.ac || this.bz === i) return; this.bz = i;
-    this.loop(i).then(b => { if (this.bz === i) this.bz = -1; if (this.i !== i || !this.want || this.src || this.on) return; this.ld = false; if (!this.held) this.spin(b); }).catch(() => { if (this.bz === i) this.bz = -1; if (this.i === i && this.want && !this.src && !this.on) this.plain(i); });
+    const i = this.i; if (i < 0 || this.src || this.on || this.vivo || !Snd.ac || this.bz === i) return; this.bz = i;
+    this.loop(i).then(b => { if (this.bz === i) this.bz = -1; if (this.i !== i || !this.want || this.src || this.on || this.vivo) return; this.ld = false; if (!this.held) this.spin(b); }).catch(() => { if (this.bz === i) this.bz = -1; if (this.i === i && this.want && !this.src && !this.on && !this.vivo) this.plain(i); });
   },
-  spin(b, at = 0) {   // el loop, desde donde había quedado
-    const a = Snd.ac, s = a.createBufferSource(), L = LOOP(this.i), t = Math.max(a.currentTime, at); s.buffer = b; s.loop = true; s.loopStart = PADL; s.loopEnd = PADL + L; s.playbackRate.value = this.cr; s.connect(this.gL); this.gL.gain.cancelScheduledValues(0); this.gL.gain.setValueAtTime(at ? 1 : 0, t); if (!at) this.gL.gain.linearRampToValueAtTime(1, t + .012); s.start(t, PADL + this.p0 % L); this.src = s; this.t0 = t;
+  spin(b) { const a = Snd.ac, s = a.createBufferSource(), L = LOOP(this.i), t = a.currentTime, n = a.createGain(), g = n.gain; n.connect(Snd.lp); s.vol = g; s.buffer = b; s.loop = true; s.loopStart = PADL; s.loopEnd = PADL + L; s.playbackRate.value = this.cr; s.connect(n); g.setValueAtTime(0, t); g.linearRampToValueAtTime(1, t + .02); s.start(t, PADL + this.p0 % L); this.src = s; this.t0 = t; },
+  plain(i) {   // sin el loop (navegador viejo o sin red): el tema entero, desde el estribillo
+    const tk = ++this.tk, d = this.D[this.k ^= 1]; this.fetch(i).then(async u => { if (tk !== this.tk) return; d.e.src = d.u = u; await una(d.e, 'loadedmetadata'); if (tk !== this.tk || !this.want || this.vivo) return; d.e.currentTime = BAR(i) * CUE[i][0]; this.on = 1; this.ld = false; this.abre(d, .05); return d.e.play(); }).catch(() => { this.ld = false; });
   },
-  plain(i) {   // sin el loop (navegador viejo o sin red): el tema entero, desde el mismo estribillo
-    this.fetch(i).then(u => { if (this.i !== i || !this.want || this.src || this.on) return; const e = this.el; e.src = u; e.playbackRate = this.cr = 1; e.onloadedmetadata = () => { e.currentTime = BAR(i) * CUE[i][0]; }; this.ld = false; this.on = 1; if (this.gS) this.gS.gain.value = 1; return e.play(); }).catch(() => { this.ld = false; });
+
+  // ---------- carrera: las quince al aire ----------
+  largada(i) { this.want = true; this.held = 0; this.prev = 0; this.xmas = 0; this.stopT = 0; this.tr = 1; this.clk = 0; this.corre = 0; this.sint(i, 1); },
+  // sintoniza: lo que sonaba se cierra, sisea el dial y entra la otra en el minuto que va · ya: sin estática (la largada)
+  sint(i, ya = 0) {
+    i = (i + 15) % 15; const tk = ++this.tk; this.want = true; this.xmas = 0; this.stopT = 0; this.cierra(ya ? .3 : .34); if (this.src) { const s = this.src; this.src = null; this.p0 = 0; try { s.stop(Snd.ac.currentTime + .4); } catch (e) { /* */ } } this.bz = -1; this.on = 0; this.vivo = 1; this.i = i; this.ld = true; this.lista = 0; this.cr = 1; if (!ya) this.siseo(1); const d = this.D[this.k ^= 1], t1 = performance.now() + (ya ? 0 : 420);
+    this.pon(d, i, tk).catch(e => { if ((e === 'error' || e?.name === 'NotSupportedError') && this.rng && tk === this.tk) { this.rng = 0; d.u = ''; return this.pon(d, i, tk); } throw e; }).then(async ok => { const q = t1 - performance.now(); if (ok && q > 0) await new Promise(r => setTimeout(r, q));   // si el sitio no deja sonar el archivo suelto, se baja entero
+      if (!ok || tk !== this.tk) return; this.ld = false; this.siseo(0); if (this.held) { d.e.pause(); return; } const t = this.seg(d.e); if (this.corre && !this.prev && Math.abs(d.e.currentTime - t) > .35) d.e.currentTime = t; this.lista = this.corre = 1; this.abre(d, ya ? .03 : .55);
+    }).catch(() => { if (tk === this.tk) { this.ld = false; this.siseo(0); } });
   },
-  // corta todo lo que suena
-  halt() { if (this.src) { try { this.src.stop(); this.src.disconnect(); } catch (e) { /* ya paró */ } this.src = null; } if (this.on || this.hs) { this.el.pause(); this.el.onloadedmetadata = null; } if (this.gS) { this.gS.gain.cancelScheduledValues(0); this.gS.gain.value = 0; } this.on = 0; this.hs = 0; this.p0 = 0; this.bz = -1; },
+  seg(e) { const n = e.duration; return n > 1 && isFinite(n) ? this.clk % n : this.clk; },   // cuando un tema se termina, vuelve a empezar
+  // arranca mudo (en el teléfono no carga nada hasta que se le da play), se para en su minuto y queda listo para abrirse
+  async pon(d, i, tk) {
+    const e = d.e, u = await this.file(i); if (tk !== this.tk) return 0; if (d.g) { d.g.gain.cancelScheduledValues(0); d.g.gain.value = 0; } else e.volume = 0; if (d.u !== u) e.src = d.u = u; try { e.preservesPitch = true; e.playbackRate = 1; } catch (x) { /* */ } const p = e.play(); p.catch(() => {});
+    if (e.readyState < 1) await una(e, 'loadedmetadata'); if (tk !== this.tk) return 0; const t = this.seg(e); if (Math.abs(e.currentTime - t) > .06) { const q = una(e, 'seeked'); e.currentTime = t; await q; if (tk !== this.tk) return 0; } await p; return 1;
+  },
+  // abre o cierra una radio: volumen y filtro a la vez
+  abre(d, s) { if (!d.g) { d.e.volume = Math.pow(OPT.mus / 10, 1.5); return; } const t = Snd.ac.currentTime, g = d.g.gain, f = d.f.frequency; g.cancelScheduledValues(0); f.cancelScheduledValues(0); g.setValueAtTime(s < .1 ? 0 : .25, t); g.linearRampToValueAtTime(1, t + s); f.setValueAtTime(s < .1 ? 20000 : 420, t); if (s >= .1) f.exponentialRampToValueAtTime(20000, t + s * 1.5); },
+  cierra(s) {
+    if (this.src && Snd.ac) { const t = Snd.ac.currentTime, g = this.src.vol; g.cancelScheduledValues(0); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + s); }
+    for (const d of this.D) { if (d.e.paused) continue; if (d.g) { const t = Snd.ac.currentTime, g = d.g.gain, f = d.f.frequency; g.cancelScheduledValues(0); f.cancelScheduledValues(0); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + s); f.setValueAtTime(Math.max(60, f.value), t); f.exponentialRampToValueAtTime(260, t + s); } const tk = this.tk; setTimeout(() => { if (d !== this.D[this.k] || !this.want || (!this.vivo && !this.on)) d.e.pause(); }, s * 1000 + 40); }
+  },
+  siseo(on) { if (!this.gN) return; const t = Snd.ac.currentTime; this.sis = on; this.gN.gain.cancelScheduledValues(0); this.gN.gain.setTargetAtTime(on ? .2 : 0, t, on ? .03 : .12); this.gW.gain.cancelScheduledValues(0); this.gW.gain.setTargetAtTime(on ? .022 : 0, t, on ? .06 : .05); },
+  // el menú de la radio con la carrera parada: se escucha cada una desde el minuto que va la carrera, y al volver sigue desde ahí
+  menu(on) { if (on) { this.prev = 1; if (this.held) { this.held = 0; this.sint(this.i); } return; } this.prev = 0; if (this.xmas) return; if (this.ld || Math.abs(this.e.currentTime - this.seg(this.e)) < 1.2) return; this.sint(this.i); },
+
+  // corta todo lo que suena · q: sin tocar lo que se está cerrando solo
+  halt(q) { this.tk++; if (this.src) { const s = this.src; this.src = null; try { s.stop(q && Snd.ac ? Snd.ac.currentTime + .24 : 0); } catch (e) { /* ya paró */ } } if (!q) for (const d of this.D) { d.e.pause(); if (d.g) { d.g.gain.cancelScheduledValues(0); d.g.gain.value = 0; } } if (this.sis) this.siseo(0); this.vivo = 0; this.on = 0; this.p0 = 0; this.bz = -1; this.ld = false; },
   pos() { return this.src ? this.p0 + Math.max(0, Snd.ac.currentTime - this.t0) * this.cr : this.p0; },
-  rate(v) { if (this.src) { this.p0 = this.pos(); this.t0 = Math.max(this.t0, Snd.ac.currentTime); try { this.src.playbackRate.setValueAtTime(Math.max(.02, v), Snd.ac.currentTime); } catch (e) { /* */ } } if (this.on) { try { this.el.preservesPitch = v === 1; this.el.playbackRate = Math.max(.08, v); } catch (e) { /* */ } } this.cr = v; },
-  tr: 1, cr: 1, slow(on) { this.tr = on ? .72 : 1; }, drag() { if (this.stopT > 0 || this.tr === this.cr) return; this.rate(Math.abs(this.tr - this.cr) < .012 ? this.tr : this.cr + (this.tr - this.cr) * .12); },
+  rate(v) { if (this.src) { this.p0 = this.pos(); this.t0 = Math.max(this.t0, Snd.ac.currentTime); try { this.src.playbackRate.setValueAtTime(Math.max(.02, v), Snd.ac.currentTime); } catch (e) { /* */ } } if (this.on || this.vivo) try { this.e.preservesPitch = v === 1; this.e.playbackRate = Math.max(.08, v); } catch (e) { /* */ } this.cr = v; },
+  slow(on) { this.tr = on ? .72 : 1; }, drag() { if (this.stopT > 0 || this.tr === this.cr) return; this.rate(Math.abs(this.tr - this.cr) < .012 ? this.tr : this.cr + (this.tr - this.cr) * .12); },
   stop() { this.want = false; this.halt(); },
-  pause(p) { if (p) { if (this.held) return; this.held = 1; if (this.src) { this.p0 = this.pos(); try { this.src.stop(); } catch (e) { /* */ } this.src = null; } if (this.hs) { this.hs = 0; } this.el.pause(); } else { this.held = 0; if (!this.want) return; if (this.on) this.el.play().catch(() => {}); else this.begin(); } },
+  pause(p) {
+    if (p) { if (this.held) return; this.held = 1; this.prev = 0; if (this.src) { this.p0 = this.pos(); try { this.src.stop(); } catch (e) { /* */ } this.src = null; } if (this.sis) this.siseo(0); if (this.vivo || this.on) { const d = this.D[this.k]; if (d.g) d.g.gain.setTargetAtTime(0, Snd.ac.currentTime, .03); setTimeout(() => { if (this.held) for (const q of this.D) q.e.pause(); }, 130); } return; }
+    if (!this.held) return; this.held = 0; if (!this.want) return; if (this.vivo || this.on) { if (this.vivo && !this.lista) { this.sint(this.i, !this.corre); return; } const d = this.D[this.k]; d.e.play().then(() => { if (!this.held) this.abre(d, .05); }).catch(() => {}); } else this.begin();
+  },
   // frenada de vinilo
   brake(sec = 1.6) { this.stopT = this.stopM = sec * 60; },
   tick() {
-    if (this.stopT > 0) { this.stopT--; this.rate(this.stopT / this.stopM); if (this.stopT <= 0) { this.stop(); this.cr = 1; } } this.drag(); if (this.xmas) this.jingle(); else if (this.want && !this.held) this.link();
+    const n = performance.now(), dt = Math.min(.25, (n - this.last) / 1000); this.last = n; if (this.vivo && this.corre && !this.held && !this.prev) this.clk += dt;
+    if (this.sis && Scene.t % 4 === 0) { const t = Snd.ac.currentTime; this.fN.frequency.setTargetAtTime(rnd(700, 5200), t, .03); this.oW.frequency.setTargetAtTime(rnd(320, 2600), t, .07); }
+    if (this.stopT > 0) { this.stopT--; this.rate(this.stopT / this.stopM); if (this.stopT <= 0) { this.stop(); this.cr = 1; } } this.drag(); if (this.xmas) this.jingle();
   },
-  // enganche del loop con el tema entero: el tema arranca mudo un rato antes, se acomoda al pulso y entra justo en el uno
-  link() {
-    const i = this.i, e = this.el, ac = Snd.ac; if (i < 0 || !ac) return;
-    if (this.on) { const out = CUE[i][2] * BAR(i), d = out - e.currentTime; if (this.src || e.paused || this.cr !== 1) return; if (d < .5 && d > -2 && this.buf[i]) { this.p0 = 0; const t = ac.currentTime + Math.max(.02, d); this.swap(t, 0); } else if (d < 9) this.loop(i).catch(() => {}); return; }
-    if (!this.song || !this.src || this.cr !== 1 || !this.gS || !this.node || ac.currentTime < this.cool) return; const L = LOOP(i), rem = L - this.pos() % L, at = CUE[i][1] * BAR(i);
-    if (this.hs === 0) { if (this.hu === i && this.lu) { this.hs = 1; e.src = this.lu; e.playbackRate = 1; e.onloadedmetadata = () => { e.currentTime = at - 1.4; }; } else if (this.hu !== i) { this.hu = i; this.lu = null; this.fetch(i).then(u => { if (this.hu === i) this.lu = u; }).catch(() => { this.hu = -1; }); } }
-    else if (this.hs === 1) { if (rem < 1.4 && rem > 1.2 && e.readyState >= 3 && !e.seeking) { this.gS.gain.value = 0; this.hs = 2; e.play().catch(() => { this.hs = 1; }); } }
-    else if (this.hs === 2) { const err = e.currentTime - (at - rem); if (rem > 1.4 || Math.abs(err) > .6) { e.pause(); e.currentTime = at - 1.4; this.hs = 1; return; } if (rem < 1.15) { try { e.playbackRate = Math.abs(err) < .004 || rem < .12 ? 1 : clamp(1 - err * 3, .7, 1.4); } catch (x) { /* */ } } if (rem < .07) { this.swap(ac.currentTime + rem, 1); this.hs = 0; } }
-  },
-  swap(t, toSong) { const g1 = toSong ? this.gS : this.gL, g0 = toSong ? this.gL : this.gS; if (toSong) { const s = this.src; this.src = null; this.on = 1; try { this.el.preservesPitch = true; this.el.playbackRate = 1; s.stop(t + .05); } catch (e) { /* */ } } else { this.on = 0; this.spin(this.buf[this.i], t); this.cool = t + .3; const e = this.el; setTimeout(() => { if (!this.on && !this.hs) e.pause(); }, Math.max(0, t - Snd.ac.currentTime) * 1000 + 80); this.hu = -1; } g0.gain.cancelScheduledValues(0); g0.gain.setValueAtTime(1, t); g0.gain.linearRampToValueAtTime(0, t + .03); g1.gain.cancelScheduledValues(0); g1.gain.setValueAtTime(toSong ? 0 : 1, Math.max(0, t - .001)); g1.gain.linearRampToValueAtTime(1, t + .008); },
-  again() { this.on = 0; this.p0 = 0; this.hu = -1; if (this.gS) this.gS.gain.value = 0; if (this.want && !this.held) this.begin(); },
   muffle(on) { if (Snd.ac) Snd.lp.frequency.setTargetAtTime(on ? 420 : 20000, Snd.ac.currentTime, on ? .03 : .25); },
-  live() { return this.src ? Snd.ac.state === 'running' : this.on ? !this.el.paused : false; },
-  beat() { if (this.i < 0 || !this.live()) return (performance.now() / 1000) * 2.1; return (this.src ? this.pos() : this.el.currentTime) * RADIO[this.i].bpm / 60; },
+  live() { return this.src ? Snd.ac.state === 'running' : this.on || this.vivo ? !this.e.paused : false; },
+  beat() { if (this.i < 0 || !this.live()) return (performance.now() / 1000) * 2.1; return (this.src ? this.pos() : this.e.currentTime) * RADIO[this.i].bpm / 60; },
   pulse() { const b = this.beat() % 1; return Math.pow(1 - b, 2); },
   // las dos radios a la vez: villancico (melodía tradicional de 1857)
   carol() { this.want = false; this.halt(); this.xmas = 1; this.xt = 0; },
