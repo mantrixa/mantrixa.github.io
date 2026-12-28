@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Super Addiction 64</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0a1016"><meta name="description" content="Super Addiction 64: karts de 64 bits con los ocho de Prophecy, cuatro circuitos y la música de Addiction. De Mantrixa."><link rel="icon" href="icon-180.png"><link rel="apple-touch-icon" href="icon-180.png"><meta property="og:title" content="Super Addiction 64"><meta property="og:image" content="https://mantrixa.github.io/super-addiction-64/icon-512.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+html,body{margin:0;height:100%;background:#0a1016;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas,#tele{position:absolute;display:block}#hud{image-rendering:auto;outline:none}#tele{pointer-events:none;--r:3px}
+#tele.lineas{background:repeating-linear-gradient(to bottom,rgba(6,10,18,.26) 0,rgba(6,10,18,0) calc(var(--r)*.45),rgba(6,10,18,0) calc(var(--r)*.6),rgba(6,10,18,.26) var(--r));box-shadow:inset 0 0 90px rgba(0,0,0,.35)}
+#tele.rejilla{background:repeating-linear-gradient(to right,rgba(255,40,40,.07) 0 1px,rgba(40,255,80,.06) 1px 2px,rgba(60,80,255,.08) 2px 3px),repeating-linear-gradient(to bottom,rgba(6,10,18,.34) 0,rgba(6,10,18,0) calc(var(--r)*.5),rgba(6,10,18,.34) var(--r));box-shadow:inset 0 0 120px rgba(0,0,0,.45)}
+#carga{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f3e6c8;font:700 15px/1.4 system-ui,sans-serif;letter-spacing:.08em;background:radial-gradient(circle at 50% 45%,#1d5a68,#0a1016 70%)}#carga i{display:block;width:min(260px,60vw);height:10px;border-radius:6px;background:#0a1016;border:2px solid #f3e6c8;overflow:hidden}#barra{display:block;height:100%;width:0;background:linear-gradient(#ffb52e,#e8512b)}
+</style></head><body>
+<canvas id="tres"></canvas><canvas id="hud" tabindex="0" aria-label="Super Addiction 64, juego de carreras"></canvas><div id="tele"></div>
+<div id="carga"><span>SUPER ADDICTION 64</span><i><b id="barra"></b></i></div>
+<script>window.MUS_DIR='../addiction/music/'</script>
+<script src="js/letras.js?v=0.1"></script><script src="js/pistas.js?v=0.1"></script><script src="js/pista.js?v=0.1"></script><script src="js/gl.js?v=0.1"></script><script src="js/nucleo.js?v=0.1"></script><script src="js/mundo.js?v=0.1"></script><script src="js/auto.js?v=0.1"></script><script src="js/hud.js?v=0.1"></script><script src="js/carrera.js?v=0.1"></script><script src="js/menus.js?v=0.1"></script><script src="js/arranque.js?v=0.1"></script>
+<script>start();</script>
+</body></html>
