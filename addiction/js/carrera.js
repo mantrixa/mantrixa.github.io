@@ -16,8 +16,8 @@ const Gates = {
   goal() { return this.mk('goal', (g, t) => { for (let i = 0; i < 24; i++) for (let j = 0; j < 4; j++) if ((i + j + (t >> 1)) & 1) { g.fillStyle = '#fff'; g.fillRect(103 + i * 8, 34 + j * 7, 8, 7); } g.fillStyle = '#080a0c'; g.fillRect(128, 34, 142, 28); text(LANG === 'es' ? 'LLEGADA' : 'GOAL', 199, 40, t & 2 ? 0xffc040 : 0xffffff, { g, s: 3, a: 'c', sh: 0 }); }); },
   // el nombre de la zona, en un cartel de autopista de lado a lado
   zona(s) { const z = Track.zones[s.zi]; return this.mk('zona_' + z.key, g => { chapa(g, 92, 24, 214, 46, VERDE[worldOf(z.key)]); const n = T(z.Z.n), k = textW(n, 2) < 204 ? 2 : 1; text(n, 199, k === 2 ? 33 : 38, 0xfff6e0, { g, a: 'c', s: k, sh: 0 }); text(T(z.Z.p), 199, 56, 0xf0d890, { g, a: 'c', sh: 0 }); }); },
-  // los dos caminos: un cartel sobre cada brazo
-  fork() { const F = Track.fork; if (!F) return this.chk(); return this.mk('fork' + F.row + F.pos + WORLD, (g, t) => { const r = ROUTE[F.row + 1]; [0, 1].forEach(q => { const x = q ? 202 : 88, L = wrap(T(ZONES[r[F.pos + q]].n), 15); chapa(g, x, 22, 110, 50, VERDE[WORLD]); L.slice(0, 2).forEach((s, i) => text(s, x + 55, (L.length > 1 ? 30 : 35) + i * 11, 0xfff6e0, { g, a: 'c', sh: 0 })); text(q ? '►' : '◄', x + 55 - 5, 53, t & 2 ? 0xffc040 : 0xfff6e0, { g, s: 2, sh: 0 }); }); }); },
+  // los dos caminos: una flecha con la foto del lugar sobre cada brazo
+  fork() { const F = Track.fork; if (!F) return this.chk(); return this.mk('fork' + F.row + F.pos + WORLD + LANG, (g, t) => { const r = ROUTE[F.row + 1]; [0, 1].forEach(q => { const w = 112, h = 54, c = Cruce.arte(r[F.pos + q], q ? 1 : -1, w, h, 1, t & 1); g.drawImage(c, q ? 201 : 86, 19); }); }); },
 };
 function mkBills() {   // carteles de ruta con marcas del universo Mantrixa
   const m = META.p_turbo['1'], [c, g] = mkCanvas((m[2] + 1) * 5, m[3]), T5 = [['ADDICTION', 'A01 - A15'], ['MANTRIXA', ''], ['VESTIDOR', 'VIOLETA'], ['PROPHECY', '2030'], ['DJPORTATIL', '']]; META.bill = {}; IMG.bill = c;
@@ -261,11 +261,8 @@ let Race = {
     const t = this.cd, n = t < 70 ? 0 : t < 130 ? 1 : t < 190 ? 2 : 3, w = 118, h = 42, x = Math.round(cx - w / 2), q = (i, j, a, b, c) => { G.fillStyle = c; G.fillRect(x + i, y + j, a, b); }; const dy = Math.round(-60 * (1 - suave((t + 6) / 26))); G.save(); G.translate(0, dy); q(20, -y - 60, 3, y + 62, '#0b1012'); q(w - 23, -y - 60, 3, y + 62, '#0b1012'); q(0, 2, w, h - 4, '#050709'); q(2, 0, w - 4, h, '#050709'); q(2, 2, w - 4, h - 4, '#39484a'); q(3, 3, w - 6, h - 6, '#141c1e'); q(3, 3, w - 6, 1, '#6a7c7c');
     for (let i = 0; i < 3; i++) { const X = x + 22 + i * 37, Y = y + 21, on = i < n; G.fillStyle = '#050709'; G.beginPath(); G.arc(X, Y, 16, 0, 7); G.fill(); G.fillStyle = on ? '#e02818' : '#34100c'; G.beginPath(); G.arc(X, Y, 14, 0, 7); G.fill(); if (on) { G.fillStyle = '#ff7048'; G.beginPath(); G.arc(X, Y - 1, 10, 0, 7); G.fill(); G.fillStyle = '#ffe8c8'; G.fillRect(X - 6, Y - 8, 6, 3); G.fillRect(X - 8, Y - 5, 3, 3); G.globalCompositeOperation = 'lighter'; glow(X, Y, 34, '255,70,30', .5); G.globalCompositeOperation = 'source-over'; } for (let k = -14; k <= 14; k += 4) { const e = Math.sqrt(196 - k * k); G.fillStyle = 'rgba(0,0,0,.2)'; G.fillRect(X - e, Y + k, e * 2, 1); } } G.restore();
   },
-  // la bifurcación: dos carteles de autopista · se apaga el del camino que no vas a tomar
-  caminos(y) {
-    const P = this.P, F = Track.fork; if (!F || F.done || this.st !== 'run') return; const d = F.z + 100 - P.z; if (d > 420 || d < -30) return; const rr = ROUTE[F.row + 1], l = P.x < 0, e = suave((420 - d) / 60), Y = Math.round(y - 60 * (1 - e)), w = Math.min(158, (W - 100) / 2);
-    [0, 1].forEach(q => { const on = !!q !== l, x = q ? W / 2 + 4 : W / 2 - 4 - w, L = wrap(T(ZONES[rr[F.pos + q]].n), Math.floor((w - 14) / 12)), h = 24 + L.length * 16; G.globalAlpha = on ? 1 : .5; chapa(G, x, Y, w, h, on ? VERDE[WORLD] : '#26302f'); G.globalAlpha = 1; L.forEach((s, i) => text(s, x + w / 2, Y + 8 + i * 16, on ? 0xfff6e0 : 0x9aa49c, { a: 'c', s: 2, sh: 0x06140f })); const a = q ? '►►►' : '◄◄◄'; text(a, x + w / 2, Y + h - 13, on ? (Scene.t % 16 < 9 ? 0xffc040 : 0xfff6e0) : 0x6a7470, { a: 'c', sh: 0 }); });
-  },
+  // la bifurcación: dos flechas, una a cada lado
+  caminos(y) { Cruce.draw(this, y); },
   // la presentación: un cartel grande con todo lo que hace falta saber, y nada más en pantalla
   hudPresenta(t) {
     const es = LANG === 'es', z = Track.zones[0], D = this.D, N = 236, i = suave(t / 22), o = clamp((t - (N - 18)) / 18, 0, 1), Y = Math.round(20 - 130 * (1 - i) - 150 * o), w = Math.min(300, W - 40), x = Math.round(W / 2 - w / 2), n = T(z.Z.n), k = textW(n, 3) < w - 20 ? 3 : 2, d = this.dif; if (Y < -110) return;
