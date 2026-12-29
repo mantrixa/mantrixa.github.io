@@ -240,8 +240,8 @@ function pintar() {
   if (ocupada) { const p = el('div', 'b ella puntos'); p.setAttribute('aria-label', f.nombre + ' está escribiendo'); p.append(el('i'), el('i'), el('i')); c.append(p); }
   if (fallo) {
     const d = el('div', 'error', fallo.message); d.append(el('br'));
-    const b = el('button', 'sec', 'Reintentar'); b.onclick = responder; d.append(b);
-    if (fallo.tipo) { const a = el('button', 'sec', fallo.tipo === 'clave' ? 'Conectar' : 'Ajustes'); a.style.marginLeft = '8px'; a.onclick = fallo.tipo === 'clave' ? conectar : abrirAjustes; d.append(a); }
+    if (fallo.tipo !== 'clave') { const b = el('button', 'sec', 'Reintentar'); b.style.marginRight = '8px'; b.onclick = responder; d.append(b); }
+    if (fallo.tipo) { const a = el('button', 'sec', fallo.tipo === 'clave' ? 'Conectar' : 'Ajustes'); a.onclick = fallo.tipo === 'clave' ? conectar : abrirAjustes; d.append(a); }
     c.append(d);
   }
   $('bEnviar').disabled = ocupada;
@@ -278,11 +278,19 @@ async function volver() {
   try {
     const r = await fetch('https://openrouter.ai/api/v1/auth/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, code_verifier: g.v, code_challenge_method: 'S256' }) });
     const d = await r.json(); if (!r.ok || !d.key) throw 0;
-    ponerClave(d.key); aviso('Conectado.');
+    ponerClave(d.key);
   } catch { aviso('OpenRouter no completó la conexión. Probá de nuevo o pegá una clave.'); }
 }
-const aviso = t => { $('conIniOk').textContent = t; $('estadoCon').textContent = t; };
-function ponerClave(k) { clave = k.trim(); guardar('clave', clave); $('estadoCon').textContent = clave ? 'Conectado.' : 'Sin conectar.'; if (clave && !leer('listo', false)) $('conIniOk').textContent = 'Conectado.'; }
+const aviso = t => { fallo = new Falla(t, 'clave'); pintar(); };
+const elegido = () => leer('listo', false) || leer('ficha', null) !== null;
+// entrar al chat: si está vacío, ella escribe primero
+function arrancar() {
+  $('hInicio').hidden = true;
+  if (!clave) { if (!fallo) fallo = new Falla('Para que ' + f.nombre + ' te conteste falta conectar con OpenRouter.', 'clave'); pintar(); }
+  else if (!chat.length) responder();
+  else pintar();
+}
+function ponerClave(k) { clave = k.trim(); guardar('clave', clave); $('estadoCon').textContent = clave ? 'Conectado.' : 'Sin conectar.'; if (clave && fallo?.tipo === 'clave') fallo = null; }
 let listados = false;
 async function modelos() {
   const s = $('modelo');
@@ -369,22 +377,22 @@ $('bEnviar').onclick = enviar;
 $('txt').addEventListener('input', alto);
 $('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); enviar(); } });
 $('bAjustes').onclick = abrirAjustes;
-$('bListo').onclick = () => { $('hAjustes').hidden = true; pintar(); };
+$('bListo').onclick = () => { $('hAjustes').hidden = true; if (elegido()) arrancar(); else pintar(); };
 $('bResumen').onclick = abrirResumen; $('bGuardarRes').onclick = guardarResumen; $('bCancelarRes').onclick = () => { $('hResumen').hidden = true; }; $('bResumir').onclick = resumirAhora;
 $('bInstr').onclick = abrirInstr; $('bAplicarInstr').onclick = aplicarInstr; $('bResetInstr').onclick = resetInstr; $('bCerrarInstr').onclick = () => { $('hInstr').hidden = true; };
 $('bCoach').onclick = consejo; $('bCerrarCoach').onclick = () => { $('hCoach').hidden = true; };
-$('bConectar').onclick = conectar; $('bConIni').onclick = () => { if ($('fichaIni').value.trim() && !usarFicha($('fichaIni').value, 'fichaIniOk')) return; conectar(); };
-$('clave').onchange = e => ponerClave(e.target.value); $('claveIni').onchange = e => ponerClave(e.target.value);
+$('bConectar').onclick = conectar;
+$('clave').onchange = e => ponerClave(e.target.value);
 $('modelo').onchange = e => { modelo = e.target.value; guardar('modelo', modelo); };
 $('bUsarFicha').onclick = () => usarFicha($('ficha').value, 'fichaOk');
 $('bCopiarFicha').onclick = async () => { try { await navigator.clipboard.writeText(textoFicha()); $('fichaOk').textContent = 'Copiada.'; } catch { $('ficha').value = textoFicha(); $('fichaOk').textContent = 'Te la dejé arriba para que la copies.'; } };
-$('bEmpezar').onclick = () => {
-  if ($('fichaIni').value.trim() && !usarFicha($('fichaIni').value, 'fichaIniOk')) return;
-  if ($('claveIni').value.trim()) ponerClave($('claveIni').value);
-  if (!clave) { $('conIniOk').textContent = 'Primero conectá con OpenRouter o pegá una clave.'; return; }
-  guardar('listo', true); $('hInicio').hidden = true; pintar();
+const entrar = () => { if (clave) arrancar(); else conectar(); };
+$('bHablar').onclick = () => {
+  if (!$('fichaIni').value.trim()) { $('fichaIniOk').textContent = 'Pegá la ficha o usá el personaje de muestra.'; return; }
+  if (usarFicha($('fichaIni').value, 'fichaIniOk')) entrar();
 };
-$('bNueva').onclick = () => { if (confirm('¿Empezar otra charla? Se borran los mensajes y lo que recuerda. El personaje queda.')) { limpiar(true); $('hAjustes').hidden = true; pintar(); } };
+$('bMuestra').onclick = () => { guardar('ficha', f); entrar(); };
+$('bNueva').onclick = () => { if (confirm('¿Empezar otra charla? Se borran los mensajes y lo que recuerda. El personaje queda.')) { limpiar(true); $('hAjustes').hidden = true; arrancar(); } };
 $('bBorrar').onclick = () => { if (confirm('¿Borrar todo? Se van el personaje, la charla y la clave de este navegador.')) { Object.keys(localStorage).filter(k => k.startsWith(LS)).forEach(k => localStorage.removeItem(k)); location.replace(location.pathname); } };
 $('bBajar').onclick = () => {
   const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ quimica: 1, ficha: f, chat, resumidos, modelo, plantilla }, null, 1)], { type: 'application/json' }));
@@ -404,7 +412,5 @@ $('archivo').onchange = async e => {
   } catch { $('datosOk').textContent = 'Ese archivo no es una copia de Química.'; }
   e.target.value = '';
 };
-if (!leer('listo', false)) $('hInicio').hidden = false;
-if (clave) $('conIniOk').textContent = 'Conectado.';
 navigator.storage?.persist?.().catch(() => {});
-volver();
+volver().then(() => { if (elegido()) arrancar(); else $('hInicio').hidden = false; });

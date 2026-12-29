@@ -78,7 +78,6 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);back
 .ok{color:var(--miel);font-size:14px;margin-top:10px}
 #consejo{white-space:pre-wrap;padding:8px 0 20px}
 #consejo strong{color:var(--miel)}
-.bienv section:first-of-type{margin-top:20px}
 .bienv h2{font:600 34px/1.12 var(--serif);margin:calc(36px + env(safe-area-inset-top)) 0 10px;text-wrap:balance}
 </style>
 </head>
@@ -100,22 +99,11 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);back
 </div>
 
 <div class="hoja bienv" id="hInicio" hidden><div>
-  <h2>Practicá cómo pasar de amigos a algo más</h2>
-  <p class="ayuda">Un personaje inventado y adulto, con carácter propio. A veces te va a decir que no.</p>
-  <section>
-    <h3>El personaje</h3>
-    <p>Pegá una ficha, o seguí sin nada y arrancás con el personaje de muestra. Después cambiás todo en Ajustes.</p>
-    <label>Ficha<textarea class="g" id="fichaIni" placeholder="Nombre: …&#10;Edad: …&#10;Historia: …"></textarea></label>
-    <p class="ok" id="fichaIniOk" role="status"></p>
-  </section>
-  <section>
-    <h3>La conexión</h3>
-    <p>Las respuestas las escribe una IA a través de OpenRouter. Creás una cuenta, autorizás y volvés acá. Hay modelos gratis.</p>
-    <div class="bots"><button class="pri ancho" id="bConIni">Conectar con OpenRouter</button></div>
-    <label>O pegá tu propia clave<input type="password" id="claveIni" autocomplete="off" placeholder="sk-or-…"></label>
-    <p class="ok" id="conIniOk" role="status"></p>
-    <div class="bots"><button class="sec ancho" id="bEmpezar">Empezar</button></div>
-  </section>
+  <h2>¿Con quién querés hablar?</h2>
+  <p class="ayuda">Pegá la ficha de tu personaje, inventado y adulto. La primera vez autorizás OpenRouter, la IA que escribe por ella, y volvés directo al chat.</p>
+  <label>Ficha<textarea class="g" id="fichaIni" rows="9" placeholder="Nombre: …&#10;Edad: …&#10;Historia: …"></textarea></label>
+  <p class="ok" id="fichaIniOk" role="status"></p>
+  <div class="bots"><button class="pri ancho" id="bHablar">Hablar con ella</button><button class="sec ancho" id="bMuestra">Usar el personaje de muestra</button></div>
 </div></div>
 
 <div class="hoja" id="hAjustes" role="dialog" aria-label="Ajustes" hidden><div>
@@ -212,6 +200,6 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);back
   <div class="tope"><h2>¿Cómo voy?</h2><button class="pri" id="bCerrarCoach">Volver</button></div>
   <div id="consejo"></div>
 </div></div>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
