@@ -1163,12 +1163,12 @@ const DEFAULT_TRACKS = {
   stage6: {file:'music/stage6_v38.mp3', name:'T07 Sangre de Neón', bpm:118, dur:234.34, norm:0.488, off:0.400},
   stage7: {file:'music/stage7_v39.mp3', name:'T26 Turbo Nocturno', bpm:116, dur:230.09, norm:0.523, off:0.400},
   stage8: {file:'music/stage8_v38.mp3', name:'T14 Ruta Nocturna', bpm:142.6, dur:217.46, norm:0.553, off:-0.021},
-  boss: {file:'music/boss_v100.mp3', name:'T21 Sol de Medianoche', bpm:124, dur:253.40, norm:0.532, off:0.400},
+  boss: {file:'music/boss_v101.mp3', name:'T21 Sol de Medianoche', bpm:124, dur:267.50, norm:0.538, off:0.400},
   boss2: {file:'music/boss2_v100.mp3', name:'T33 Luna de Mediodía', bpm:119, dur:256.53, norm:0.538, off:0.400},
   credits: {file:'music/credits_v38.mp3', name:'T12 Titán', bpm:142.6, dur:213.50, norm:0.547, off:-0.021},
   finale: {file:'music/finale_v100.mp3', name:'T29 Mirada de Acero', bpm:94.4, dur:274.98, norm:0.551, off:0.400},
   ending: {file:'music/ending_v38.mp3', name:'T31 Costa Infinita', bpm:79, dur:242.83, norm:0.560, off:0.400},
-  final: {file:'music/final_v38.mp3', name:'T30 Nunca Morir', bpm:103.8, dur:245.90, norm:0.523, off:0.400}};
+  final: {file:'music/final_v101.mp3', name:'T30 Nunca Morir', bpm:103.8, dur:245.49, norm:0.564, off:0.400}};
 const DEF_BPM_KEY = 'prophecy_defbpm';
 const normName = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 function sameTrack(fileName, defName) { const t = normName(String(defName).replace(/^T\d+\s+/, '')); return t.length > 3 && normName(fileName).includes(t); }
