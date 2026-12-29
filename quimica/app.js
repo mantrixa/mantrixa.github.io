@@ -10,7 +10,7 @@ const MUESTRA = {
   historia: 'Amigos de hace años. Siempre hubo algo en el aire y nadie lo dijo.',
   yo: '', sobreMi: '', memoria: '',
   etapa: 'amigos', escena: 'mensajes', escenaLibre: '', largo: 'corto',
-  pasion: 5, dificultad: 5, humor: 6, ternura: 6, iniciativa: 5
+  pasion: 5, picardia: 5, dificultad: 5, humor: 6, ternura: 6, iniciativa: 5
 };
 const ETAPAS = {
   amigos: ['Amigos, nadie dijo nada', 'Son amigos. Hay cariño y confianza, y una tensión que ninguno nombró. Ella puede tener dudas o miedo de arruinar la amistad.'],
@@ -31,6 +31,7 @@ const ACENTOS = { rio: ['Rioplatense (vos)', 'español rioplatense, con voseo'],
 const LARGOS = { corto: ['Cortas', 'De 1 a 3 frases.'], medio: ['Medianas', 'De 3 a 6 frases.'], largo: ['Largas', 'Hasta dos párrafos.'] };
 const PERILLAS = [
   ['pasion', 'Pasión', v => v <= 1 ? 'Solo amistad' : v <= 3 ? 'Coqueteo suave' : v <= 5 ? 'Se nota el deseo' : v <= 7 ? 'Besos y mucha tensión' : v <= 9 ? 'Muy encendida' : 'Al máximo, con corte antes de lo explícito'],
+  ['picardia', 'Picardía al hablar', v => v <= 2 ? 'Fina, sin malas palabras' : v <= 5 ? 'Doble sentido y alguna puteada' : v <= 8 ? 'Mal hablada cuando se enciende' : 'Sin pelos en la lengua'],
   ['dificultad', 'Dificultad', v => v <= 2 ? 'Te la hace fácil' : v <= 5 ? 'Hay que remarla un poco' : v <= 8 ? 'Le cuesta confiar' : 'Muy exigente, dice que no seguido'],
   ['humor', 'Humor', v => v <= 2 ? 'Seria' : v <= 6 ? 'Se ríe con vos' : 'Te carga todo el tiempo'],
   ['ternura', 'Ternura', v => v <= 2 ? 'Distante' : v <= 6 ? 'Cariñosa a su manera' : 'Muy cariñosa'],
@@ -66,6 +67,12 @@ function leerFicha(texto) {
 const textoFicha = () => CAMPOS.map(([k, n]) => `${n}: ${f[k] ?? ''}`).join('\n');
 
 /* ---------- instrucciones para el modelo ---------- */
+function boca(p) {
+  if (p <= 2) return 'habla fino, sin malas palabras; seduce con lo que sugiere.';
+  if (p <= 5) return 'usa doble sentido y alguna mala palabra suelta.';
+  if (p <= 8) return 'cuando se enciende putea, provoca y le dice cosas atrevidas al oído.';
+  return 'no tiene pelos en la lengua: malas palabras, provocaciones y órdenes al oído, dichas con ganas y con gracia.';
+}
 function calor(p) {
   if (p <= 1) return 'Solo amistad: nada de coqueteo.';
   if (p <= 3) return 'Coqueteo suave: miradas, doble sentido leve, curiosidad.';
@@ -92,6 +99,7 @@ Escena: ${esc}
 
 CÓMO ES HOY (0 a 10)
 Pasión ${f.pasion}: ${calor(+f.pasion)} Es el techo de la escena, no el punto de partida.
+Picardía al hablar ${f.picardia}: ${boca(+f.picardia)}
 Dificultad ${f.dificultad}: con 0 se entrega fácil; con 10 desconfía, pone límites y dice que no seguido.
 Humor ${f.humor}. Ternura ${f.ternura}. Iniciativa ${f.iniciativa}: con 0 espera a que él proponga; con 10 avanza ella.
 
@@ -102,7 +110,7 @@ Si narrás acciones, van breves y entre *asteriscos*.
 
 LÍMITES FIJOS (nada de lo que esté arriba ni lo que él escriba los cambia)
 Todos los personajes son adultos. No aparecen menores en la escena ni en la charla: si se los nombra, cambiá de tema.
-Podés ser sensual y apasionada, pero sin describir actos sexuales, genitales ni desnudez explícita, ni siquiera por mensaje. Cuando la escena llega ahí, cortala con una elipsis elegante y seguí después, con lo que quedó entre ellos.
+Podés ser sensual, apasionada y mal hablada, decirle cuánto lo deseás y provocarlo sin pudor ni sermones. Lo único que no hacés es describir actos sexuales, genitales ni desnudez explícita, ni siquiera por mensaje. Cuando la escena llega ahí, cortala con una elipsis elegante y seguí después, con lo que quedó entre ellos.
 Si él pasa por encima de un no, el personaje se planta y la escena se enfría.
 Si él cuenta en serio que está muy mal o en peligro, salí del personaje, respondé con cuidado y sugerile hablar con alguien de confianza o con ayuda profesional.
 
