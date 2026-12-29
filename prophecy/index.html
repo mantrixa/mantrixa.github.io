@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY — prototipo v0.72</title>
+<title>PROPHECY 1.0</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -42,7 +42,7 @@ canvas{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;d
 <div id="touch"></div>
 
 <script>
-const VERSION = '0.72';
+const VERSION = '1.0';
 'use strict';
 /* =====================================================================
    PROPHECY — prototipo plano · v0.2
@@ -1157,15 +1157,16 @@ const DEFAULT_TRACKS = {
   select: {file:'music/select_v38.mp3', name:'T03 Deriva', bpm:100, dur:314.83, norm:0.614, off:0.400},
   stage1: {file:'music/stage1_v39.mp3', name:'T15 Dinero Sucio', bpm:118, dur:309.60, norm:0.505, off:0.400},
   stage2: {file:'music/stage2_v38.mp3', name:'T25 Velocidad Crucero', bpm:118, dur:233.30, norm:0.566, off:0.400},
-  stage3: {file:'music/stage3_v38.mp3', name:'T13 Motor Fantasma', bpm:116, dur:207.34, norm:0.547, off:0.400},
-  stage4: {file:'music/stage4_v38.mp3', name:'T20 Fiebre Funk', bpm:120, dur:293.93, norm:0.482, off:0.400},
-  stage5: {file:'music/stage5_v38.mp3', name:'T22 Maquina de Groove', bpm:116, dur:301.63, norm:0.517, off:0.400},
-  stage6: {file:'music/stage6_v38.mp3', name:'T07 Sangre de Neon', bpm:118, dur:234.34, norm:0.488, off:0.400},
+  stage3: {file:'music/stage3_v100.mp3', name:'T13 Motor Fantasma', bpm:116, dur:207.30, norm:0.604, off:0.400},
+  stage4: {file:'music/stage4_v100.mp3', name:'T20 Fiebre Funk', bpm:120, dur:293.50, norm:0.520, off:0.400},
+  stage5: {file:'music/stage5_v100.mp3', name:'T22 Máquina de Groove', bpm:116, dur:301.15, norm:0.551, off:0.400},
+  stage6: {file:'music/stage6_v38.mp3', name:'T07 Sangre de Neón', bpm:118, dur:234.34, norm:0.488, off:0.400},
   stage7: {file:'music/stage7_v39.mp3', name:'T26 Turbo Nocturno', bpm:116, dur:230.09, norm:0.523, off:0.400},
   stage8: {file:'music/stage8_v38.mp3', name:'T14 Ruta Nocturna', bpm:142.6, dur:217.46, norm:0.553, off:-0.021},
-  boss: {file:'music/boss_v38.mp3', name:'T21 Sol de Medianoche', bpm:124, dur:253.75, norm:0.493, off:0.400},
-  credits: {file:'music/credits_v38.mp3', name:'T12 Titan', bpm:142.6, dur:213.50, norm:0.547, off:-0.021},
-  finale: {file:'music/finale_v38.mp3', name:'T29 Mirada de Acero', bpm:94.4, dur:274.70, norm:0.523, off:0.400},
+  boss: {file:'music/boss_v100.mp3', name:'T21 Sol de Medianoche', bpm:124, dur:253.40, norm:0.532, off:0.400},
+  boss2: {file:'music/boss2_v100.mp3', name:'T33 Luna de Mediodía', bpm:119, dur:256.53, norm:0.538, off:0.400},
+  credits: {file:'music/credits_v38.mp3', name:'T12 Titán', bpm:142.6, dur:213.50, norm:0.547, off:-0.021},
+  finale: {file:'music/finale_v100.mp3', name:'T29 Mirada de Acero', bpm:94.4, dur:274.98, norm:0.551, off:0.400},
   ending: {file:'music/ending_v38.mp3', name:'T31 Costa Infinita', bpm:79, dur:242.83, norm:0.560, off:0.400},
   final: {file:'music/final_v38.mp3', name:'T30 Nunca Morir', bpm:103.8, dur:245.90, norm:0.523, off:0.400}};
 const DEF_BPM_KEY = 'prophecy_defbpm';
@@ -1273,7 +1274,7 @@ const Music = {
       this.blobs[key] = URL.createObjectURL(b); this.blobOrder.push(key);
       // en memoria como mucho 7 temas (los que no suenan ahora se liberan primero)
       while (this.blobOrder.length > 7) {
-        const i = this.blobOrder.findIndex(k => k !== this.cur && k !== 'boss' && k !== 'final'); if (i < 0) break;
+        const i = this.blobOrder.findIndex(k => k !== this.cur && k !== 'boss' && k !== 'boss2' && k !== 'final'); if (i < 0) break;
         const k = this.blobOrder.splice(i, 1)[0]; URL.revokeObjectURL(this.blobs[k]); delete this.blobs[k];
       }
     }).catch(() => {}).then(() => { delete this.fetching[key]; });
@@ -1389,7 +1390,7 @@ void main(){
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'PROTOTIPO · V0.72', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'VERSIÓN 1.0', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'CRÉDITOS', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1413,7 +1414,7 @@ const I18N = {
     mdArc1: 'EL CLÁSICO: CONTINUES LIMITADOS', mdArc2: 'COMO EN EL ARCADE (VER OPCIONES)',
     pressTouch: 'TOCÁ LA PANTALLA', oTouch: 'CONTROLES TÁCTILES', fsNo: 'SIN PANTALLA COMPLETA ACÁ: GIRÁ EL CELU', fsIOS: 'COMPARTIR > AGREGAR A INICIO',
     tb_dance: 'BAILE', tb_atk: 'GOLPE', tb_spc: 'ESPECIAL', tb_jmp: 'SALTO', tb_start: 'PAUSA',
-    musTitle: 'MÚSICA DEL DISCO', mk_title: 'MENÚ', mk_select: 'SELECCIÓN', mk_boss: 'JEFES', mk_credits: 'FINALES', mk_finale: 'FINALES', mk_ending: 'CRÉDITOS', mk_final: 'JEFE FINAL', mk_stage: 'ESCENA',
+    musTitle: 'MÚSICA DEL DISCO', mk_title: 'MENÚ', mk_select: 'SELECCIÓN', mk_boss: 'JEFES', mk_boss2: 'JEFES', mk_credits: 'FINALES', mk_finale: 'FINALES', mk_ending: 'CRÉDITOS', mk_final: 'JEFE FINAL', mk_stage: 'ESCENA',
     musHint1: 'OK: REEMPLAZAR · ←→ BPM · SUPR/Y: ORIGINAL', musHint2: 'O ARRASTRÁ UN AUDIO SOBRE EL JUEGO', musHint3: 'VERDE: DISCO ORIGINAL · DORADO: PROPIO',
     analyzing: 'ANALIZANDO', musicTo: 'MÚSICA →', notAudio: 'ESO NO ES UN AUDIO',
     introHint: 'ATAQUE: SEGUIR · START: SALTAR',
@@ -1435,7 +1436,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'PROTOTYPE · V0.72', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'VERSION 1.0', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'CREDITS', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -1459,7 +1460,7 @@ const I18N = {
     mdArc1: 'THE CLASSIC: LIMITED CONTINUES', mdArc2: 'JUST LIKE THE ARCADE (SEE OPTIONS)',
     pressTouch: 'TAP THE SCREEN', oTouch: 'TOUCH CONTROLS', fsNo: 'NO FULLSCREEN HERE: TURN YOUR PHONE', fsIOS: 'SHARE > ADD TO HOME SCREEN',
     tb_dance: 'DANCE', tb_atk: 'HIT', tb_spc: 'SPECIAL', tb_jmp: 'JUMP', tb_start: 'PAUSE',
-    musTitle: 'ALBUM MUSIC', mk_title: 'MENU', mk_select: 'SELECT', mk_boss: 'BOSSES', mk_credits: 'ENDINGS', mk_finale: 'ENDINGS', mk_ending: 'CREDITS', mk_final: 'FINAL BOSS', mk_stage: 'STAGE',
+    musTitle: 'ALBUM MUSIC', mk_title: 'MENU', mk_select: 'SELECT', mk_boss: 'BOSSES', mk_boss2: 'BOSSES', mk_credits: 'ENDINGS', mk_finale: 'ENDINGS', mk_ending: 'CREDITS', mk_final: 'FINAL BOSS', mk_stage: 'STAGE',
     musHint1: 'OK: REPLACE · ←→ BPM · DEL/Y: ORIGINAL', musHint2: 'OR DROP AN AUDIO FILE ON THE GAME', musHint3: 'GREEN: ALBUM ORIGINAL · GOLD: YOUR OWN',
     analyzing: 'ANALYZING', musicTo: 'MUSIC →', notAudio: 'THAT IS NOT AN AUDIO FILE',
     introHint: 'ATTACK: NEXT · START: SKIP',
@@ -4573,12 +4574,6 @@ function drawWeaponShape(k) {   // horizontal, apuntando a +x, centrado en el or
     const m = G.getTransform(), z = Math.hypot(m.a, m.b), th = Math.atan2(m.b, m.a), mir = m.a * m.d - m.b * m.c < 0, ph = mir ? Math.PI - th : th, n = R7.L.length, F = R7.L[((Math.round(ph / 6.2832 * n) % n) + n) % n], q = 1 / V6.K[R7.k], an = Math.round(ph / 6.2832 * n) / n * 6.2832;
     G.save(); G.setTransform(mir ? -z : z, 0, 0, z, m.e, m.f); G.imageSmoothingEnabled = R7.k === 'x4'; const gx = -Math.cos(an) * 5.5, gy = -Math.sin(an) * 5.5, sn = v => Math.round(v * Gfx.ws) / Gfx.ws;
     G.drawImage(R7.im, F[0], F[1], F[2], F[3], sn(gx - F[4] * q), sn(gy - F[5] * q), F[2] * q, F[3] * q); G.restore(); return;
-  }
-  if (NEWLOOK) {   // 16/32: armas prerenderizadas de Magnific (el mango queda hacia -x)
-    const R3 = PS1 && V6.oim('prop', 'w_' + k);   // v0.70: en 32 bits, de polígonos
-    if (R3) { const F = R3.L[0], z = 1 / V6.K[R3.k]; G.imageSmoothingEnabled = false; G.drawImage(R3.im, F[0], F[1], F[2], F[3], -F[2] * z / 2, -F[3] * z / 2, F[2] * z, F[3] * z); return; }
-    const im = preImg('props/w_' + k);
-    if (im) { const L = { pipe: 20, bat: 24, bottle: 13, plank: 20 }[k] || 20, hh = L * im.naturalHeight / im.naturalWidth; G.save(); if (k === 'bottle') G.scale(-1, 1); G.imageSmoothingEnabled = !PS1; G.drawImage(im, -L / 2, -hh / 2, L, hh); G.restore(); return; }
   }
   const W_ = WEAPONS[k] || WEAPONS.pipe, c = W_.c;
   G.save(); G.scale(1.4, 1.4);
@@ -8006,7 +8001,7 @@ const World = {
     // modo ritmo: el tema arranca justo con la escena. Modo disco: si ya venía sonando desde el cartel, no se reinicia (el reloj se acomoda al tema)
     if (this.rhythm) Music.play(this.stageKey(), true);
     else if (this.kind === 'disco') { if (Music.cur === this.stageKey() && Music.playing()) this.stageT = Music.time(); else Music.play(this.stageKey(), true); }
-    Music.prefetch('boss'); if (STAGES[si].areas.some(a => a.boss === 'superprofeta')) Music.prefetch('final'); if (STAGES[si + 1]) Music.prefetch('stage' + (si + 2));
+    for (const k of this.bossKeys(si)) Music.prefetch(k); if (STAGES[si + 1]) Music.prefetch('stage' + (si + 2));
     this.startArea(area);
     for (const p of this.players) p.tagT = 150;   // cartel PLAYER 1/2 arriba de cada uno
   },
@@ -8284,7 +8279,15 @@ const World = {
     return e;
   },
   // v0.38: T30 "Nunca Morir" suena solo en el jefe final
-  bossKey() { return this.A && this.A.boss === 'superprofeta' ? 'final' : 'boss'; },
+  // v1.0: los demás jefes se turnan "Sol de Medianoche" y "Luna de Mediodía", uno y uno, en el orden en que aparecen
+  bossKeyAt(si, ai) {
+    const A = STAGES[si] && STAGES[si].areas[ai]; if (A && A.boss === 'superprofeta') return 'final';
+    if (this.kind === 'gun') return si % 2 ? 'boss2' : 'boss';   // pistolas: un jefe por nivel
+    let n = 0; const nb = Q >= 1 && !this.rhythm && this.kind !== 'gede'; for (let s = 0; s <= si && s < STAGES.length; s++) for (let a = 0; a < STAGES[s].areas.length && (s < si || a < ai); a++) if (STAGES[s].areas[a].boss || (nb && STAGES[s].areas[a].nboss)) n++;
+    return n % 2 ? 'boss2' : 'boss';
+  },
+  bossKey() { return this.A && this.A.boss === 'superprofeta' ? 'final' : this.bossKeyAt(this.stage | 0, this.area | 0); },
+  bossKeys(si) { return STAGES[si] ? [...new Set(STAGES[si].areas.map((_, a) => this.bossKeyAt(si, a)))] : ['boss']; },
   spawnMid(k) {   // jefe a mitad de camino: más corto, con la música del nivel
     this.midDone = true; this.lockX = this.cam.x;
     const b = this.mid = new Boss(k, this.cam.x + W + 30, (this.zMin + this.zMax) / 2); this.enemies.push(b);
@@ -9563,14 +9566,14 @@ Scenes.controls = {
 };
 
 // ---------- música del disco (se guarda en el navegador) ----------
-const MUSIC_KEYS = ['title', 'select', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'stage7', 'stage8', 'boss', 'credits', 'finale', 'ending', 'final'];
+const MUSIC_KEYS = ['title', 'select', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'stage7', 'stage8', 'boss', 'boss2', 'credits', 'finale', 'ending', 'final'];
 function musicLabel(k) {
   if (k.startsWith('stage')) { const n = parseInt(k.slice(5), 10); return n + ' ' + tn(STAGES[n - 1].name); }
   return t('mk_' + k);
 }
 function musicKeyNow() { return 'title'; }
 // ---------- EL DISCO: escuchar Prophecy entero, en orden (Opciones) ----------
-const ALBUM = ['stage1', 'stage6', 'stage3', 'select', 'stage4', 'finale', 'boss', 'title', 'stage7', 'credits', 'stage8', 'stage5', 'stage2', 'ending', 'final'];   // v0.38: los 15 temas, en el orden del disco
+const ALBUM = ['stage1', 'stage6', 'boss2', 'finale', 'stage4', 'stage8', 'stage3', 'title', 'boss', 'credits', 'stage5', 'select', 'stage7', 'stage2', 'ending', 'final'];   // v1.0: los 16 temas, en el orden del disco
 const albumName = k => ((DEFAULT_TRACKS[k] && DEFAULT_TRACKS[k].name) || k).replace(/^T\d+\s+/, '').toUpperCase();
 Scenes.album = {
   sel: 0, ret: 'title', pickI: 0,
@@ -9756,7 +9759,7 @@ Scenes.select = {
     if (this.change) World.players.forEach((p, s) => { this.cur[s] = p.ci; this.skin[s] = p.skin; });
     SelArt.preload(SEL_IDS.flat());
     Music.play('select');
-    if (this.change) { Music.prefetch(World.stageKey()); } else { Music.prefetch('stage' + firstStage()); Music.prefetch('boss'); }
+    if (this.change) { Music.prefetch(World.stageKey()); } else { Music.prefetch('stage' + firstStage()); World.bossKeys(firstStage() - 1).slice(0, 1).forEach(k => Music.prefetch(k)); }
   },
   leaveChange(apply) {
     const C = this.change; this.change = null;
@@ -9939,7 +9942,7 @@ function chromeText(str, cx, y, sx, sy) {
 Scenes.card = {
   enter() {
     this.t = 0; Input.solo = Game.mode === '1P'; World.setBit(World.bit);
-    this.started = false; this.skip = false; Music.prefetch(World.stageKey()); Music.prefetch('boss');
+    this.started = false; this.skip = false; Music.prefetch(World.stageKey()); Music.prefetch(World.bossKeyAt(World.stage | 0, 0));
     if (World.rhythm) Music.stop();
     this.tryStart();
   },
@@ -10641,7 +10644,7 @@ const BIT_COL = { 4: K.red, 8: K.lime, 16: K.cyan, 32: K.gold };
 
 const Aviso = {
   H: 13,
-  play: () => !!scene && WIDE_UI.has(scene.id) && !scene.cine && scene.id !== 'viz',
+  play: () => !!scene && WIDE_UI.has(scene.id) && !scene.cine && scene.id !== 'viz' && scene.id !== 'ending',
   // ---- contenido: devuelve el ancho y cómo se dibuja (x, y = esquina de arriba a la izquierda del texto)
   // las letras llegan revueltas y se acomodan
   mix(s, el) { const n = Math.floor(el * 1.5) - 4, G0 = '01#%&*+=<>/X'; return [...s].map((c, i) => (c === ' ' || i < n ? c : i < n + 5 ? G0[(i * 7 + (el >> 1) * 5) % G0.length] : ' ')).join(''); },
@@ -10738,11 +10741,11 @@ const m90 = () => MENU32 && !!scene && M90_IDS.has(scene.id) && OPT.prerender !=
 const M90_TXT = {
   es: {
     a: 'LADO A', b: 'LADO B', any: 'Pulsá cualquier tecla para bajar la púa', tap: 'Tocá la pantalla para bajar la púa', pick: 'ELEGIR', ok: 'CONFIRMAR', back: 'VOLVER', tabs: 'PESTAÑA', change: 'CAMBIAR', track: 'TEMA', play: 'PLAY / PAUSA', bits: 'BITS',
-    play1: 'La historia completa. El jugador 2 se suma con START.', kinds: 'Seis formas de tocar el mismo disco.', opt: 'Pantalla, sonido, controles y ayudas.', album: 'Los 15 temas de Prophecy, de punta a punta.', credits: 'CRÉDITOS', none: 'Elegí un tema y dejalo sonar.', on: 'SUENA', of: 'DE MANTRIXA · VESTIDOR VIOLETA',
+    play1: 'La historia completa. El jugador 2 se suma con START.', kinds: 'Seis formas de tocar el mismo disco.', opt: 'Pantalla, sonido, controles y ayudas.', album: 'Los 16 temas de Prophecy, de punta a punta.', credits: 'CRÉDITOS', none: 'Elegí un tema y dejalo sonar.', on: 'SUENA', of: 'DE MANTRIXA · VESTIDOR VIOLETA',
   },
   en: {
     a: 'SIDE A', b: 'SIDE B', any: 'Press any key to drop the needle', tap: 'Tap the screen to drop the needle', pick: 'CHOOSE', ok: 'CONFIRM', back: 'BACK', tabs: 'TAB', change: 'CHANGE', track: 'TRACK', play: 'PLAY / PAUSE', bits: 'BITS',
-    play1: 'The full story. Player 2 joins with START.', kinds: 'Six ways to play the same record.', opt: 'Display, sound, controls and assists.', album: 'All 15 tracks of Prophecy, start to finish.', credits: 'CREDITS', none: 'Pick a track and let it play.', on: 'NOW PLAYING', of: 'BY MANTRIXA · VESTIDOR VIOLETA',
+    play1: 'The full story. Player 2 joins with START.', kinds: 'Six ways to play the same record.', opt: 'Display, sound, controls and assists.', album: 'All 16 tracks of Prophecy, start to finish.', credits: 'CREDITS', none: 'Pick a track and let it play.', on: 'NOW PLAYING', of: 'BY MANTRIXA · VESTIDOR VIOLETA',
   },
 };
 const mt9 = k => (M90_TXT[OPT.lang] || M90_TXT.es)[k];
@@ -12783,7 +12786,7 @@ Scenes.tutorial = {
     if (this.kind === 'invest' || this.kind === 'gun') Ptr.init();
     // precarga de los sprites que usa la demo
     ['e_grunt', 'e_grunt2', 'e_sand', 'e_knife', 'e_whip', 'e_heavy', 'e_gunner', tutHeroId()].forEach(id => SPR.atlas(id));
-    if (this.next === 'card') { Music.prefetch(World.stageKey()); Music.prefetch('boss'); }
+    if (this.next === 'card') { Music.prefetch(World.stageKey()); Music.prefetch(World.bossKeyAt(World.stage | 0, 0)); }
   },
   key() { return this.steps[this.i]; },
   advance() { this.i++; this.t = 0; this.done = 0; if (this.i >= this.steps.length) { this.finish(); return; } Sound.play('sel'); },
@@ -12950,7 +12953,7 @@ const CINE_INTRO = {
     ['i1', 'EL CICLO', ['CADA 2030 AÑOS, LAS LUCES DEL CIELO SE MUEVEN.', 'NO VIENEN A CONQUISTARNOS. VIENEN A BORRARNOS Y EMPEZAR DE CERO.']],
     ['i2', 'EL REINICIO', ['YA LO HICIERON ANTES. LA ATLÁNTIDA DURÓ UNA TARDE.', 'NOSOTROS LE DECIMOS FIN DEL MUNDO. ELLOS LE DICEN REINICIO.']],
     ['i3', 'DOS DE CADA UNO', ['DE CADA ESPECIE GUARDAN DOS. DOS PERSONAS. DOS GATOS. DOS PALMERAS.', 'EL RESTO OCUPA ESPACIO.']],
-    ['i4', 'EL DISCO', ['PERO ALGUIEN DEL CICLO ANTERIOR NOS DEJÓ UN MENSAJE. NO LO ESCRIBIÓ: LO GRABÓ.', 'QUINCE PISTAS EN UN VINILO SIN NOMBRE. LE DECIMOS LA PROFECÍA.']],
+    ['i4', 'EL DISCO', ['PERO ALGUIEN DEL CICLO ANTERIOR NOS DEJÓ UN MENSAJE. NO LO ESCRIBIÓ: LO GRABÓ.', 'DIECISÉIS PISTAS EN UN VINILO SIN NOMBRE. LE DECIMOS LA PROFECÍA.']],
     ['i5', 'LA MANIPULACIÓN', ['ESTA VEZ LLEGARON SIN HACER RUIDO. UN MINI OVNI SOBRE CADA CABEZA.', 'EL SALVAVIDAS. LA ABOGADA. EL PLOMERO. TU VECINA. TODOS SONRÍEN. ADENTRO NO HAY NADIE.']],
     ['i6', 'LOS MELÓMANOS', ['HAY GENTE EN LA QUE NO PUEDEN ENTRAR: LA QUE VIVE CON LA MÚSICA PUESTA.', 'CON EL VOLUMEN ALTO, LA SEÑAL NO PASA.']],
     ['i7', 'CUATRO REINOS', ['LA PROFECÍA NOMBRA A CUATRO, UNO POR CADA REINO DE ESTE MUNDO.', 'UN HUMANO. UN GATO. UNA PALMERA. Y UN SER MÁGICO, QUE RESULTÓ SER UN TACHO DE BASURA.', 'NADIE DIJO QUE TENÍA QUE TENER SENTIDO.']],
@@ -12960,7 +12963,7 @@ const CINE_INTRO = {
     ['i1', 'THE CYCLE', ['EVERY 2030 YEARS, THE LIGHTS IN THE SKY START TO MOVE.', 'THEY DO NOT COME TO CONQUER US. THEY COME TO ERASE US AND START OVER.']],
     ['i2', 'THE RESET', ['THEY HAVE DONE IT BEFORE. ATLANTIS LASTED ONE AFTERNOON.', 'WE CALL IT THE END OF THE WORLD. THEY CALL IT A RESET.']],
     ['i3', 'TWO OF EACH', ['THEY KEEP TWO OF EVERY SPECIES. TWO PEOPLE. TWO CATS. TWO PALM TREES.', 'THE REST IS TAKING UP SPACE.']],
-    ['i4', 'THE RECORD', ['BUT SOMEONE FROM THE LAST CYCLE LEFT US A MESSAGE. THEY DID NOT WRITE IT DOWN: THEY RECORDED IT.', 'FIFTEEN TRACKS ON A VINYL WITH NO NAME. WE CALL IT THE PROPHECY.']],
+    ['i4', 'THE RECORD', ['BUT SOMEONE FROM THE LAST CYCLE LEFT US A MESSAGE. THEY DID NOT WRITE IT DOWN: THEY RECORDED IT.', 'SIXTEEN TRACKS ON A VINYL WITH NO NAME. WE CALL IT THE PROPHECY.']],
     ['i5', 'THE TAKEOVER', ['THIS TIME THEY CAME WITHOUT A SOUND. ONE MINI UFO OVER EVERY HEAD.', 'THE LIFEGUARD. THE LAWYER. THE PLUMBER. THE LADY NEXT DOOR. THEY ALL SMILE. NOBODY IS HOME.']],
     ['i6', 'THE MUSIC LOVERS', ['THERE ARE PEOPLE THEY CANNOT GET INTO: THE ONES WHO LIVE WITH THE MUSIC ON.', 'TURN IT UP AND THE SIGNAL CANNOT GET THROUGH.']],
     ['i7', 'FOUR REALMS', ['THE PROPHECY NAMES FOUR OF THEM, ONE FOR EACH REALM OF THIS WORLD.', 'A HUMAN. A CAT. A PALM TREE. AND A MAGICAL BEING, WHO TURNED OUT TO BE A TRASH CAN.', 'NOBODY SAID IT HAD TO MAKE SENSE.']],
@@ -13137,7 +13140,7 @@ const CineTouch = {
   tap: false, bound: false,
   on() {
     this.tap = false; const el = document.getElementById('touch'); if (el) el.style.visibility = 'hidden';
-    if (!this.bound) { this.bound = true; addEventListener('pointerdown', e => { if (scene && scene.cine && e.target !== Gfx.disp) this.tap = true; }); }
+    if (!this.bound) { this.bound = true; addEventListener('pointerdown', e => { if (scene && (scene.cine || scene.id === 'ending') && e.target !== Gfx.disp) this.tap = true; }); }
   },
   off() { const el = document.getElementById('touch'); if (el) el.style.visibility = ''; },
   take() { const t = this.tap; this.tap = false; return t; },
@@ -13259,7 +13262,7 @@ Scenes.finale = cineScene({
     this.back = Array.isArray(arg) ? null : (arg && arg.back) || null;
     this.clk = 0; this.mt = 0; this.stuck = 0;
     this.start(ids.flatMap(cineEndPages));
-    Music.prefetch('ending'); if (ids.some(x => finaleKey(x) === 'finale')) Music.prefetch('finale');
+    if (Q >= 1) CR.im(); Music.prefetch('ending'); if (ids.some(x => finaleKey(x) === 'finale')) Music.prefetch('finale');
   },
   music() { return finaleKey(this.pages[this.i].id); },
   onPage(P) {
@@ -13382,79 +13385,341 @@ function crBuild(lang, w) {
   return { rows, h, count };
 }
 
-// ---------- el fondo: la costa, de la tarde a la noche ----------
-// momento, cielo arriba, medio, horizonte, mar, camino
-const CR_SKY = [
-  [0.00, 0x2f74d0, 0x6fb4ee, 0xd6efff, 0x2a7fb8, 0x6a6672],
-  [0.22, 0x3b66b8, 0x8fb0e0, 0xffdf9e, 0x2d6ea0, 0x66586a],
-  [0.40, 0x4a3a98, 0xd86a80, 0xffb04a, 0x6a3a78, 0x4e3a58],
-  [0.55, 0x2c1a68, 0x8e2a80, 0xff6a50, 0x3c1e5c, 0x32264a],
-  [0.70, 0x100c3a, 0x2c1a62, 0x8a3c7c, 0x141038, 0x1e1a34],
-  [0.86, 0x03020f, 0x0a0826, 0x221a50, 0x070920, 0x131126],
-  [1.01, 0x020108, 0x06051a, 0x17123c, 0x050716, 0x0e0c1e],
-];
-function crSkyAt(p) {
-  let i = 0; while (i < CR_SKY.length - 2 && p >= CR_SKY[i + 1][0]) i++;
-  const a = CR_SKY[i], b = CR_SKY[i + 1], f = clamp((p - a[0]) / (b[0] - a[0]), 0, 1);
-  return a.slice(1).map((c, j) => mix(c, b[j + 1], f));
-}
-function crCoast(p, sec) {
-  const [top, mid, low, sea, road] = crSkyAt(p), hz = 126, rd = 176;
-  const night = clamp((p - 0.55) / 0.22, 0, 1), css = c => col(c);
-  const fill = (c, x, y, w, h) => { G.fillStyle = typeof c === 'number' ? css(c) : c; G.fillRect(x, y, w, h); };
-  const circ = (c, x, y, r) => { G.fillStyle = c; G.beginPath(); G.arc(x, y, r, 0, 7); G.fill(); };
-  const path = (c, pts) => { G.fillStyle = c; G.beginPath(); G.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) G.lineTo(pts[i], pts[i + 1]); G.closePath(); G.fill(); };
-  const sky = G.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, css(top)); sky.addColorStop(0.55, css(mid)); sky.addColorStop(1, css(low)); fill(sky, 0, 0, W, hz);
-  // estrellas
-  if (night > 0) for (let i = 0; i < 130; i++) { const x = (i * 97.31) % W, y = (i * 53.77) % (hz - 14), tw = 0.55 + 0.45 * Math.sin(sec * (1.3 + (i % 5) * 0.4) + i); withAlpha(night * tw, () => fill('#fff', x, y, i % 11 ? 0.8 : 1.6, i % 11 ? 0.8 : 1.6)); }
-  // sol que baja hasta hundirse en el mar
-  const sp = clamp(p / 0.62, 0, 1), sx = W * 0.78 - W * 0.06 * sp, sy = 30 + (hz + 26 - 30) * Math.pow(sp, 1.35), sr = 15 + 9 * sp;
-  if (sy - sr < hz) {
-    const gl = G.createRadialGradient(sx, sy, sr * 0.6, sx, sy, sr * 3.2); gl.addColorStop(0, 'rgba(255,220,140,0.55)'); gl.addColorStop(1, 'rgba(255,150,100,0)'); fill(gl, 0, 0, W, hz);
-    G.save(); G.beginPath(); G.rect(0, 0, W, hz); G.clip();
-    const sg = G.createLinearGradient(0, sy - sr, 0, sy + sr); sg.addColorStop(0, css(mix(0xfffbe0, 0xffe070, sp))); sg.addColorStop(1, css(mix(0xffe680, 0xff3a78, sp))); G.fillStyle = sg; G.beginPath(); G.arc(sx, sy, sr, 0, 7); G.fill();
+// ---------- v1.0: COSTA INFINITA, el final de anime ----------
+// Los 8 héroes vuelven por la costa en un descapotable, de la tarde a la noche, con los villanos ya sin ovni saludando en la vereda.
+// Todo cuelga del reloj del tema (80 compases): carteles, disco, avión con pancarta, rodillo, estrellas con nombres y la fiesta.
+// El dibujo está en bg/cr/cr8 · cr16 · cr32.webp: un paisaje en cuatro horas, la vereda, el auto y los objetos. 4 bits sigue con lo suyo.
+const CRA = {"8":{"K":1,"p":{"p0":[0,2,600,194],"p1":[0,198,600,194],"p2":[0,394,600,194],"p3":[0,590,600,194],"arch":[0,786,93,96],"light":[95,786,61,96],"palm":[158,786,74,92],"motel":[234,786,111,88],"st":[347,786,184,86],"board":[0,884,82,84],"tower":[84,884,45,70],"lamp":[131,884,27,66],"sign":[160,884,60,64],"bar":[222,884,64,58],"cart":[288,884,44,48],"car":[334,884,204,46],"carf":[0,970,204,46],"fire":[206,970,32,40],"chairs":[240,970,44,40],"bbq":[286,970,28,38],"dj":[316,970,60,34],"boxes":[378,970,41,32],"plane":[421,970,49,27],"hub0":[472,970,13,13],"hub1":[487,970,13,13],"hub2":[502,970,13,13],"hub3":[517,970,13,13]}},"16":{"K":3,"p":{"p0":[0,2,1800,582],"p1":[0,586,1800,582],"p2":[0,1170,1800,582],"p3":[0,1754,1800,582],"arch":[0,2338,279,288],"light":[281,2338,183,288],"palm":[466,2338,222,276],"motel":[690,2338,333,264],"st":[1025,2338,552,261],"board":[0,2628,246,252],"tower":[248,2628,135,210],"lamp":[385,2628,81,198],"sign":[468,2628,180,192],"bar":[650,2628,192,174],"cart":[844,2628,132,144],"car":[978,2628,612,138],"carf":[0,2882,612,138],"fire":[614,2882,96,120],"chairs":[712,2882,132,120],"bbq":[846,2882,84,114],"dj":[932,2882,180,102],"boxes":[1114,2882,123,96],"plane":[1239,2882,147,81],"hub":[1388,2882,39,39]}},"32":{"K":2,"p":{"p0":[0,2,1200,388],"p1":[0,392,1200,388],"p2":[0,782,1200,388],"p3":[0,1172,1200,388],"arch":[0,1562,184,192],"light":[186,1562,88,192],"palm":[276,1562,148,184],"motel":[426,1562,222,176],"st":[650,1562,368,174],"board":[1020,1562,164,168],"tower":[0,1756,90,140],"lamp":[92,1756,54,132],"sign":[148,1756,120,128],"bar":[270,1756,128,116],"cart":[400,1756,88,96],"car":[490,1756,408,92],"carf":[0,1898,408,92],"fire":[410,1898,62,80],"chairs":[474,1898,82,80],"bbq":[558,1898,56,76],"dj":[616,1898,122,68],"boxes":[740,1898,82,64],"plane":[824,1898,98,54],"hub":[924,1898,26,26]}}};
+const CR_T = { logo: 0.2, cards: 4, ost: 11.6, plane: 16.2, roll: 18.6, stars: 61, stop: 66.2, party: 69.2, thanks: 73.6, notice: 75, bye: 77, fin: 78.2 };   // en compases
+const CR_RY = 138, CR_WALK = 169, CR_ROAD = 213, CR_V = 62;   // baranda, vereda, ruta y velocidad del paseo (px por segundo)
+const CR_AMB = [[0, 0xffffff], [0.2, 0xfff4e4], [0.42, 0xffcfae], [0.62, 0xb482be], [0.8, 0x7672ba], [1, 0x6c68b4]];
+const CR_SIGN = {
+  a: ['COSTA INFINITA|INFINITOS KM', 'ENDLESS COAST|ENDLESS MILES'], b: ['MIGUEL 2 KM|MIKE 5 KM', 'MIGUEL 2 MI|MIKE 5 MI'], c: ['VERSIÓN 1.0|SALIDA ACÁ', 'VERSION 1.0|THIS EXIT'],
+  d: ['SOLO GATOS|MIAU', 'CATS ONLY|MEOW'], e: ['ADUANA ALIEN|1 AÑO LUZ', 'ALIEN CUSTOMS|1 LIGHT YEAR'], f: ['BIENVENIDOS|WELCOME, CHE', 'WELCOME|BIENVENIDOS'],
+  A: ['SE BUSCA|PERSONAL|VINO MIGUEL', 'NOW HIRING|MIGUEL|SHOWED UP'], B: ['VESTIDOR|VIOLETA|PRODUCCIONES', 'VESTIDOR|VIOLETA|PRODUCCIONES'], C: ['¿TE GUSTÓ?|CONTALE A|UN MIGUEL', 'LIKED IT?|TELL A|MIGUEL'], D: ['NO QUEDAN|MÁS MIGUELES|(MENTIRA)', 'WE RAN OUT|OF MIGUELS|(NOT TRUE)'],
+};
+// quién espera en la vereda cuando pasa cada departamento: 'b:' jefe · 'e:' alien · objeto · 'sign'/'board' + letra
+const CR_GR = ['board A,b:capataz,e:grunt', 'b:rrhh,e:carrier,e:grunt', 'b:conspi,b:elegidos', 'boxes,e:jumper,e:roller', 'b:profeta,b:cerebro', 'b:influencer,board B', 'e:grunt,e:grunt2,e:knife,e:whip,e:zapper', 'dj,b:karaoke', 'b:antenista,tower',
+  'fire,e:boomer,e:rocket', 'b:azafata,e:whip', 'light,e:gunner', 'b:vagabundo,sign c,e:jumper', 'b:superprofeta,b:capitan,e:super', 'b:vecina,e:spear', 'tower,b:salvavidas,boxes', 'b:repartidor,sign b', 'bbq,b:churrero,cart', 'b:ratagigante,sign d', 'sign e,e:hover,e:heavy',
+  'bar,e:sand,chairs', 'sign f,e:shuriken,e:sword', 'board C,e:bionic', 'b:abogado,e:carrier,e:super', 'b:plomero,b:barrendero,b:fumigadora'];
+const CR_SEATS = [[126, 31, 1], [116, 26, 0], [102, 30, 1], [91, 25, 0], [78, 30, 1], [68, 25, 0], [57, 27, 1], [36, 12, 0]];   // lugares del auto: x, piso, fila de adelante
+
+const CR = {
+  bar: 3.034, W: 0, key: '', items: [], cv: {}, gl: {},
+  im() { const f = PS1 ? '32' : Q >= 2 ? '16' : '8', im = V6.get('bg/cr/cr' + f + '.webp', 'cr'); this.A = CRA[f]; return im.complete && im.naturalWidth ? im : null; },
+  b(n) { return 0.4 + n * this.bar; },
+  fill(c, x, y, w, h) { G.fillStyle = typeof c === 'number' ? col(c) : c; G.fillRect(x, y, w, h); },
+  // pieza del dibujo en (x, y) = esquina de arriba a la izquierda · r: solo una parte [x, y, w, h]
+  pc(n, x, y, o = {}) {
+    const im = this.im(); if (!im) return; const R = this.A.p[n], k = this.A.K; if (!R) return; const r = o.r || [0, 0, R[2] / k, R[3] / k], s = o.sc || 1, ws = Gfx.ws, q = v => Math.round(v * ws) / ws;
+    G.imageSmoothingEnabled = Q >= 2 && k !== ws; G.drawImage(im, R[0] + r[0] * k, R[1] + r[1] * k, r[2] * k, r[3] * k, q(x) + r[0] * s, q(y) + r[1] * s, r[2] * s, r[3] * s);
+  },
+  sz(n) { const R = this.A && this.A.p[n]; return R ? [R[2] / this.A.K, R[3] / this.A.K] : [0, 0]; },
+  amb(p) { let i = 0; while (i < CR_AMB.length - 2 && p >= CR_AMB[i + 1][0]) i++; const a = CR_AMB[i], b = CR_AMB[i + 1]; return mix(a[1], b[1], clamp((p - a[0]) / (b[0] - a[0]), 0, 1)); },
+  // dibuja una capa aparte y la baña con la luz de la hora
+  lit(c, y0, fn) {
+    if (c === 0xffffff) { fn(); return; }
+    const w = Math.round(W * Gfx.ws), h = Math.round((H - y0) * Gfx.ws), rf = { willReadFrequently: !!Gfx.M.quant }, mk = n => { let e = this.cv[n]; if (!e || e.width !== w || e.height !== h || e.q !== rf.willReadFrequently) { e = this.cv[n] = document.createElement('canvas'); e.width = w; e.height = h; e.q = rf.willReadFrequently; e.g = e.getContext('2d', rf); } return e; };
+    const L = mk('L' + y0), M = mk('M' + y0), g = L.g, old = G;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.setTransform(Gfx.ws, 0, 0, Gfx.ws, 0, -y0 * Gfx.ws); g.imageSmoothingEnabled = false;
+    G = g; try { fn(); } finally { G = old; }
+    M.g.globalCompositeOperation = 'copy'; M.g.drawImage(L, 0, 0);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; g.fillStyle = col(c); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.drawImage(M, 0, 0); g.globalCompositeOperation = 'source-over';
+    G.imageSmoothingEnabled = false; G.drawImage(L, 0, y0, W, H - y0);
+  },
+  // halo suave (16 y 32); en 8 bits, nada: las luces ya son de color pleno
+  halo(x, y, r, c, a) {
+    if (Q < 2 || a <= 0.01) return; let s = this.gl[c];
+    if (!s) { s = this.gl[c] = document.createElement('canvas'); s.width = s.height = 64; const g = s.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32), t = [c >> 16 & 255, c >> 8 & 255, c & 255].join(); q.addColorStop(0, `rgba(${t},0.9)`); q.addColorStop(0.35, `rgba(${t},0.32)`); q.addColorStop(1, `rgba(${t},0)`); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
+    const o = G.globalAlpha, m = G.globalCompositeOperation; G.globalAlpha = o * a; G.globalCompositeOperation = 'lighter'; G.imageSmoothingEnabled = true; G.drawImage(s, x - r, y - r, r * 2, r * 2); G.globalAlpha = o; G.globalCompositeOperation = m;
+  },
+  // letra: la de los 90 en 16 y 32 bits, la de píxeles en 8
+  tx(s, x, y, px, c, o = {}) {
+    if (Q >= 2) return M9.tx(s, x, y, px, c, { al: o.al, thin: o.thin, out: o.out == null ? 1.1 : o.out, oc: o.oc, maxW: o.maxW, sp: o.sp });
+    const sc = o.big && textW(s, 2) <= W - 10 ? 2 : 1; this.t8(s, x, y - 3 * sc, c, { align: o.al === 'c' ? 'center' : o.al === 'r' ? 'right' : undefined, scale: sc, maxW: o.maxW }, o.out === 0); return textW(s, sc);
+  },
+  // en 8 bits la letra lleva contorno negro entero: se lee sobre cualquier cielo
+  t8(s, x, y, c, o = {}, bare) { if (!bare) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) text(s, x + a, y + b, K.black, o); text(s, x, y, c, o); },
+
+  // ---------- el recorrido ----------
+  dist(t) { const a = this.b(CR_T.stop), z = this.b(CR_T.party); if (t <= a) return CR_V * t; const u = Math.min(t, z) - a; return CR_V * a + CR_V * u - CR_V * u * u / (2 * (z - a)); },
+  setup(D) {
+    const key = OPT.lang + '|' + W + '|' + Q + '|' + Math.round(D); if (this.key === key) return; this.key = key; this.im();
+    this.bar = (D - 0.45) / 79.85; const en = OPT.lang === 'en', R = crRng(1987), N = this.names(R); this.en = en;
+    // rodillo: un renglón por puesto
+    const rows = []; let y = 0; this.count = 0; const lh = Q >= 2 ? 9.9 : 10;
+    this.heads = CR_DEPTS.map(([title, roles]) => {
+      y += 26; const h = { k: 'h', s: title.split('|')[en ? 1 : 0], y }; rows.push(h); y += 19;
+      roles.split(';').forEach((r, i) => { rows.push({ k: 'p', r: r.split('|')[en ? 1 : 0].toUpperCase(), n: i % 3 ? N.any() : N.long(), y }); y += lh; this.count++; }); return h;
+    });
+    this.rows = rows; this.rv = (y + 124) / (this.b(CR_T.stars) - this.b(CR_T.roll));
+    // la vereda
+    const L = this.items = [], put = (n, x, o = {}) => { const it = Object.assign({ n, x, ph: Math.floor(R() * 8) }, o); L.push(it); return it; };
+    const end = this.dist(9999), at = t => this.dist(t) + W * 0.62, tag = () => { this.count++; return N.tag(); };
+    const group = (str, x0) => {
+      let x = x0, nc = 0;
+      for (const q of str.split(',')) {
+        const [a, s] = q.split(' ');
+        if (a[1] === ':') { const k = a.slice(2), bo = a[0] === 'b'; x += 13; put((bo ? 'b_' : 'e_') + k, x, { c: 1, z: CR_WALK + (bo ? 0 : (L.length % 3) - 2), tag: tag(), up: nc++ % 2, role: bo && BOSS_DEFS[k] ? tn(BOSS_DEFS[k].name) : '' }); x += 15; }
+        else { const sc = a === 'board' ? 0.84 : a === 'sign' ? 0.88 : 1, w = this.sz(a)[0] * sc; put(a, x + w / 2, { s, sc }); x += w + 5; }
+      }
+      return x;
+    };
+    group('sign a', at(this.b(1.5))); group('e:sand,e:grunt', at(this.b(3.6))); group('light', at(this.b(5.4))); group('e:jumper,chairs', at(this.b(7.4))); group('bar,e:knife', at(this.b(9.6))); group('e:grunt2,e:zapper', at(this.b(12))); group('motel', at(this.b(14))); group('e:heavy,cart', at(this.b(16.4)));
+    this.heads.forEach((h, i) => group(CR_GR[i], at(this.b(CR_T.roll) + (h.y + 20) / this.rv)));
+    group('board D', at(this.b(62.2))); group('e:grunt,e:sand', at(this.b(64.6)));
+    // palmeras y faroles donde queda lugar
+    const X0 = end - 40, busy = (x, w) => L.some(i => Math.abs(i.x - x) < w + (i.c ? 8 : this.sz(i.n)[0] / 2));
+    for (let x = 26; x < X0; x += 58 + R() * 46) if (!busy(x, 28)) put('palm', x, { back: 1, sc: 0.84 + R() * 0.3, fl: R() < 0.5 });
+    for (let x = 0; x < X0; x += 92) if (!busy(x, 14) || x % 276 === 0) put('lamp', x, { back: 1 });
+    // la fiesta: se arma alrededor de donde frena el auto
+    const F = W * 0.5, P = (n, u, o) => put(n, end + F + u * W * 0.5, Object.assign({ party: 1 }, o));
+    P('palm', -0.93, { back: 1 }); P('palm', 0.95, { back: 1 }); P('arch', 0, { back: 1, sc: 0.78, s: Q >= 2 ? (en ? 'THE PARTY' : 'LA FIESTA') : en ? 'PARTY' : 'FIESTA' }); P('fire', W > 300 ? -0.56 : -0.62, { back: 1 }); P('bbq', W > 300 ? 0.56 : 0.64, { back: 1 }); if (W > 300) { P('bar', 0.78, { back: 1 }); P('chairs', -0.76, { back: 1 }); }
+    P('b_profeta', 0, { c: 1, z: 161, dj: 1 }); P('dj', 0, { z: 166 });
+    const crowd = ['b_influencer', 'e_grunt', 'b_churrero', 'b_superprofeta', 'e_heavy', 'b_karaoke', 'b_salvavidas', 'e_sand', 'b_vecina', 'b_cerebro', 'e_super', 'b_capitan', 'b_vagabundo', 'e_whip', 'b_azafata', 'b_fumigadora', 'e_jumper', 'b_repartidor'], n = Math.min(crowd.length, Math.round(W / 27)), half = n >> 1;
+    for (let i = 0; i < n; i++) { const side = i < half ? -1 : 1, j = side < 0 ? i : i - half, m = side < 0 ? half : n - half; P(crowd[i], side * (0.3 + 0.66 * (j + 0.35) / m), { c: 1, z: CR_WALK - 3 + (i % 2) * 5 }); }
+    L.sort((a, b) => (a.z || 0) - (b.z || 0));
+    // las estrellas: cada tanda, un grupo de gente que también es él
+    const S = this.stars = [], seg = (title, n_, b0, b1, f, clones) => { const t0 = this.b(b0), t1 = this.b(b1), names = []; for (let i = 0; i < n_; i++) names.push({ s: f(i), t: t0 + (t1 - t0) * i / n_, a: R() * 6.2832, r: 0.35 + R() * 0.75, c: i % 7 === 3 ? K.hot : i % 5 === 1 ? K.cyan : i % 3 ? K.white : K.lilac }); S.push({ s: title.split('|')[en ? 1 : 0].toUpperCase(), n: n_, t0, t1, names, clones }); this.count += n_; };
+    const Wl = [['Extras|Extras', 120], ['Público del boliche|Club crowd', 105], ['Coro de la playa|Beach choir', 90], ['Ejército de la tierra|Army of Earth', 90], ['Los que preguntaron cuándo salía|Asked when it was coming out', 90], ['Testers no remunerados|Unpaid testers', 90], ['Vecinos abducidos|Abducted neighbors', 90], ['Nacidos durante el desarrollo|Born during development', 75]];
+    Wl.forEach(([t_, n_], i) => seg(t_, n_, CR_T.stars + i * 0.7, CR_T.stars + (i + 1) * 0.7, () => N.short())); const e0 = CR_T.stars + Wl.length * 0.7;
+    seg('Clones de producción|Production clones', 420, e0, CR_T.party - 0.55, i => 'MIGUEL ' + String(i + 1).padStart(3, '0'), true);
+    // carteles grandes
+    const T = CREDITS_TEXT[en ? 'en' : 'es'], cut = T.indexOf(en ? 'THANKS' : 'AGRADECIMIENTOS'), nt = T.indexOf(en ? 'NOTICE' : 'AVISO'), hd = T.slice(0, cut).map((s, i) => [s, i]).filter(([s]) => CREDIT_HEADS.has(s)), st = (CR_T.ost - CR_T.cards) / hd.length;
+    this.lore = T.slice(1, hd[0][1]).filter(Boolean); this.big = hd.map(([s, i], j) => ({ r: s, s: T[i + 1], t0: this.b(CR_T.cards + j * st), t1: this.b(CR_T.cards + (j + 1) * st) }));
+    const last = en ? [['THE ONE WHO DID IT ALL', 'MIGUEL ÁNGEL MÁRQUEZ'], ['THE ONE WHO ASKED FOR IT', 'MANTRIXA'], ['THE ONE WHO TESTED IT', 'MIKE'], ['THE ONE ON THE STREET', 'DJPORTATIL'], ['THE ONE READING THIS', 'PROBABLY MIGUEL']] : [['EL QUE HIZO TODO', 'MIGUEL ÁNGEL MÁRQUEZ'], ['EL QUE LO PIDIÓ', 'MANTRIXA'], ['EL QUE LO PROBÓ', 'MIKE'], ['EL DE LA CALLE', 'DJPORTATIL'], ['EL QUE ESTÁ LEYENDO', 'CAPAZ MIGUEL']], sl = (CR_T.thanks - CR_T.party) / last.length;
+    last.forEach(([r, s], j) => this.big.push({ r, s, t0: this.b(CR_T.party + j * sl), t1: this.b(CR_T.party + (j + 1) * sl), party: 1 })); this.count += this.big.length;
+    this.thanks = T.slice(cut, nt).filter(Boolean); this.notice = T.slice(nt, T.length - 1).filter(Boolean); this.bye = T[T.length - 1];
+    // quién viaja en el auto: primero los que jugaron
+    const all = ['humana', 'humano', 'palmera', 'gata', 'tacha', 'palmero', 'tacho', 'gato'], pl = [...new Set((World.players || []).map(p => SPR.idFor(p.ch, p.isFem())))].filter(i => all.includes(i)); this.crew = pl.concat(all.filter(i => !pl.includes(i)));
+  },
+  names(R) {
+    let last = ''; const bag = src => { let b = []; return () => { if (!b.length) b = src.slice().sort(() => R() - 0.5); let v = b.pop(); if (v === last && b.length) { const x = b.pop(); b.push(v); v = x; } return (last = v); }; };
+    return { any: bag(CR_LONG.concat(CR_SHORT)), short: bag(CR_SHORT), long: bag(CR_LONG), tag: bag(CR_SHORT.filter(s => s.length <= 10)) };
+  },
+  // hora del día: 0 tarde · 1 noche cerrada
+  day(t) { const b = (t - 0.4) / this.bar, S = [[0, 0], [5, 0], [15, 0.33], [24, 0.4], [34, 0.66], [40, 0.7], [54, 1], [99, 1]]; let i = 0; while (i < S.length - 2 && b >= S[i + 1][0]) i++; const a = S[i], c = S[i + 1]; return lerp(a[1], c[1], clamp((b - a[0]) / (c[0] - a[0]), 0, 1)); },
+  pan(t) { return (600 - W) * (1 - Math.exp(-t / 38)) / (1 - Math.exp(-243 / 38)); },
+
+  // ---------- el mundo ----------
+  world(t, D) {
+    this.setup(D); const im = this.im(), p = this.day(t), B8 = Q === 1, night = clamp((p - 0.6) / 0.3, 0, 1), ox = Math.round(this.pan(t) * Gfx.ws) / Gfx.ws, hz = 118;
+    if (!im) { const g = G.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1a0c3a'); g.addColorStop(0.55, '#c8407c'); g.addColorStop(0.56, '#2a1450'); g.addColorStop(1, '#0a0618'); this.fill(g, 0, 0, W, H); return; }
+    const q = p * 3, i = Math.min(2, Math.floor(q)), f = q - i, bg = n => this.pc('p' + n, -ox, 0, { r: [Math.max(0, ox - 1), 0, Math.min(600 - Math.max(0, ox - 1), W + 2), 194] });
+    // en 8 bits el cielo cambia de paleta de golpe, con un paso intermedio de trama, como un cartucho
+    if (B8) { const g8 = f < 0.42 ? 0 : f > 0.58 ? 2 : 1; bg(i + (g8 === 2 ? 1 : 0)); if (g8 === 1) this.weave(() => bg(i + 1)); } else { bg(i); if (f > 0.004) withAlpha(f, () => bg(i + 1)); }
+    this.sky(t, p, night, ox, hz); if (t > this.b(CR_T.plane) - 1 && t < this.b(CR_T.roll) + 2) this.plane(t);
+    if (t > this.b(CR_T.party) - 0.5) this.fireworks(t, hz);
+    // vereda, ruta y objetos
+    const d = this.dist(t), vis = this.items.filter(o => { o.sx = o.x - d; const w = o.c ? 40 : this.sz(o.n)[0]; return o.sx > -w && o.sx < W + w; }), amb = mix(this.amb(p), 0xd0bce8, 0.62 * clamp((t - this.b(CR_T.stop)) / 6, 0, 1));
+    this.lit(amb, 54, () => {
+      const tw = 184, x0 = -(((Math.round(d * Gfx.ws) / Gfx.ws) % tw + tw) % tw); for (let x = x0; x < W; x += tw) this.pc('st', x, CR_RY);
+      for (const o of vis) if (!o.c && o.back) this.obj(o, t); for (const o of vis) if (!o.c && !o.back && !o.party) this.obj(o, t);
+    });
+    for (const o of vis) if (!o.c && !(o.party && !o.back)) this.emit(o, t, night, p);
+    this.lit(amb, 100, () => {
+      for (const o of vis) if (o.c) this.cast(o, t); else if (o.party && !o.back) this.obj(o, t);
+      this.car(t, night);
+    });
+    for (const o of vis) if (o.n === 'fire') this.halo(o.sx, 150, 62 + 5 * Math.sin(t * 13), 0xff8a30, 0.5 * Math.max(0.3, night));
+    this.beam(t, night); this.partyHeroes(t, amb);
+  },
+  weave(fn) { const L = this.cv.D || (this.cv.D = document.createElement('canvas')); if (L.width !== W) { L.width = W; L.height = 194; } const g = L.getContext('2d', { willReadFrequently: true }), old = G; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, 194); g.imageSmoothingEnabled = false; G = g; try { fn(); } finally { G = old; } g.globalCompositeOperation = 'destination-in'; g.fillStyle = g.createPattern(Gfx.ditherPat() && this.dcv(), 'repeat'); g.fillRect(0, 0, W, 194); G.drawImage(L, 0, 0); },
+  dcv() { if (!this.cv.d2) { const c = this.cv.d2 = document.createElement('canvas'); c.width = c.height = 2; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1, 1); g.fillRect(1, 1, 1, 1); } return this.cv.d2; },
+  sky(t, p, night, ox, hz) {
+    const B8 = Q === 1, b = (t - 0.4) / this.bar;
+    // estrellas que titilan
+    if (night > 0) for (let i = 0; i < 90; i++) { const x = ((i * 97.31) % 640) - ox * 0.6, y = (i * 53.77) % 92, k = Math.sin(t * (1.1 + (i % 5) * 0.4) + i * 2); if (x < 0 || x > W || (B8 && k < -0.4)) continue; withAlpha(B8 ? 1 : night * (0.55 + 0.4 * k), () => this.fill(i % 9 === 4 ? K.ice : K.white, Math.floor(x), Math.floor(y), i % 13 || B8 ? 1 : 1.5, i % 13 || B8 ? 1 : 1.5)); }
+    // sol: baja y se hunde en el mar mientras cae la tarde
+    const sp = clamp(b / 30, 0, 1), sx = 462 - ox, sr = 12 + 7 * sp, sy = 34 + (hz + sr + 3 - 34) * Math.pow(sp, 1.25);
+    if (sy - sr < hz) {
+      this.halo(sx, Math.min(sy, hz), 70 + 40 * sp, mix(0xfff0b0, 0xff8a40, sp), 0.75); G.save(); G.beginPath(); G.rect(0, 0, W, hz); G.clip(); const c0 = mix(0xfffbe4, 0xffe27a, sp), c1 = mix(0xfff0a0, 0xff5a5a, sp);
+      if (B8) { for (let y = -Math.round(sr); y < sr; y++) { const w = Math.floor(Math.sqrt(sr * sr - y * y)), cut = sp > 0.45 && y > 1 && (y % 4 === 3); if (!cut) this.fill(y < -sr * 0.2 ? (sp < 0.4 ? K.white : K.cream) : y < sr * 0.4 ? K.gold : sp < 0.5 ? K.gold : K.tang, Math.round(sx) - w, Math.round(sy) + y, w * 2, 1); } }
+      else { const g = G.createLinearGradient(0, sy - sr, 0, sy + sr); g.addColorStop(0, col(c0)); g.addColorStop(1, col(c1)); G.fillStyle = g; G.beginPath(); G.arc(sx, sy, sr, 0, 7); G.fill(); }
+      G.restore(); const n = 16; for (let i = 0; i < n; i++) { const y = hz + 1.5 + i * 2.6, w = (6 + i * 1.5) * (0.55 + 0.45 * Math.sin(t * 2.3 + i * 1.7)) * (0.5 + sp * 0.6); if (y > CR_RY + 22) break; withAlpha(B8 ? 1 : 0.62 - i * 0.03, () => this.fill(B8 ? (i % 3 ? K.gold : K.cream) : mix(0xfff6c8, 0xffa060, sp), Math.round(sx - w / 2 + Math.sin(t * 1.4 + i) * 2), Math.round(y), Math.max(1, Math.round(w)), 1)); }
+    }
+    // luna
+    const mp = clamp((b - 45) / 16, 0, 1);
+    if (mp > 0) {
+      const mx = W * 0.23, my = hz + 12 - 92 * Math.sin(mp * Math.PI / 2);
+      G.save(); G.beginPath(); G.rect(0, 0, W, hz); G.clip(); this.halo(mx, my, 40, 0xa8b4ff, 0.6 * mp); const c = (x, y, r, k) => { if (B8) { for (let q = -r; q <= r; q++) { const w = Math.round(Math.sqrt(r * r - q * q)); this.fill(k, Math.round(mx + x) - w, Math.round(my + y) + q, w * 2, 1); } } else { G.fillStyle = col(k); G.beginPath(); G.arc(mx + x, my + y, r, 0, 7); G.fill(); } };
+      c(0, 0, 11, B8 ? K.cream : 0xf4f2ff); c(-3, -2, 3, B8 ? K.skin : 0xd0d0ea); c(4, 3, 2, B8 ? K.skin : 0xd4d4ee); c(1, 6, 1, B8 ? K.skin : 0xd4d4ee); G.restore();
+      for (let i = 0; i < 14; i++) { const y = hz + 2 + i * 2.6, w = (5 + i) * (0.55 + 0.45 * Math.sin(t * 2 + i * 1.9)); withAlpha((B8 ? 1 : 0.55 - i * 0.03) * (B8 ? 1 : mp), () => this.fill(B8 ? K.peri : 0xcfd8ff, Math.round(mx - w / 2), Math.round(y), Math.max(1, Math.round(w)), 1)); }
+    }
+    // faro del cabo, ventanas que se prenden y vuelta al mundo girando
+    if (night > 0) {
+      const lx = 186.5 - ox, ly = 104; if (lx > -60 && lx < W + 20 && !B8) { const a = t * 0.9, k = Math.cos(a), w = 70 * k; G.save(); G.globalCompositeOperation = 'lighter'; G.globalAlpha *= night * 0.26 * (0.4 + 0.6 * Math.abs(k)); const lg = G.createLinearGradient(lx, 0, lx + (w || 1), 0); lg.addColorStop(0, '#ffeec0'); lg.addColorStop(1, 'rgba(255,238,192,0)'); G.fillStyle = lg; G.beginPath(); G.moveTo(lx, ly); G.lineTo(lx + w, ly - 7); G.lineTo(lx + w, ly + 5); G.closePath(); G.fill(); G.restore(); this.halo(lx, ly, 9 + 5 * Math.abs(Math.sin(a)), 0xffeec0, night); }
+      const fx = 519.5 - ox, fy = 108; if (fx > -12 && fx < W + 12) { this.halo(fx, fy, 18, 0xff5ac0, 0.5 * night); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + t * 0.5; withAlpha(B8 ? 1 : night, () => this.fill([K.hot, K.cyan, K.gold, K.lime][(i + Math.floor(t * 2)) % 4], Math.round(fx + Math.cos(a) * 7.5), Math.round(fy + Math.sin(a) * 7.5), 1, 1)); } }
+    }
+    // brillitos del mar
+    if (!B8) for (let i = 0; i < 40; i++) { const y = hz + 3 + (i * 11.3) % 40, x = ((i * 61.7 - t * (2 + (y - hz) * 0.2) - ox * 0.4) % W + W) % W; withAlpha(0.2 + 0.12 * Math.sin(t * 2 + i), () => this.fill(p < 0.35 ? 0xffffff : p < 0.75 ? 0xffc0b0 : 0x9aa8ff, x, y, 3 + (y - hz) * 0.12, 0.6)); }
+    // gaviotas a la tarde
+    if (p < 0.6) for (let i = 0; i < 5; i++) { const x = ((i * 83 + 40 - t * (9 + i)) % (W + 60) + W + 60) % (W + 60) - 30, y = 30 + i * 13 + Math.sin(t * 0.8 + i) * 4, w = Math.round(1.5 + 1.5 * Math.sin(t * 7 + i * 2)); G.strokeStyle = col(p < 0.3 ? 0xffffff : 0x3a1c4c); G.lineWidth = 1; G.beginPath(); G.moveTo(x - 4, y - w); G.lineTo(x, y); G.lineTo(x + 4, y - w); G.stroke(); }
+  },
+  // avioneta con pancarta
+  plane(t) {
+    const s = this.en ? 'THE FULL TEAM  (IT IS ONE PERSON)' : 'EL EQUIPO COMPLETO  (ES UNA SOLA PERSONA)', px = Q >= 2 ? 15 : 6, L = (Q >= 2 ? M9.w(s, px) : textW(s)) + 16, t0 = this.b(CR_T.plane) - 0.6, t1 = this.b(CR_T.roll) + 1.4, x = W + 10 - (t - t0) / (t1 - t0) * (W + L + 90), y0 = 40, wv = q => y0 + 12 + Math.sin(t * 5 - q * 0.045) * Math.min(3.5, q * 0.05), h = Q >= 2 ? 17 : 13, bx = x + 74;
+    G.strokeStyle = '#2a1430'; G.lineWidth = 0.8; G.beginPath(); G.moveTo(x + 46, y0 + 12); G.lineTo(bx, wv(0)); G.stroke();
+    const st = Q >= 2 ? 1 / Gfx.ws : 2; G.fillStyle = col(K.cream); for (let q = 0; q < L; q += st) if (bx + q > -2 && bx + q < W + 2) { G.fillStyle = q < 5 || q > L - 5 ? '#e4405a' : q % 40 < 20 ? '#fff6e0' : '#fdf0d4'; const y = Math.round((wv(q) - h / 2) * Gfx.ws) / Gfx.ws; G.fillRect(bx + q, y, st + 0.05, h); }
+    if (Q >= 2) { M9.font(px); G.fillStyle = '#6a1a78'; let q = 8; for (const ch of s) { const w = G.measureText(ch).width; if (bx + q > -12 && bx + q < W + 12) { G.save(); G.translate(bx + q + w / 2, wv(q + w / 2) + px * 0.35); G.rotate((wv(q + w) - wv(q)) / Math.max(1, w)); G.textAlign = 'center'; G.fillText(ch, 0, 0); G.restore(); } q += w; } G.textAlign = 'left'; }
+    else for (let i = 0; i < s.length; i++) { const q = 8 + i * 6; if (bx + q > -8 && bx + q < W) text(s[i], Math.round(bx + q), Math.round(wv(q)) - 3, K.purple); }
+    this.pc('plane', x, y0 + Math.sin(t * 2.2) * 1.5);
+    withAlpha(0.5, () => this.fill(0xffffff, x - 1, y0 + 4 + (Math.floor(t * 30) % 2) * 3, 1, 12));   // hélice
+  },
+  // objetos de la vereda
+  obj(o, t) {
+    const [w, h] = this.sz(o.n), s = o.sc || 1, z = o.z || (o.n === 'palm' || o.n === 'lamp' ? 163 : 165), x = o.sx - w * s / 2, y = z - h * s;
+    if (o.n === 'fire') { const f = Math.sin(t * 17) * 0.5 + Math.sin(t * 11) * 0.5, ws = Gfx.ws; const R = this.A.p.fire, k = this.A.K; G.imageSmoothingEnabled = Q >= 2; const hh = h * (1 + 0.05 * f); G.drawImage(this.im(), R[0], R[1], R[2], R[3], Math.round(x * ws) / ws, z - hh, w, hh); return; }
+    if (o.fl) { G.save(); G.translate(Math.round(o.sx * Gfx.ws) / Gfx.ws, 0); G.scale(-1, 1); this.pc(o.n, -w * s / 2, y, { sc: s }); G.restore(); } else this.pc(o.n, x, y, { sc: s });
+    this.label(o, x, y, s);
+  },
+  label(o, x, y, s) {
+    if (o.n === 'sign' || o.n === 'board') { const L = CR_SIGN[o.s][this.en ? 1 : 0].split('|'), B = o.n === 'board', cx = x + (B ? 40.8 : 30) * s, cy = y + (B ? 25.5 : 16) * s, lh = Q >= 2 ? (B ? 10.4 : 9.5) : 9, mw = (B ? 68 : 54) * s; L.forEach((l, i) => { const yy = cy + (i - (L.length - 1) / 2) * lh; if (Q >= 2) M9.tx(l, cx, yy, B ? 10.2 : 8.8, B ? (i === 1 ? K.hot : 0xfff0c8) : 0xffffff, { al: 'c', maxW: mw }); else text(l, cx, yy - 3, B ? (i === 1 ? K.hot : K.cream) : K.white, { align: 'center', maxW: mw + 12 }); }); }
+    if (o.n === 'arch') { if (Q >= 2) M9.tx(o.s, o.sx, y + 17.5 * s, 13 * s, 0x7a1a50, { al: 'c', maxW: 44 * s }); else text(o.s.slice(0, 9), o.sx, y + 18 * s - 4, K.purple, { align: 'center' }); }
+  },
+  // lo que da luz se dibuja de nuevo, sin la sombra de la noche
+  emit(o, t, night, p) {
+    const n = clamp((p - 0.36) / 0.28, 0, 1); if (n <= 0 && o.n !== 'fire') return; const [w, h] = this.sz(o.n), s = o.sc || 1, z = o.z || (o.n === 'palm' || o.n === 'lamp' ? 163 : 165), x = o.sx - w * s / 2, y = z - h * s, on = (r, a = 1) => withAlpha(Q === 1 ? (n * a > 0.5 ? 1 : 0) : n * a, () => this.pc(o.n, x, y, { r, sc: s }));
+    if (o.n === 'lamp') { on([0, 2, w, 17]); this.halo(x + 4.5, y + 11, 17, 0xffd27a, 0.75 * n); this.halo(x + w - 4.5, y + 11, 17, 0xffd27a, 0.75 * n); this.halo(o.sx, CR_WALK - 2, 26, 0xffb050, 0.2 * n); }
+    else if (o.n === 'fire') this.obj(o, t);
+    else if (o.n === 'bar') { on([11, 14, w - 24, 24]); this.halo(o.sx, y + 24, 36, 0xffb24a, 0.5 * n); }
+    else if (o.n === 'cart') { on([4, 17, w - 8, 16], 0.9); this.halo(o.sx, y + 22, 24, 0xffd070, 0.45 * n); }
+    else if (o.n === 'arch') { on([0, 36, 12, 18]); on([w - 12, 36, 12, 18]); on([22, 8, 50, 26], 0.85); this.label(o, x, y, s); this.halo(x + 6 * s, y + 44 * s, 18, 0xffb040, 0.8 * n); this.halo(x + (w - 6) * s, y + 44 * s, 18, 0xffb040, 0.8 * n); }
+    else if (o.n === 'light') { on([18, 14, 28, 16]); this.halo(o.sx, y + 22, 30, 0xfff0c0, 0.7 * n); }
+    else if (o.n === 'motel') { on([14, 32, 60, 14], 0.8); on([14, 62, 74, 16], 0.8); this.halo(x + 100, y + 24, 26, 0xff4aa0, 0.5 * n); }
+    else if (o.n === 'sign' || o.n === 'board') { withAlpha(Q === 1 ? (n > 0.5 ? 1 : 0) : n * 0.85, () => { G.save(); G.beginPath(); G.rect(x, y, w * s, (o.n === 'board' ? 48 : 31) * s); G.clip(); this.obj(o, t); G.restore(); }); this.halo(o.sx, y + 24, 46, o.n === 'board' ? 0xff6ab0 : 0x50ffb0, 0.22 * n); }
+    else if (o.n === 'bbq') this.halo(o.sx, y + 24, 20, 0xff6020, 0.6 * n);
+  },
+  // villanos y aliens: ya no tienen ovni en la cabeza; bailan y saludan mirando al auto
+  cast(o, t) {
+    if (!V6.has(o.n)) return; const id = V6.id(o.n); if (!V6.ok(o.n)) { V6.want([o.n]); return; }
+    const cx = this.carX(t) + 100, f = o.party ? (o.ph % 2 ? 1 : -1) : o.sx > cx ? -1 : 1, z = o.z || CR_WALK, d = V6.dance(id, o.ph), lift = Q >= 2 ? Math.sin(Math.PI * (World.beatPh || 0)) * 1.2 : 0;
+    if (!o.dj) withAlpha(0.32, () => { G.fillStyle = '#120826'; G.beginPath(); G.ellipse(o.sx, z, 12, 2.6, 0, 0, 7); G.fill(); });
+    V6.draw(id, 'dance', d[1], o.sx, z, f * d[2], { lift });
+  },
+  // ---------- el auto ----------
+  carX(t) { const a = this.b(CR_T.stop), z = this.b(CR_T.party), u = clamp((t - a) / (z - a), 0, 1), e = u * u * (3 - 2 * u), x0 = (W > 300 ? W * 0.27 : W * 0.5) - 102, x1 = W * 0.5 - 102, inn = clamp(t / 2.6, 0, 1); return lerp(x0 + Math.sin(t * 0.23) * (W > 300 ? 9 : 6), x1, e) - (1 - (1 - Math.pow(1 - inn, 3))) * 260; },
+  carY(t) { const z = this.b(CR_T.party); return lerp(CR_ROAD, CR_ROAD - 9, clamp((t - this.b(CR_T.stop)) / (z - this.b(CR_T.stop)), 0, 1)) - 46; },
+  hop(i) { return this.b(CR_T.party) + 0.15 + i * 0.2; },
+  car(t) {
+    const x = this.carX(t), run = t < this.b(CR_T.party), y = this.carY(t) + (run ? Math.sin(t * 9) * 0.45 : 0), ph = World.beatPh || 0;
+    withAlpha(0.4, () => { G.fillStyle = '#0c0620'; G.beginPath(); G.ellipse(x + 102, y + 45.5, 96, 4, 0, 0, 7); G.fill(); });
+    this.pc('car', x, y);
+    for (const row of [0, 1]) CR_SEATS.forEach(([dx, dy, r], i) => { if (r !== row || t >= this.hop(i)) return; const id = this.crew[i]; if (!H50.ok(id)) { H50.want(); return; } const short = id[0] === 't' ? -8 : id[0] === 'g' ? -5 : 0, b = i ? Math.sin(Math.PI * ph) * 1.6 : 0; if (i) { const d = H50.dance(id, i * 2); H50.draw(id, 'dance', d[0], x + dx, y + dy + short, d[1], { lift: b }); } else H50.draw(id, 'idle', H50.idle(id), x + dx, y + dy + short, 1, {}); });
+    this.pc('carf', x, y);
+    // llantas
+    const an = this.dist(t) / 11.4; for (const [wx, wy, s, cut] of [[174.2, 35.5, 1, 0], [48.5, 35.9, 0.9, 35.3]]) {
+      G.save(); if (cut) { G.beginPath(); G.rect(x + wx - 8, y + cut, 16, 14); G.clip(); }
+      if (Q === 1) { this.pc('hub' + (Math.floor(an / (Math.PI / 8)) % 4), x + wx - 6.5 * s, y + wy - 6.5 * s, { sc: s }); }
+      else { const R = this.A.p.hub, r = 6.5 * s; G.translate(x + wx, y + wy); G.rotate(an); G.imageSmoothingEnabled = true; G.drawImage(this.im(), R[0], R[1], R[2], R[3], -r, -r, r * 2, r * 2); }
+      G.restore();
+    }
+  },
+  beam(t, night) {
+    const n = clamp((this.day(t) - 0.4) / 0.25, 0, 1), x = this.carX(t), y = this.carY(t); if (n <= 0 || t > this.b(CR_T.party) + 1) return;
+    if (Q === 1) { this.fill(K.cream, Math.round(x + 197), Math.round(y + 23), 3, 4); this.fill(K.red, Math.round(x), Math.round(y + 14), 3, 3); return; }
+    G.save(); G.globalCompositeOperation = 'lighter'; const g = G.createLinearGradient(x + 200, 0, x + 292, 0); g.addColorStop(0, `rgba(255,236,170,${0.5 * n})`); g.addColorStop(1, 'rgba(255,236,170,0)'); G.fillStyle = g; G.beginPath(); G.moveTo(x + 199, y + 22); G.lineTo(x + 294, y + 14); G.lineTo(x + 294, y + 52); G.lineTo(x + 199, y + 29); G.closePath(); G.fill(); G.restore();
+    this.halo(x + 199, y + 25, 12, 0xfff0c0, 0.9 * n); this.halo(x + 2, y + 15, 11, 0xff3040, 0.8 * n);
+  },
+  // en la fiesta bajan de a uno, saltando, y bailan adelante del auto
+  partyHeroes(t, amb) {
+    if (t < this.hop(0)) return; const n = 8, sp = Math.min(34, (W - 28) / n), x0 = this.carX(t), y0 = this.carY(t), J = 0.55, ord = [3, 4, 2, 5, 1, 6, 0, 7];
+    this.lit(mix(amb, 0xffffff, 0.35), 100, () => CR_SEATS.forEach(([dx, dy], i) => {
+      const u = (t - this.hop(i)) / J, id = this.crew[i]; if (u < 0 || !H50.ok(id)) return; const tx = W / 2 + (ord[i] - 3.5) * sp, ty = 219 + (ord[i] % 2) * 2;
+      if (u < 1) { const e = u, x = lerp(x0 + dx, tx, e), y = lerp(y0 + dy, ty, e) - Math.sin(Math.PI * e) * 34; H50.draw(id, 'jump', e < 0.4 ? 1 : 2, x, y, tx > x0 + dx ? 1 : -1, {}); return; }
+      withAlpha(0.35, () => { G.fillStyle = '#0c0620'; G.beginPath(); G.ellipse(tx, ty, 11, 2.4, 0, 0, 7); G.fill(); }); const d = H50.dance(id, ord[i] * 0.5); H50.draw(id, 'dance', d[0], tx, ty, d[1], { lift: Math.sin(Math.PI * (World.beatPh || 0)) * 1.6 });
+    }));
+  },
+  // fuegos artificiales sobre el mar, en el pulso
+  fireworks(t, hz) {
+    const bt = this.bar / 4, t0 = this.b(CR_T.party), k1 = Math.floor((t - t0) / bt), C = [K.hot, K.cyan, K.gold, K.lime, K.pink, 0xffffff];
+    for (let k = Math.max(0, k1 - 4); k <= k1; k++) {
+      if (hsh(k * 3 + 1) > 0.78) continue; const u = t - t0 - k * bt, up = 0.42, x = W * (0.06 + 0.88 * hsh(k * 7 + 2)), y = 22 + 52 * hsh(k * 5 + 3), c = C[Math.floor(hsh(k * 11 + 4) * C.length)], c2 = C[(Math.floor(hsh(k * 11 + 4) * C.length) + 2) % C.length];
+      if (u < up) { const e = u / up; this.fill(K.cream, Math.round(x), Math.round(lerp(hz, y, 1 - (1 - e) * (1 - e))), 1, 4); continue; }
+      const v = u - up, life = 1.35; if (v > life) continue; const e = v / life, r = (24 + 16 * hsh(k * 13 + 5)) * (1 - Math.pow(1 - Math.min(1, e * 1.25), 3)), a = 1 - e * e; if (v < 0.1) this.halo(x, y, 46, c, 0.9);
+      const NP = Q === 1 ? 24 : 40; for (let i = 0; i < NP; i++) {
+        const an = i / NP * 6.2832 + k, q = i % 2 ? 1 : 0.62, cs = Math.cos(an), sn = Math.sin(an), g = 10 * e * e, kc = i % 2 ? c : c2; if ((i * 7 + Math.floor(t * 24)) % 6 === 0 && e > 0.55) continue;
+        if (Q === 1) { if (a > 0.25) this.fill(kc, Math.round(x + cs * r * q), Math.round(y + sn * r * q + g), 2, 2); continue; }
+        withAlpha(a, () => { const r0 = r * q * (0.62 + 0.3 * e); G.strokeStyle = col(kc); G.lineWidth = 1.5 - e * 0.7; G.beginPath(); G.moveTo(x + cs * r0, y + sn * r0 * 0.95 + g * 0.7); G.lineTo(x + cs * r * q, y + sn * r * q * 0.95 + g); G.stroke(); if (e < 0.75) this.fill(0xffffff, x + cs * r * q - 0.7, y + sn * r * q * 0.95 + g - 0.7, 1.4, 1.4); });
+      }
+      if (Q >= 2) { this.halo(x, hz + 14, 40, c, 0.28 * a); }
+    }
+  },
+
+  // ---------- la letra ----------
+  ui(t, D) {
+    if (!this.key) return; const wide = W > 300, cx = W / 2, rx = wide ? W - (W > 450 ? 138 : 112) : cx, b = n => this.b(n), fade = (a, z, i = 0.5, o = 0.4) => Math.min(clamp((t - a) / i, 0, 1), clamp((z - t) / o, 0, 1)), en = this.en;
+    // etiquetas: cada uno de la vereda también es él
+    if (t > 2 && t < b(CR_T.party) - 0.6) for (const o of this.items) { if (!o.c || !o.tag || o.sx == null || o.sx < -20 || o.sx > W + 20) continue; const hgt = V6.ok(o.n) ? V60[V6.id(o.n)].h : 38, y = (o.z || CR_WALK) - hgt - (o.up && wide ? 20 : 7), rl = t > b(CR_T.roll) - 0.5 && t < b(CR_T.stars) + 0.5, a = (!wide && o.up && rl ? 0 : 1) * clamp(Math.min(o.sx + 14, (wide && rl ? rx - (W > 450 ? 150 : 118) : W + 14) - o.sx) / 26, 0, 1); if (a <= 0) continue; withAlpha(a, () => { if (Q >= 2) { if (o.role && wide) this.tx(o.role, o.sx, y - 6.5, 6, K.gold, { al: 'c', thin: true, out: 1 }); this.tx(o.tag, o.sx, y, 7, K.white, { al: 'c', out: 1.1 }); } else this.t8(o.tag, o.sx, y - 3, K.white, { align: 'center' }); }); }
+    // logo y nombre del tema
+    if (t < b(CR_T.cards)) {
+      const a = fade(b(CR_T.logo), b(CR_T.cards) - 0.1, 0.7, 0.5); withAlpha(a, () => { World.beatPh = World.beatPh || 0; if (!drawLogo16(cx, 40, wide ? 3.6 : 3.1)) text('PROPHECY', cx, 34, K.pink, { align: 'center', shadow: K.indigo, scale: 3 }); });
+      this.lore.forEach((l, i) => { const q = fade(b(1) + i * 0.55, b(CR_T.cards) - 0.1, 0.5); withAlpha(q, () => this.tx(l, cx, 74 + i * 12, Q >= 2 ? 11 : 6, i === 2 ? K.gold : K.white, { al: 'c', thin: true, out: 1.3 })); });
+      const s = clamp((t - b(1.6)) / 0.5, 0, 1), k = 1 - Math.pow(1 - s, 3), o = clamp((b(CR_T.cards) - 0.1 - t) / 0.4, 0, 1); if (s > 0) withAlpha(o, () => { const x = -150 + 158 * k; if (Q >= 2) { poly(0x0d0620, x - 8, 112, x + 138, 112, x + 130, 135, x - 8, 135); poly(K.hot, x - 8, 112, x - 2, 112, x - 6, 135, x - 8, 135); } else { rect(x - 8, 112, 140, 23, K.black); rect(x - 8, 112, 3, 23, K.hot); } this.tx('COSTA INFINITA', x + 4, 119, Q >= 2 ? 12 : 6, K.white, { out: 0 }); this.tx('MANTRIXA · PROPHECY ' + (ALBUM.indexOf('ending') + 1) + '/' + ALBUM.length, x + 4, 129, Q >= 2 ? 7.5 : 6, K.lilac, { out: 0, thin: true }); });
+    }
+    for (const c of this.big) if (t > c.t0 && t < c.t1) this.card(c, t, c.party ? cx : wide ? W * 0.56 : cx, c.party ? 44 : 62);
+    if (t > b(CR_T.ost) && t < b(CR_T.plane)) this.ost(t, fade(b(CR_T.ost), b(CR_T.plane) - 0.05));
+    if (t > b(CR_T.roll) && t < b(CR_T.stars) + 0.2) this.roll(t, rx, wide);
+    if (t > b(CR_T.stars) - 0.6 && t < b(CR_T.party)) this.names3(t, cx);
+    const block = (L, a, y, lh, px) => withAlpha(a, () => L.forEach((l, i) => this.tx(l, cx, y + i * lh, i ? px : px + (Q >= 2 ? 3 : 0), i ? K.white : K.gold, { al: 'c', thin: i > 0, out: 1.5, maxW: W - 12 })));
+    if (t > b(CR_T.thanks) && t < b(CR_T.notice)) block(this.thanks, fade(b(CR_T.thanks), b(CR_T.notice)), 30, 13, Q >= 2 ? 12 : 6);
+    if (t > b(CR_T.notice) && t < b(CR_T.bye)) block(this.notice, fade(b(CR_T.notice), b(CR_T.bye)), 12, 9.6, Q >= 2 ? 9.5 : 6);
+    if (t > b(CR_T.bye) && t < b(CR_T.fin)) withAlpha(fade(b(CR_T.bye), b(CR_T.fin), 0.35), () => { this.tx(this.bye, cx, 40, Q >= 2 ? 24 : 6, K.white, { al: 'c', big: 1, out: 2, maxW: W - 16 }); const n = Math.round(this.count * clamp((t - b(CR_T.bye)) / 1.3, 0, 1)), s = String(n).replace(/(\d)(\d{3})$/, en ? '$1,$2' : '$1.$2'); this.tx(en ? s + ' CREDITS · 1 PERSON' : s + ' CRÉDITOS · 1 PERSONA', cx, 64, Q >= 2 ? 13 : 6, K.gold, { al: 'c', out: 1.5 }); (World.players || []).forEach((p, j) => this.tx((j + 1) + 'P ' + p.name + '  ' + String(p.score).padStart(6, '0'), cx, 81 + j * 12, Q >= 2 ? 10 : 6, p.ch.col, { al: 'c', out: 1.4 })); });
+  },
+  // cartel grande: el puesto en una banda y el nombre enorme, que entra corrido y se va frenando
+  card(c, t, cx, y) {
+    const u = t - c.t0, z = c.t1 - t, k = 1 - Math.pow(1 - clamp(u / 0.38, 0, 1), 3), o = clamp(z / 0.22, 0, 1), dx = (1 - k) * 120 - u * 2.4 - (1 - o) * (1 - o) * 160, px = Q >= 2 ? Math.min(36, 36 * (W - 24) / Math.max(1, M9.w(c.s, 36))) : 0;
+    withAlpha(Math.min(k, o), () => {
+      if (Q >= 2) {
+        const w = M9.w(c.r, 11, true, 1.2) + 22; poly(0x0d0620, cx - w / 2 + dx * 0.6 + 5, y - 32, cx + w / 2 + dx * 0.6 + 5, y - 32, cx + w / 2 + dx * 0.6 - 5, y - 16, cx - w / 2 + dx * 0.6 - 5, y - 16); poly(K.hot, cx - w / 2 + dx * 0.6 - 5, y - 16, cx + w / 2 + dx * 0.6 - 5, y - 16, cx + w / 2 + dx * 0.6 - 5.6, y - 15, cx - w / 2 + dx * 0.6 - 5.6, y - 15);
+        M9.tx(c.r, cx + dx * 0.6, y - 24, 11, K.gold, { al: 'c', thin: true, sp: 1.2 }); M9.tx(c.s, cx + dx + 2.2, y + 6.2, px, 0xd0207c, { al: 'c', out: 1.5, oc: 0x0d0620 }); M9.tx(c.s, cx + dx, y + 4, px, 0xffffff, { al: 'c', out: 1.2, oc: 0x3a0f5a });
+      } else { const w = textW(c.r) + 12; rect(cx - w / 2 + dx, y - 32, w, 13, K.black); rect(cx - w / 2 + dx, y - 19, w, 1, K.hot); text(c.r, cx + dx, y - 29, K.gold, { align: 'center' }); const s = textW(c.s, 2) <= W - 8 ? 2 : 1; text(c.s, cx + dx, y - 6, K.white, { align: 'center', shadow: K.purple, scale: s }); }
+    });
+  },
+  // el disco girando y los 16 temas; el que suena, marcado
+  ost(t, a) {
+    const wide = W > 300, cx = W / 2, u = t - this.b(CR_T.ost), k = 1 - Math.pow(1 - clamp(u / 0.8, 0, 1), 3), R = wide ? 58 : 66, vx = wide ? W * 0.17 : cx, vy = wide ? 72 : 66 + (1 - k) * 60, cw = wide ? Math.min(136, W * 0.31) : 122, x0 = wide ? W * 0.36 : cx - cw - 1, y0 = 27;
+    withAlpha(a, () => {
+      withAlpha(wide ? 1 : 0.55, () => { if (Q >= 2) M9.vinyl(vx, vy, R * k + 1); else { circ(vx, vy, R * k, K.black); ring(vx, vy, R * 0.8 * k, R * 0.8 * k, K.dgray); ring(vx, vy, R * 0.6 * k, R * 0.6 * k, K.dgray); circ(vx, vy, R * 0.34 * k, K.hot); circ(vx, vy, 3, K.black); } });
+      if (Q >= 2) withAlpha(0.45, () => this.fill(0x0d0620, x0 - 8, 4, cw * 2 + 14, 124));
+      this.tx(this.en ? 'ORIGINAL SOUNDTRACK' : 'BANDA SONORA ORIGINAL', x0 + cw, 14, Q >= 2 ? 13 : 6, K.gold, { al: 'c' });
+      ALBUM.forEach((n, i) => { const q = clamp((u - 0.25 - i * 0.07) / 0.3, 0, 1); if (q <= 0) return; const c = i >> 3, x = x0 + c * (cw + 2), y = y0 + (i % 8) * 11 + (Q === 1 ? 2 : 0), on = n === 'ending'; withAlpha(q, () => { this.tx(String(i + 1).padStart(2, '0'), x, y, Q >= 2 ? 7.5 : 6, on ? K.hot : K.cyan, { thin: true, out: 0.8 }); this.tx(albumName(n), x + (Q >= 2 ? 12 : 14), y, Q >= 2 ? 9.5 : 6, on ? K.hot : K.white, { maxW: cw - 14, out: 1 }); }); });
+      this.tx(this.en ? 'EVERYTHING BY MANTRIXA' : 'TODO COMPUESTO POR MANTRIXA', x0 + cw, 117, Q >= 2 ? 8.5 : 6, K.lilac, { al: 'c', thin: true });
+      const s = this.en ? '“NUNCA MORIR” VOICES: SYNTHESIS BASED ON LIBRITTS (CC BY 4.0)' : 'VOCES DE “NUNCA MORIR”: SÍNTESIS BASADA EN LIBRITTS (CC BY 4.0)'; if (Q >= 2) this.tx(s, x0 + cw, 124.5, 6.5, K.white, { al: 'c', thin: true, maxW: cw * 2 + 8 }); else { const m = s.indexOf(':') + 1; this.t8(s.slice(0, m).replace(/[“”]/g, '"'), cx, 124, K.white, { align: 'center' }); this.t8(s.slice(m + 1), cx, 133, K.white, { align: 'center' }); }
+    });
+  },
+  // el rodillo: arriba del horizonte, con salida suave antes de la baranda
+  roll(t, cx, wide) {
+    const y0 = 122 - (t - this.b(CR_T.roll)) * this.rv, R = this.rows, ws = Gfx.ws, top = 6, bot = 113; let i = 0, hi = R.length; while (i < hi) { const m = (i + hi) >> 1; if (y0 + R[m].y < top - 14) i = m + 1; else hi = m; }
+    const half = wide ? (W > 450 ? 132 : 108) : 124;
+    if (Q >= 2) { const g = G.createLinearGradient(cx - half - 16, 0, cx + half + 16, 0); g.addColorStop(0, 'rgba(13,6,32,0)'); g.addColorStop(0.2, 'rgba(13,6,32,0.4)'); g.addColorStop(0.8, 'rgba(13,6,32,0.4)'); g.addColorStop(1, 'rgba(13,6,32,0)'); withAlpha(clamp((t - this.b(CR_T.roll)) / 1.5, 0, 1) * clamp((this.b(CR_T.stars) - t) / 0.8, 0, 1), () => this.fill(g, cx - half - 16, 0, half * 2 + 32, 116)); }
+    G.save(); G.beginPath(); G.rect(0, top - 2, W, bot - top + 4); G.clip();
+    for (; i < R.length; i++) {
+      const r = R[i], y = Math.round((y0 + r.y) * ws) / ws; if (y > bot + 9) break; const a = 1;
+      withAlpha(a, () => {
+        if (r.k === 'h') { if (Q >= 2) { const w = M9.w(r.s, 13) + 20; poly(0x0d0620, cx - w / 2 + 4, y - 9, cx + w / 2 + 4, y - 9, cx + w / 2 - 4, y + 8, cx - w / 2 - 4, y + 8); poly(K.hot, cx - w / 2 + 4, y - 9, cx - w / 2 + 7, y - 9, cx - w / 2 - 1, y + 8, cx - w / 2 - 4, y + 8); M9.tx(r.s, cx, y, 13, K.gold, { al: 'c', maxW: half * 2 }); } else { const w = Math.min(W - 4, textW(r.s) + 12); rect(cx - w / 2, y - 7, w, 13, K.black); rect(cx - w / 2, y + 5, w, 1, K.hot); text(r.s, cx, y - 4, K.gold, { align: 'center' }); } }
+        else if (Q >= 2) { M9.tx(r.r, cx - 4, y, 8.2, 0xd4c4ff, { al: 'r', thin: true, out: 1, maxW: half - 6 }); M9.tx(r.n, cx + 4, y, 9.4, 0xffffff, { out: 1.1, maxW: half - 6 }); }
+        else { const m = Math.floor((half - 4) / 6), w1 = textW(r.r), w2 = textW(r.n), o = clamp(w1 - half + 4, 0, half - w2 - 4); if (w1 + w2 + 8 <= half * 2) { this.t8(r.r, cx - 3 + o, y - 3, K.lilac, { align: 'right' }); this.t8(r.n, cx + 4 + o, y - 3, K.white); } else { this.t8(r.r.slice(0, m), cx - 3, y - 3, K.lilac, { align: 'right' }); this.t8(r.n.slice(0, m), cx + 4, y - 3, K.white); } }
+      });
+    }
     G.restore();
-  }
-  // luna que sube
-  const mp = clamp((p - 0.6) / 0.38, 0, 1);
-  if (mp > 0) { const mx = W * 0.16 + W * 0.05 * mp, my = hz - 6 - 92 * Math.sin(mp * Math.PI / 2); withAlpha(Math.min(1, mp * 4), () => { circ('rgba(190,200,255,0.16)', mx, my, 22); circ('#eef0ff', mx, my, 11); circ('rgba(150,155,200,0.55)', mx - 3, my - 2, 2.6); circ('rgba(150,155,200,0.45)', mx + 4, my + 3, 1.8); }); }
-  // nubes largas
-  for (let i = 0; i < 5; i++) { const x = ((i * 137 + 40 - sec * (2 + i * 0.5)) % (W + 140) + W + 140) % (W + 140) - 70, y = 20 + (i * 23) % 70, c = mix(mix(0xffffff, low, 0.35 + p * 0.6), 0x0a0826, night * 0.85); withAlpha(0.55, () => { G.fillStyle = css(c); G.beginPath(); G.ellipse(x, y, 34, 3.2, 0, 0, 7); G.ellipse(x + 12, y - 3, 18, 3.4, 0, 0, 7); G.fill(); }); }
-  // cabo a lo lejos, con las luces del pueblo de noche
-  const cape = mix(mix(mid, 0x2a1c48, 0.55), 0x05040f, night * 0.7);
-  path(css(cape), [0, hz, 0, hz - 15, W * 0.06, hz - 19, W * 0.13, hz - 9, W * 0.2, hz - 13, W * 0.3, hz - 3, W * 0.36, hz]);
-  if (night > 0) for (let i = 0; i < 34; i++) { const x = (i * 29.3) % (W * 0.3), y = hz - 2 - ((i * 7.7) % 9); withAlpha(night * (0.6 + 0.4 * Math.sin(sec * 2 + i * 3)), () => fill(i % 4 ? '#ffd27a' : '#7ae8ff', x, y, 1, 1)); }
-  // mar y reflejos
-  const sg2 = G.createLinearGradient(0, hz, 0, rd); sg2.addColorStop(0, css(mix(sea, low, 0.45))); sg2.addColorStop(1, css(sea)); fill(sg2, 0, hz, W, rd - hz);
-  const rx = night > 0.6 ? W * 0.16 + W * 0.05 * mp : sx, rc = night > 0.6 ? '#cfd8ff' : css(mix(0xfff0b0, 0xff7a68, sp));
-  for (let i = 0; i < 17; i++) { const y = hz + 1.5 + i * 2.8, wd = (7 + i * 2.1) * (0.6 + 0.4 * Math.sin(sec * 2.3 + i * 1.7)); withAlpha(0.75 - i * 0.032, () => fill(rc, rx - wd / 2 + Math.sin(sec * 1.4 + i) * 3, y, wd, 1)); }
-  for (let i = 0; i < 46; i++) { const y = hz + 3 + (i * 11.3) % (rd - hz - 6), x = ((i * 61.7 - sec * (3 + (y - hz) * 0.25)) % W + W) % W; withAlpha(0.22, () => fill('#fff', x, y, 3 + (y - hz) * 0.12, 0.7)); }
-  // baranda, camino y líneas que pasan
-  fill(css(mix(road, 0xffffff, 0.22)), 0, rd - 2, W, 2); fill(css(road), 0, rd, W, H - rd); fill(css(mix(road, 0x000000, 0.3)), 0, H - 12, W, 12);
-  for (let x = -((sec * 26) % 22); x < W; x += 22) fill(css(mix(road, 0xffffff, 0.25)), x, rd - 7, 1.5, 6);
-  fill(css(mix(road, 0xffffff, 0.3)), 0, rd - 7, W, 1);
-  for (let x = -((sec * 90) % 40); x < W; x += 40) fill(css(mix(0xffe27a, 0x8a7ab0, night * 0.5)), x, 199, 20, 2);
-  // palmeras al costado de la ruta (silueta)
-  const pc = css(mix(mix(mid, 0x140a24, 0.82), 0x020106, night));
-  for (let i = 0; i < Math.ceil(W / 150) + 1; i++) {
-    const span = (Math.ceil(W / 150) + 1) * 150, x = ((i * 150 + 60 - sec * 34) % span + span) % span - 50, ht = 62 + (i * 37) % 26, bx = x, tx = x + 9, ty = rd - ht;
-    G.strokeStyle = pc; G.lineWidth = 3; G.beginPath(); G.moveTo(bx, rd + 2); G.quadraticCurveTo(bx - 3, rd - ht * 0.5, tx, ty); G.stroke();
-    const sway = Math.sin(sec * 1.1 + i) * 2;
-    for (const [dx, dy] of [[-27, 7], [-22, -8], [-6, -17], [14, -14], [27, -3], [23, 12]]) { G.fillStyle = pc; G.beginPath(); G.moveTo(tx, ty); G.quadraticCurveTo(tx + dx * 0.55, ty + dy - 7 + sway * 0.3, tx + dx + sway, ty + dy); G.quadraticCurveTo(tx + dx * 0.5, ty + dy + 1, tx, ty + 3); G.fill(); }
-    circ(pc, tx, ty + 2, 3);
-  }
-  // el descapotable
-  const cx = Math.round(W * 0.5 - 92 + Math.sin(sec * 0.21) * 16), cy = 207 + Math.sin(sec * 9) * 0.5;
-  withAlpha(0.35, () => { G.fillStyle = '#000'; G.beginPath(); G.ellipse(cx + 32, 214, 40, 3, 0, 0, 7); G.fill(); });
-  if (night > 0) { const hl = G.createLinearGradient(cx + 66, 0, cx + 150, 0); hl.addColorStop(0, 'rgba(255,240,170,' + 0.55 * night + ')'); hl.addColorStop(1, 'rgba(255,240,170,0)'); path(hl, [cx + 64, cy - 8, cx + 150, cy - 18, cx + 150, cy + 8, cx + 64, cy - 3]); }
-  const dark = '#150c26';
-  circ(dark, cx + 24, cy - 21, 4.6); path(dark, [cx + 19, cy - 14, cx + 29, cy - 17, cx + 32, cy - 10, cx + 19, cy - 10]);   // quien maneja
-  circ(dark, cx + 14, cy - 19, 4); path(dark, [cx + 10, cy - 21, cx + 11, cy - 27, cx + 14, cy - 22]); path(dark, [cx + 15, cy - 22, cx + 18, cy - 27, cx + 19, cy - 21]);   // y el gato
-  path(css(mix(0xff3a86, 0x7a1e68, night * 0.6)), [cx - 2, cy, cx - 2, cy - 9, cx + 6, cy - 12, cx + 34, cy - 12, cx + 40, cy - 19, cx + 42, cy - 12, cx + 62, cy - 10, cx + 68, cy - 6, cx + 68, cy]);
-  fill(css(mix(0xffa0c8, 0x8a4a90, night * 0.6)), cx - 1, cy - 9, 68, 1.4); fill('#ff5a3c', cx - 2, cy - 8, 3, 3); fill('#fff4b0', cx + 65, cy - 7, 3, 3);
-  G.strokeStyle = 'rgba(200,240,255,0.85)'; G.lineWidth = 1.2; G.beginPath(); G.moveTo(cx + 40, cy - 19); G.lineTo(cx + 34, cy - 12); G.stroke();
-  for (const wx of [cx + 11, cx + 53]) { circ('#0a0612', wx, cy + 1, 6.4); circ('#c8c4e0', wx, cy + 1, 2.8); G.strokeStyle = '#3a3458'; G.lineWidth = 0.9; for (let k = 0; k < 3; k++) { const a = sec * 14 + k * 2.09; G.beginPath(); G.moveTo(wx, cy + 1); G.lineTo(wx + Math.cos(a) * 2.8, cy + 1 + Math.sin(a) * 2.8); G.stroke(); } }
-}
+  },
+  // las estrellas son nombres: salen del fondo del cielo y pasan de largo
+  names3(t, cx) {
+    const vy = 62, life = 1.9; withAlpha(clamp((t - this.b(CR_T.stars) + 0.6) / 1.2, 0, 1) * clamp((this.b(CR_T.party) - t) / 0.8, 0, 1) * (Q === 1 ? 0 : 0.42), () => { const g = G.createLinearGradient(0, 0, 0, 132); g.addColorStop(0, 'rgba(6,3,20,1)'); g.addColorStop(0.75, 'rgba(6,3,20,0.7)'); g.addColorStop(1, 'rgba(6,3,20,0)'); this.fill(g, 0, 0, W, 132); });
+    for (const S of this.stars) {
+      const hw = (Q >= 2 ? M9.w(S.s, 17) : textW(S.s)) / 2 + 6;
+      if (t < S.t0 || t > S.t1 + life) continue; const N = S.names, dt = (S.t1 - S.t0) / N.length; let i = Math.max(0, Math.floor((t - life - S.t0) / dt)); const e = Math.min(N.length - 1, Math.floor((t - S.t0) / dt));
+      for (; i <= e; i++) {
+        const n = N[i], u = (t - n.t) / life; if (u < 0 || u > 1) continue; const z = 1 / (1.06 - u), x = cx + Math.cos(n.a) * n.r * z * W * 0.075, y = vy + Math.sin(n.a) * n.r * z * 13; if (y < -6 || y > 124 || x < -30 || x > W + 30) continue;
+        const px = Math.min(15, 1.6 + z * 1.15), a = clamp(u * 5, 0, 1) * clamp((124 - y) / 16, 0, 1); if (px < 3.4 || (Math.abs(x - cx) < hw + n.s.length * px * 0.2 && Math.abs(y - vy) < 17)) { withAlpha(a, () => this.fill(n.c, x, y, 1, 1)); continue; }
+        withAlpha(a, () => { if (Q >= 2) { M9.font(px); G.fillStyle = col(n.c); G.textAlign = 'center'; G.fillText(n.s, x, y + px * 0.35); G.textAlign = 'left'; } else if (px > 5 && i % 2 === 0) this.t8(n.s, Math.round(x), Math.round(y) - 3, n.c, { align: 'center' }); else this.fill(n.c, Math.round(x) - 1, Math.round(y), 2, 1); });
+      }
+      if (t < S.t1) { const k = clamp((t - S.t0) / 0.22, 0, 1), n = Math.min(S.n, 1 + Math.floor((t - S.t0) / dt)); withAlpha(Math.min(k, clamp((S.t1 - t) / 0.16, 0, 1)), () => { this.tx(S.s, cx, vy - 6 + (1 - k) * 8, Q >= 2 ? 17 : 6, K.gold, { al: 'c', out: 2.4, maxW: W - 20 }); this.tx(S.clones ? String(n).padStart(3, '0') + ' / ' + S.n : 'x' + n, cx, vy + 9, Q >= 2 ? 11 : 6, K.white, { al: 'c', out: 2 }); }); }
+    }
+  },
+};
+WIDE_UI.add('ending');
 
 // ---------- la escena ----------
 Scenes.ending = {
@@ -13463,7 +13728,7 @@ Scenes.ending = {
     Juke.stopForGame();
     this.t = 0; this.sec = 0; this.vvA = 0; vvFrame.cv = null; this.unlocked = false;
     this.clk = 0; this.mt = 0; this.stuck = 0; this.ask = 0; this.roll = null; this.rk = '';
-    this.hidden = false; this.menu = !!(arg && arg.menu);
+    this.hidden = false; this.menu = !!(arg && arg.menu); if (Q >= 1) { CR.key = ''; Ptr.init(); Ptr.click = false; CineTouch.on(); }
     if (!this.back) {
       if (!UNLOCK4) { UNLOCK4 = true; Store.set('prophecy_unlock4', true); this.unlocked = true; }
       this.hidden = !DEBUG_UNLOCKED; DEBUG_UNLOCKED = true; Store.set('prophecy_hidden', true);   // terminar el juego abre el MENÚ OCULTO
@@ -13473,7 +13738,7 @@ Scenes.ending = {
     Music.play('ending', true); if (Music.el) Music.el.loop = false;   // suena una sola vez, entero
   },
   out() { Music.stop(); if (this.back) go(this.back, 'keep'); else { World.setBit(8); go('title'); } },
-  leave() { if (Music.el) Music.el.loop = true; },
+  leave() { if (Music.el) Music.el.loop = true; CineTouch.off(); },
   dur() { return Music.dur('ending') || 243; },
   // el reloj de los créditos es el del tema; si no suena (sin audio), corre solo
   tick() {
@@ -13482,11 +13747,11 @@ Scenes.ending = {
     else if (++this.stuck > (this.clk > 0.5 ? 30 : 360)) this.clk += 1 / 60;
   },
   update() {
-    beatMenus('ending'); this.t++; if (!this.menu) this.tick();
-    if (this.sec) { this.sec++; if ((this.sec > 40 && Input.m('ok')) || (this.menu && this.sec > 900)) this.out(); return; }
+    beatMenus('ending'); this.t++; if (!this.menu) this.tick(); const a_ = Q >= 1 && Ptr.take(), b_ = Q >= 1 && CineTouch.take(), hit = Input.m('ok') || a_ || b_;
+    if (this.sec) { this.sec++; if ((this.sec > 40 && hit) || (this.menu && this.sec > 900)) this.out(); return; }
     if (this.ask > 0) this.ask--;
     // v0.38: en pleno tema hacen falta dos toques para salir (así no se corta sin querer)
-    if (this.t > 240 && Input.m('ok')) {
+    if (this.t > 240 && hit) {
       if (this.clk < this.dur() - 9 && !this.ask) { this.ask = 180; Sound.play('sel'); return; }
       // v0.34: al apretar para volver, primero el mensaje del SECRETO en el medio de la pantalla
       if (this.unlocked || this.hidden) { this.sec = 1; Sound.play('oneup'); } else this.out();
@@ -13499,14 +13764,23 @@ Scenes.ending = {
   },
   drawWorld() {
     if (Q === 0) { titleBG(GT); return; }   // 4 bits queda como estaba
-    G.imageSmoothingEnabled = true;
-    crCoast(clamp(this.clk / (this.dur() - 6), 0, 1), this.clk);
-    // franja suave para que se lean los nombres
-    const bw = Math.min(W, 272), x = (W - bw) / 2, gr = G.createLinearGradient(x, 0, x + bw, 0);
-    gr.addColorStop(0, 'rgba(8,3,24,0)'); gr.addColorStop(0.14, 'rgba(8,3,24,0.42)'); gr.addColorStop(0.86, 'rgba(8,3,24,0.42)'); gr.addColorStop(1, 'rgba(8,3,24,0)');
-    G.fillStyle = gr; G.fillRect(x, 0, bw, H);
+    if (this.menu) { this.fill0(); return; }
+    CR.world(this.clk, this.dur());
   },
+  fill0() { G.fillStyle = '#000'; G.fillRect(0, 0, W, H); },
   drawUI() {
+    if (Q === 0) { narrowUI(() => this.drawOld()); return; }
+    if (this.menu && !this.sec) return;
+    const D = this.dur(), tt = this.clk, cx = W / 2, en = OPT.lang === 'en'; if (!this.menu) CR.ui(tt, D);
+    // FIN, entre los fuegos artificiales, y al final la presentación de Vestidor Violeta del arranque
+    const f0 = CR.b(CR_T.fin); if (!this.menu && tt > f0) { const im = preImg(en ? 'ui/fin_en' : 'ui/fin_es'), k = clamp((tt - f0) / 0.5, 0, 1), a = 1 - Math.pow(1 - k, 3); if (im) { const fw = (en ? 200 : 122) * (1.5 - 0.5 * a), fh = fw * im.naturalHeight / im.naturalWidth; G.imageSmoothingEnabled = Q >= 2; withAlpha(a, () => G.drawImage(im, cx - fw / 2, 48 - fh / 2, fw, fh)); } else text(t('end'), cx, 40, K.gold, { align: 'center', scale: 3, shadow: K.rust }); }
+    if (!this.menu && tt > D - 2.6) { this.vvA = Math.min(1, this.vvA + 1 / 50); const fr = vvFrame(); if (fr) withAlpha(this.vvA, () => G.drawImage(fr, 0, 0, W, H)); }
+    if (this.sec) { this.secret(); return; }
+    if (this.ask) CR.tx(Touch.on ? (en ? 'TAP AGAIN TO SKIP' : 'TOCÁ OTRA VEZ PARA SALIR') : en ? 'PRESS AGAIN TO SKIP' : 'APRETÁ OTRA VEZ PARA SALIR', cx, 217, Q >= 2 ? 10 : 6, K.gold, { al: 'c' });
+    else if (tt >= D - 1.2) CR.tx(t(Touch.on ? 'pressTouch' : 'pressStart'), cx, 215, Q >= 2 ? 10 : 6, K.lav, { al: 'c' });
+  },
+  // 4 bits: el rodillo de siempre
+  drawOld() {
     if (this.menu && !this.sec) return;
     const { rows, h } = this.sheet(), cx = W / 2, D = this.dur(), en = OPT.lang === 'en';
     const P = World.players, finOff = 70 + h + 16 + P.length * 11 + 60, finH = 70;
@@ -13532,8 +13806,12 @@ Scenes.ending = {
     const fy = y0 + finOff; if (fy < H) fin(fy, 1);
     // en los últimos segundos, la presentación de Vestidor Violeta del arranque
     if (this.clk > D - 8) { this.vvA = Math.min(1, this.vvA + 1 / 60); const fr = vvFrame(); if (fr) withAlpha(this.vvA, () => G.drawImage(fr, 0, 0, W, H)); }
-    if (this.sec) {   // v0.34: el secreto, solo y en el medio, después de los créditos
-      const a = clamp(this.sec / 20, 0, 1), lines = [];
+    if (this.sec) { this.secret(); return; }
+    if (this.ask) text(en ? 'PRESS AGAIN TO SKIP' : 'APRETÁ OTRA VEZ PARA SALIR', cx, 214, K.gold, { align: 'center', shadow: true });
+    else if (this.clk >= D - 1.5 || (this.t > 240 && this.t < 540)) text(t('pressStart'), cx, 214, K.lav, { align: 'center', shadow: true });
+  },
+  secret() {   // v0.34: el secreto, solo y en el medio, después de los créditos
+      const cx = W / 2, a = clamp(this.sec / 20, 0, 1), lines = [];
       if (this.unlocked) lines.push([t('unlock4'), K.lime]);
       if (this.hidden) lines.push([t('debugUnlocked'), K.gold]);
       withAlpha(a * 0.82, () => rect(0, 0, W, H, K.black));
@@ -13543,14 +13821,10 @@ Scenes.ending = {
         lines.forEach(([m, c], j) => text(m, cx, ys + j * 18, GT % 20 < 12 ? c : K.white, { align: 'center', shadow: true, scale: m.length * 12 < W - 8 ? 2 : 1 }));
       });
       if (this.sec > 40) text(t('pressStart'), cx, 210, K.lav, { align: 'center', shadow: true });
-      return;
-    }
-    if (this.ask) text(en ? 'PRESS AGAIN TO SKIP' : 'APRETÁ OTRA VEZ PARA SALIR', cx, 214, K.gold, { align: 'center', shadow: true });
-    else if (this.clk >= D - 1.5 || (this.t > 240 && this.t < 540)) text(t('pressStart'), cx, 214, K.lav, { align: 'center', shadow: true });
   },
 };
 
-const PRELOAD_LIST = ["bg/v1/beach_far.webp", "bg/v1/beach_floor.webp", "bg/v1/beach_mid.webp", "bg/v1/bridge_far.webp", "bg/v1/bridge_floor.webp", "bg/v1/bridge_mid.webp", "bg/v1/china_far.webp", "bg/v1/china_floor.webp", "bg/v1/china_mid.webp", "bg/v1/command_far.webp", "bg/v1/command_floor.webp", "bg/v1/command_mid.webp", "bg/v1/core_far.webp", "bg/v1/core_floor.webp", "bg/v1/core_mid.webp", "bg/v1/docks_far.webp", "bg/v1/docks_floor.webp", "bg/v1/docks_mid.webp", "bg/v1/dome_far.webp", "bg/v1/dome_floor.webp", "bg/v1/dome_mid.webp", "bg/v1/factory_far.webp", "bg/v1/factory_floor.webp", "bg/v1/factory_mid.webp", "bg/v1/fg/city_0.webp", "bg/v1/fg/city_1.webp", "bg/v1/fg/city_2.webp", "bg/v1/fg/city_3.webp", "bg/v1/fg/city_4.webp", "bg/v1/fg/city_5.webp", "bg/v1/fg/ind_0.webp", "bg/v1/fg/ind_1.webp", "bg/v1/fg/ind_2.webp", "bg/v1/fg/ind_3.webp", "bg/v1/fg/ind_4.webp", "bg/v1/fg/ind_5.webp", "bg/v1/fg/scifi_0.webp", "bg/v1/fg/scifi_1.webp", "bg/v1/fg/scifi_2.webp", "bg/v1/fg/scifi_3.webp", "bg/v1/fg/scifi_4.webp", "bg/v1/fg/scifi_5.webp", "bg/v1/fg/sea_0.webp", "bg/v1/fg/sea_1.webp", "bg/v1/fg/sea_2.webp", "bg/v1/fg/sea_3.webp", "bg/v1/fg/sea_4.webp", "bg/v1/fg/under_0.webp", "bg/v1/fg/under_1.webp", "bg/v1/fg/under_2.webp", "bg/v1/fg/under_3.webp", "bg/v1/fg/under_4.webp", "bg/v1/fg/under_5.webp", "bg/v1/platform_far.webp", "bg/v1/platform_floor.webp", "bg/v1/platform_mid.webp", "bg/v1/props/acunit.webp", "bg/v1/props/antenna.webp", "bg/v1/props/barrel.webp", "bg/v1/props/barrier.webp", "bg/v1/props/bin.webp", "bg/v1/props/buoyf.webp", "bg/v1/props/capsule.webp", "bg/v1/props/chimney.webp", "bg/v1/props/cone.webp", "bg/v1/props/cooler.webp", "bg/v1/props/crate.webp", "bg/v1/props/cryo.webp", "bg/v1/props/crystal.webp", "bg/v1/props/debris.webp", "bg/v1/props/dimsum.webp", "bg/v1/props/drum.webp", "bg/v1/props/duck.webp", "bg/v1/props/fcrate.webp", "bg/v1/props/gas.webp", "bg/v1/props/greenbin.webp", "bg/v1/props/lampstand.webp", "bg/v1/props/lifebox.webp", "bg/v1/props/lobster.webp", "bg/v1/props/lounger.webp", "bg/v1/props/mcrate.webp", "bg/v1/props/newsbox.webp", "bg/v1/props/payphone.webp", "bg/v1/props/pod.webp", "bg/v1/props/satf.webp", "bg/v1/props/server.webp", "bg/v1/props/sludge.webp", "bg/v1/props/terminal.webp", "bg/v1/props/toxic.webp", "bg/v1/props/umbrella.webp", "bg/v1/props/vase.webp", "bg/v1/props/vending.webp", "bg/v1/props/w_bat.webp", "bg/v1/props/w_bottle.webp", "bg/v1/props/w_pipe.webp", "bg/v1/props/w_plank.webp", "bg/v1/ps1tex.webp", "bg/v1/roofs_far.webp", "bg/v1/roofs_floor.webp", "bg/v1/roofs_mid.webp", "bg/v1/sewer_far.webp", "bg/v1/sewer_floor.webp", "bg/v1/sewer_mid.webp", "bg/v1/ship_far.webp", "bg/v1/ship_floor.webp", "bg/v1/ship_mid.webp", "bg/v1/space_far.webp", "bg/v1/space_floor.webp", "bg/v1/space_mid.webp", "bg/v1/subway_far.webp", "bg/v1/subway_floor.webp", "bg/v1/subway_mid.webp", "bg/v1/surf_far.webp", "bg/v1/surf_floor.webp", "bg/v1/surf_mid.webp", "bg/v1/title_far.webp", "bg/v1/title_mid.webp", "bg/v1/ui/bar.webp", "bg/v1/ui/fin_en.webp", "bg/v1/ui/fin_es.webp", "bg/v1/ui/kind_disco.webp", "bg/v1/ui/kind_gede.webp", "bg/v1/ui/kind_gun.webp", "bg/v1/ui/kind_invest.webp", "bg/v1/ui/kind_normal.webp", "bg/v1/ui/kind_track.webp", "bg/v1/ui/logo.webp", "bg/v1/ui/logo90.webp", "bg/v1/ui/mantrixa.webp", "bg/v1/ui/panel.webp", "bg/v1/ui/vv_emblem.webp", "sprites/w1/gunhud_sp.webp", "sprites/w1/gunw_sp.webp", "sprites/w1/t_abuela_sp.webp", "sprites/w1/t_cocinero_sp.webp", "sprites/w1/t_drone_32_sp.webp", "sprites/w1/t_drone_sp.webp", "sprites/w1/t_flood_32_sp.webp", "sprites/w1/t_flood_sp.webp", "sprites/w1/t_ladron_sp.webp", "sprites/w1/t_paloma_sp.webp", "sprites/w1/t_pibe_sp.webp", "sprites/w1/t_probe_32_sp.webp", "sprites/w1/t_probe_sp.webp", "sprites/w1/t_rat_32_sp.webp", "sprites/w1/t_rat_sp.webp", "sprites/w1/t_ratita_sp.webp", "sprites/w1/t_ufoctl_32_sp.webp", "sprites/w1/t_ufoctl_sp.webp", "lore/m90/i8.webp", "lore/m90/i7.webp", "lore/v40/i1.webp", "lore/v40/m_gede.webp", "sel/v11/gata_cover.webp", "sel/v11/gata_win.webp", "sel/v11/gato_cover.webp", "sel/v11/gato_win.webp", "sel/v11/humana_cover.webp", "sel/v11/humana_win.webp", "sel/v11/humano_cover.webp", "sel/v11/humano_win.webp", "sel/v11/palmera_cover.webp", "sel/v11/palmera_win.webp", "sel/v11/palmero_cover.webp", "sel/v11/palmero_win.webp", "sel/v11/tacha_cover.webp", "sel/v11/tacha_win.webp", "sel/v11/tacho_cover.webp", "sel/v11/tacho_win.webp", "sprites/v11/bosses_x1.webp", "sprites/v11/bosswalk_x1.webp", "sprites/v11/enemies_x1.webp", "sprites/v11/gata_x1.webp", "sprites/v11/gata_x2.webp", "sprites/v11/gato_x1.webp", "sprites/v11/gato_x2.webp", "sprites/v11/humana_x1.webp", "sprites/v11/humana_x2.webp", "sprites/v11/humano_x1.webp", "sprites/v11/humano_x2.webp", "sprites/v11/palmera_x1.webp", "sprites/v11/palmera_x2.webp", "sprites/v11/palmero_x1.webp", "sprites/v11/palmero_x2.webp", "sprites/v11/select_x1.webp", "sprites/v11/select_x2.webp", "sprites/v11/tacha_x1.webp", "sprites/v11/tacha_x2.webp", "sprites/v11/tacho_x1.webp", "sprites/v11/tacho_x2.webp", "sprites/v11/vehicles_x1.webp", "sprites/w36/b_abogado_x1.webp", "sprites/w36/b_antenista_x1.webp", "sprites/w36/b_barrendero_x1.webp", "sprites/w36/b_capataz_x1.webp", "sprites/w36/b_capitan_x1.webp", "sprites/w36/b_cerebro_x1.webp", "sprites/w36/b_conspi_x1.webp", "sprites/w36/b_plomero_x1.webp", "sprites/w36/b_profeta_x1.webp", "sprites/w36/b_salvavidas_x1.webp", "sprites/w36/b_superprofeta_x1.webp", "sprites/w36/b_vagabundo_x1.webp", "sprites/w36/e_bionic_x1.webp", "sprites/w36/e_boomer_x1.webp", "sprites/w36/e_carrier_x1.webp", "sprites/w36/e_grunt2_x1.webp", "sprites/w36/e_grunt_x1.webp", "sprites/w36/e_gunner_x1.webp", "sprites/w36/e_heavy_x1.webp", "sprites/w36/e_hover_x1.webp", "sprites/w36/e_jetalien_x1.webp", "sprites/w36/e_jumper_x1.webp", "sprites/w36/e_knife_x1.webp", "sprites/w36/e_rocket_x1.webp", "sprites/w36/e_roller_x1.webp", "sprites/w36/e_sand_x1.webp", "sprites/w36/e_shuriken_x1.webp", "sprites/w36/e_spear_x1.webp", "sprites/w36/e_super_x1.webp", "sprites/w36/e_sword_x1.webp", "sprites/w36/e_whip_x1.webp", "sprites/w36/e_zapper_x1.webp", "bg/cg71/beach.webp", "bg/cg71/bridge.webp", "bg/cg71/china.webp", "bg/cg71/command.webp", "bg/cg71/core.webp", "bg/cg71/docks.webp", "bg/cg71/dome.webp", "bg/cg71/factory.webp", "bg/cg71/platform.webp", "bg/cg71/roofs.webp", "bg/cg71/sewer.webp", "bg/cg71/ship.webp", "bg/cg71/space.webp", "bg/cg71/subway.webp", "bg/cg71/surf.webp", "bg/nes72.webp", "sprites/v6/e_bionic_cg.webp", "sprites/v6/e_boomer_cg.webp", "sprites/v6/e_carrier_cg.webp", "sprites/v6/e_grunt2_cg.webp", "sprites/v6/e_grunt_cg.webp", "sprites/v6/e_gunner_cg.webp", "sprites/v6/e_heavy_cg.webp", "sprites/v6/e_hover_cg.webp", "sprites/v6/e_jetalien_cg.webp", "sprites/v6/e_jumper_cg.webp", "sprites/v6/e_knife_cg.webp", "sprites/v6/e_rocket_cg.webp", "sprites/v6/e_roller_cg.webp", "sprites/v6/e_sand_cg.webp", "sprites/v6/e_shuriken_cg.webp", "sprites/v6/e_spear_cg.webp", "sprites/v6/e_super_cg.webp", "sprites/v6/e_sword_cg.webp", "sprites/v6/e_whip_cg.webp", "sprites/v6/e_zapper_cg.webp", "sprites/v6/av72_cg.webp", "sprites/v6/obj_cg.webp", "sprites/v6/prop_cg.webp", "sprites/v6/wp_cg.webp", "sprites/v6/al_n8.webp", "sprites/v6/av72_n8.webp", "sprites/v6/bo_n8.webp", "sprites/v6/obj_n8.webp", "sprites/v6/prop_n8.webp", "sprites/v6/wp_n8.webp", "sprites/v6/fx72.webp", "sprites/v6/pj_A.webp", "sprites/v6/pj_C.webp", "sprites/h50/gata_cg.webp", "sprites/h50/gato_cg.webp", "sprites/h50/humana_cg.webp", "sprites/h50/humano_cg.webp", "sprites/h50/palmera_cg.webp", "sprites/h50/palmero_cg.webp", "sprites/h50/tacha_cg.webp", "sprites/h50/tacho_cg.webp", "sprites/h50/gata_n8.webp", "sprites/h50/gato_n8.webp", "sprites/h50/humana_n8.webp", "sprites/h50/humano_n8.webp", "sprites/h50/palmera_n8.webp", "sprites/h50/palmero_n8.webp", "sprites/h50/tacha_n8.webp", "sprites/h50/tacho_n8.webp"];
+const PRELOAD_LIST = ["bg/cr/cr16.webp", "bg/cr/cr32.webp", "bg/cr/cr8.webp", "bg/v1/beach_far.webp", "bg/v1/beach_floor.webp", "bg/v1/beach_mid.webp", "bg/v1/bridge_far.webp", "bg/v1/bridge_floor.webp", "bg/v1/bridge_mid.webp", "bg/v1/china_far.webp", "bg/v1/china_floor.webp", "bg/v1/china_mid.webp", "bg/v1/command_far.webp", "bg/v1/command_floor.webp", "bg/v1/command_mid.webp", "bg/v1/core_far.webp", "bg/v1/core_floor.webp", "bg/v1/core_mid.webp", "bg/v1/docks_far.webp", "bg/v1/docks_floor.webp", "bg/v1/docks_mid.webp", "bg/v1/dome_far.webp", "bg/v1/dome_floor.webp", "bg/v1/dome_mid.webp", "bg/v1/factory_far.webp", "bg/v1/factory_floor.webp", "bg/v1/factory_mid.webp", "bg/v1/fg/city_0.webp", "bg/v1/fg/city_1.webp", "bg/v1/fg/city_2.webp", "bg/v1/fg/city_3.webp", "bg/v1/fg/city_4.webp", "bg/v1/fg/city_5.webp", "bg/v1/fg/ind_0.webp", "bg/v1/fg/ind_1.webp", "bg/v1/fg/ind_2.webp", "bg/v1/fg/ind_3.webp", "bg/v1/fg/ind_4.webp", "bg/v1/fg/ind_5.webp", "bg/v1/fg/scifi_0.webp", "bg/v1/fg/scifi_1.webp", "bg/v1/fg/scifi_2.webp", "bg/v1/fg/scifi_3.webp", "bg/v1/fg/scifi_4.webp", "bg/v1/fg/scifi_5.webp", "bg/v1/fg/sea_0.webp", "bg/v1/fg/sea_1.webp", "bg/v1/fg/sea_2.webp", "bg/v1/fg/sea_3.webp", "bg/v1/fg/sea_4.webp", "bg/v1/fg/under_0.webp", "bg/v1/fg/under_1.webp", "bg/v1/fg/under_2.webp", "bg/v1/fg/under_3.webp", "bg/v1/fg/under_4.webp", "bg/v1/fg/under_5.webp", "bg/v1/platform_far.webp", "bg/v1/platform_floor.webp", "bg/v1/platform_mid.webp", "bg/v1/props/acunit.webp", "bg/v1/props/antenna.webp", "bg/v1/props/barrel.webp", "bg/v1/props/barrier.webp", "bg/v1/props/bin.webp", "bg/v1/props/buoyf.webp", "bg/v1/props/capsule.webp", "bg/v1/props/chimney.webp", "bg/v1/props/cone.webp", "bg/v1/props/cooler.webp", "bg/v1/props/crate.webp", "bg/v1/props/cryo.webp", "bg/v1/props/crystal.webp", "bg/v1/props/debris.webp", "bg/v1/props/dimsum.webp", "bg/v1/props/drum.webp", "bg/v1/props/duck.webp", "bg/v1/props/fcrate.webp", "bg/v1/props/gas.webp", "bg/v1/props/greenbin.webp", "bg/v1/props/lampstand.webp", "bg/v1/props/lifebox.webp", "bg/v1/props/lobster.webp", "bg/v1/props/lounger.webp", "bg/v1/props/mcrate.webp", "bg/v1/props/newsbox.webp", "bg/v1/props/payphone.webp", "bg/v1/props/pod.webp", "bg/v1/props/satf.webp", "bg/v1/props/server.webp", "bg/v1/props/sludge.webp", "bg/v1/props/terminal.webp", "bg/v1/props/toxic.webp", "bg/v1/props/umbrella.webp", "bg/v1/props/vase.webp", "bg/v1/props/vending.webp", "bg/v1/ps1tex.webp", "bg/v1/roofs_far.webp", "bg/v1/roofs_floor.webp", "bg/v1/roofs_mid.webp", "bg/v1/sewer_far.webp", "bg/v1/sewer_floor.webp", "bg/v1/sewer_mid.webp", "bg/v1/ship_far.webp", "bg/v1/ship_floor.webp", "bg/v1/ship_mid.webp", "bg/v1/space_far.webp", "bg/v1/space_floor.webp", "bg/v1/space_mid.webp", "bg/v1/subway_far.webp", "bg/v1/subway_floor.webp", "bg/v1/subway_mid.webp", "bg/v1/surf_far.webp", "bg/v1/surf_floor.webp", "bg/v1/surf_mid.webp", "bg/v1/title_far.webp", "bg/v1/title_mid.webp", "bg/v1/ui/bar.webp", "bg/v1/ui/fin_en.webp", "bg/v1/ui/fin_es.webp", "bg/v1/ui/kind_disco.webp", "bg/v1/ui/kind_gede.webp", "bg/v1/ui/kind_gun.webp", "bg/v1/ui/kind_invest.webp", "bg/v1/ui/kind_normal.webp", "bg/v1/ui/kind_track.webp", "bg/v1/ui/logo.webp", "bg/v1/ui/logo90.webp", "bg/v1/ui/mantrixa.webp", "bg/v1/ui/panel.webp", "bg/v1/ui/vv_emblem.webp", "sprites/w1/gunhud_sp.webp", "sprites/w1/gunw_sp.webp", "sprites/w1/t_abuela_sp.webp", "sprites/w1/t_cocinero_sp.webp", "sprites/w1/t_drone_32_sp.webp", "sprites/w1/t_drone_sp.webp", "sprites/w1/t_flood_32_sp.webp", "sprites/w1/t_flood_sp.webp", "sprites/w1/t_ladron_sp.webp", "sprites/w1/t_paloma_sp.webp", "sprites/w1/t_pibe_sp.webp", "sprites/w1/t_probe_32_sp.webp", "sprites/w1/t_probe_sp.webp", "sprites/w1/t_rat_32_sp.webp", "sprites/w1/t_rat_sp.webp", "sprites/w1/t_ratita_sp.webp", "sprites/w1/t_ufoctl_32_sp.webp", "sprites/w1/t_ufoctl_sp.webp", "lore/m90/i8.webp", "lore/m90/i7.webp", "lore/v40/i1.webp", "lore/v40/m_gede.webp", "sel/v11/gata_cover.webp", "sel/v11/gata_win.webp", "sel/v11/gato_cover.webp", "sel/v11/gato_win.webp", "sel/v11/humana_cover.webp", "sel/v11/humana_win.webp", "sel/v11/humano_cover.webp", "sel/v11/humano_win.webp", "sel/v11/palmera_cover.webp", "sel/v11/palmera_win.webp", "sel/v11/palmero_cover.webp", "sel/v11/palmero_win.webp", "sel/v11/tacha_cover.webp", "sel/v11/tacha_win.webp", "sel/v11/tacho_cover.webp", "sel/v11/tacho_win.webp", "sprites/v11/bosses_x1.webp", "sprites/v11/bosswalk_x1.webp", "sprites/v11/enemies_x1.webp", "sprites/v11/gata_x1.webp", "sprites/v11/gata_x2.webp", "sprites/v11/gato_x1.webp", "sprites/v11/gato_x2.webp", "sprites/v11/humana_x1.webp", "sprites/v11/humana_x2.webp", "sprites/v11/humano_x1.webp", "sprites/v11/humano_x2.webp", "sprites/v11/palmera_x1.webp", "sprites/v11/palmera_x2.webp", "sprites/v11/palmero_x1.webp", "sprites/v11/palmero_x2.webp", "sprites/v11/select_x1.webp", "sprites/v11/select_x2.webp", "sprites/v11/tacha_x1.webp", "sprites/v11/tacha_x2.webp", "sprites/v11/tacho_x1.webp", "sprites/v11/tacho_x2.webp", "sprites/v11/vehicles_x1.webp", "sprites/w36/b_abogado_x1.webp", "sprites/w36/b_antenista_x1.webp", "sprites/w36/b_barrendero_x1.webp", "sprites/w36/b_capataz_x1.webp", "sprites/w36/b_capitan_x1.webp", "sprites/w36/b_cerebro_x1.webp", "sprites/w36/b_conspi_x1.webp", "sprites/w36/b_plomero_x1.webp", "sprites/w36/b_profeta_x1.webp", "sprites/w36/b_salvavidas_x1.webp", "sprites/w36/b_superprofeta_x1.webp", "sprites/w36/b_vagabundo_x1.webp", "sprites/w36/e_bionic_x1.webp", "sprites/w36/e_boomer_x1.webp", "sprites/w36/e_carrier_x1.webp", "sprites/w36/e_grunt2_x1.webp", "sprites/w36/e_grunt_x1.webp", "sprites/w36/e_gunner_x1.webp", "sprites/w36/e_heavy_x1.webp", "sprites/w36/e_hover_x1.webp", "sprites/w36/e_jetalien_x1.webp", "sprites/w36/e_jumper_x1.webp", "sprites/w36/e_knife_x1.webp", "sprites/w36/e_rocket_x1.webp", "sprites/w36/e_roller_x1.webp", "sprites/w36/e_sand_x1.webp", "sprites/w36/e_shuriken_x1.webp", "sprites/w36/e_spear_x1.webp", "sprites/w36/e_super_x1.webp", "sprites/w36/e_sword_x1.webp", "sprites/w36/e_whip_x1.webp", "sprites/w36/e_zapper_x1.webp", "bg/cg71/beach.webp", "bg/cg71/bridge.webp", "bg/cg71/china.webp", "bg/cg71/command.webp", "bg/cg71/core.webp", "bg/cg71/docks.webp", "bg/cg71/dome.webp", "bg/cg71/factory.webp", "bg/cg71/platform.webp", "bg/cg71/roofs.webp", "bg/cg71/sewer.webp", "bg/cg71/ship.webp", "bg/cg71/space.webp", "bg/cg71/subway.webp", "bg/cg71/surf.webp", "bg/nes72.webp", "sprites/v6/e_bionic_cg.webp", "sprites/v6/e_boomer_cg.webp", "sprites/v6/e_carrier_cg.webp", "sprites/v6/e_grunt2_cg.webp", "sprites/v6/e_grunt_cg.webp", "sprites/v6/e_gunner_cg.webp", "sprites/v6/e_heavy_cg.webp", "sprites/v6/e_hover_cg.webp", "sprites/v6/e_jetalien_cg.webp", "sprites/v6/e_jumper_cg.webp", "sprites/v6/e_knife_cg.webp", "sprites/v6/e_rocket_cg.webp", "sprites/v6/e_roller_cg.webp", "sprites/v6/e_sand_cg.webp", "sprites/v6/e_shuriken_cg.webp", "sprites/v6/e_spear_cg.webp", "sprites/v6/e_super_cg.webp", "sprites/v6/e_sword_cg.webp", "sprites/v6/e_whip_cg.webp", "sprites/v6/e_zapper_cg.webp", "sprites/v6/av72_cg.webp", "sprites/v6/obj_cg.webp", "sprites/v6/prop_cg.webp", "sprites/v6/wp_cg.webp", "sprites/v6/al_n8.webp", "sprites/v6/av72_n8.webp", "sprites/v6/bo_n8.webp", "sprites/v6/obj_n8.webp", "sprites/v6/prop_n8.webp", "sprites/v6/wp_n8.webp", "sprites/v6/fx72.webp", "sprites/v6/pj_A.webp", "sprites/v6/pj_C.webp", "sprites/h50/gata_cg.webp", "sprites/h50/gato_cg.webp", "sprites/h50/humana_cg.webp", "sprites/h50/humano_cg.webp", "sprites/h50/palmera_cg.webp", "sprites/h50/palmero_cg.webp", "sprites/h50/tacha_cg.webp", "sprites/h50/tacho_cg.webp", "sprites/h50/gata_n8.webp", "sprites/h50/gato_n8.webp", "sprites/h50/humana_n8.webp", "sprites/h50/humano_n8.webp", "sprites/h50/palmera_n8.webp", "sprites/h50/palmero_n8.webp", "sprites/h50/tacha_n8.webp", "sprites/h50/tacho_n8.webp"];
 const MODELS3D = new Set([]);
 main();
 
