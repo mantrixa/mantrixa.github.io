@@ -240,8 +240,8 @@ function frame(at, k, x, y, s = 1, g = G) { const f = META[at][k]; let im = IMG[
 // ---------- entradas: teclado, mando y táctil ----------
 const ACT = ['left', 'right', 'gas', 'brake', 'hand', 'up', 'down', 'cam', 'prev', 'next', 'bits', 'ok', 'back'];
 const ACTN = { bits: { es: '16 / 32 BITS', en: '16 / 32 BITS' }, left: { es: 'IZQUIERDA', en: 'LEFT' }, right: { es: 'DERECHA', en: 'RIGHT' }, gas: { es: 'ACELERAR', en: 'GAS' }, brake: { es: 'FRENAR', en: 'BRAKE' }, hand: { es: 'FRENO DE MANO', en: 'HANDBRAKE' }, cam: { es: 'CÁMARA', en: 'CAMERA' }, up: { es: 'SUBIR MARCHA', en: 'SHIFT UP' }, down: { es: 'BAJAR MARCHA', en: 'SHIFT DOWN' }, prev: { es: 'RADIO / ANTERIOR', en: 'RADIO / PREVIOUS' }, next: { es: 'RADIO / SIGUIENTE', en: 'RADIO / NEXT' }, ok: { es: 'ACEPTAR', en: 'OK' }, back: { es: 'START / PAUSA', en: 'START / PAUSE' } };
-const DEFK = { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'], up: ['KeyX', 'ShiftLeft'], down: ['KeyZ', 'ControlLeft'], prev: ['KeyQ'], next: ['KeyE'], ok: ['Enter', 'Space'], back: ['Enter', 'Escape', 'KeyP'], hand: ['Space'], cam: ['KeyC', 'KeyV'], bits: ['KeyB'] };
-const DEFP = { left: [14], right: [15], gas: [7, 0], brake: [6], hand: [1], up: [3], down: [2], cam: [12, 11], bits: [8], prev: [4], next: [5], ok: [0, 9], back: [9] };
+const DEFK = { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'], up: ['KeyX', 'ShiftLeft'], down: ['KeyZ', 'ControlLeft'], prev: ['KeyQ'], next: ['KeyE'], ok: ['Enter', 'Space'], back: ['Enter', 'Escape', 'KeyP'], hand: ['Space'], cam: ['KeyC'], bits: ['KeyB'] };
+const DEFP = { left: [14], right: [15], gas: [7, 0], brake: [6], hand: [1], up: [3], down: [2], cam: [11], bits: [8], prev: [4], next: [5], ok: [0, 9], back: [9] };
 const PADX = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'VIEW', 'MENU', 'L3', 'R3', '↑', '↓', '←', '→', 'XBOX'], PADS = ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'SHARE', 'OPTIONS', 'L3', 'R3', '↑', '↓', '←', '→', 'PS', 'PANEL'];
 let PADN = PADX;   // nombres del mando que está enchufado
 Object.assign(FONT, { '✕': ['#...#', '.#.#.', '..#..', '..#..', '..#..', '.#.#.', '#...#'], '○': ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], '□': ['#####', '#...#', '#...#', '#...#', '#...#', '#...#', '#####'], '△': ['..#..', '..#..', '.#.#.', '.#.#.', '#...#', '#...#', '#####'] });
@@ -255,7 +255,7 @@ function padBtns(p) {
 const In = {
   K: Object.assign({}, DEFK, Store.get('keys', {})), P: Object.assign({}, DEFP, Store.get('pad', {})), held: new Set(), edge: new Set(), now: {}, was: {}, ax: 0, pad: null, dev: 'key', typed: '', fingers: 0, last: null, lastPad: -1, touch: { l: 0, r: 0, b: 0, x: 0 }, tap: null, mrep: {}, padWas: [],
   init() {
-    { const s = Store.get('pad', {}); if (s.cam && !s.bits && s.cam.includes(8)) this.P.cam = DEFP.cam; }   // SELECT ahora cambia los bits
+    { const s = Store.get('pad', {}); if (s.cam && ((!s.bits && s.cam.includes(8)) || String(s.cam) === '12,11')) this.P.cam = DEFP.cam; if (String(Store.get('keys', {}).cam) === 'KeyC,KeyV') this.K.cam = DEFK.cam; }   // SELECT ahora cambia los bits
     addEventListener('keydown', e => { if (e.repeat) { if (/Arrow|Space/.test(e.code)) e.preventDefault(); return; } this.dev = 'key'; this.held.add(e.code); this.edge.add(e.code); this.last = e.code; if (/^[a-z]$/i.test(e.key)) this.typed = (this.typed + e.key.toUpperCase()).slice(-12); if (/Arrow|Space|Enter/.test(e.code)) e.preventDefault(); Snd.unlock(); });
     addEventListener('keyup', e => this.held.delete(e.code)); addEventListener('blur', () => { this.held.clear(); Scene.cur?.blur?.(); });
     const cv = $('pantalla'), pt = e => { const r = cv.getBoundingClientRect(), d = View.dpr; return [((e.clientX - r.left) * d - View.x) / View.s, ((e.clientY - r.top) * d - View.y) / View.s]; };

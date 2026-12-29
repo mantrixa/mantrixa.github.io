@@ -90,14 +90,15 @@ const Bits = {
   at() { const c = Scene.cur; if (this.off() || c === Split || c === Ver || c === Disco || (c === Race && (H < 200 || c.pr || c.demo))) return null; if (c === Race) return [89, 3]; const x = c.bitx?.(); return [x ?? W - 60, 3]; },
   pads() { let v = 0; for (const p of [...(navigator.getGamepads ? navigator.getGamepads() : [])]) if (p && p.connected) { const b = padBtns(p), on = In.P.bits.some(k => b[k] > .35); if (on && !this.was[p.index]) v = 1; this.was[p.index] = on; } return v; },
   tick() {
+    Vista.corre();
     if (this.t > 0 && ++this.t > this.N) this.t = 0; if (this.msg > 0) this.msg--; const pad = this.pads(); if (this.off()) { this.wait = -1; return; } const q = this.at(), tap = q && In.tapIn(q[0] - 3, 0, 62, 24); if (tap) In.tap = null;
     if (tap || pad || (Scene.cur !== Nick && !(Scene.cur === Name) && In.K.bits.some(k => In.edge.has(k)))) { if (this.wait >= 0) this.wait = -1; else if (!this.t) this.ask(this.now() ? 0 : 1); } if (this.wait >= 0 && this.ready(this.wait)) this.go(this.wait);
   },
-  ready(i) { const b = Gfx.bank(i), r = this.race(); return r ? Gfx.ready(b, r.keys()) : b.up && !!b.IMG.m_titulo; },
+  ready(i) { const b = Gfx.bank(i), r = this.race(); return r ? Gfx.ready(b, r.keys()) : b.up && !!b.IMG.m_titulo && (this.fz === i || [...Vista.U].every(k => b.IMG[k])); },
   ask(i) {
-    if (this.ready(i)) return this.go(i); this.wait = i; Snd.play('sel'); const b = Gfx.bank(i), r = this.race(); Gfx.load(null, b).then(() => (r ? Gfx.floor(WORLD, b).then(() => r.keys().forEach(k => ['bg_', 'n_', 'p_'].forEach(p => loadImg(p + k, 'png', b).catch(() => {})))) : 0)).catch(() => { if (this.wait === i) { this.wait = -1; Snd.play('back'); } });
+    if (this.ready(i)) return this.go(i); this.wait = i; Snd.play('sel'); const b = Gfx.bank(i), r = this.race(); Gfx.load(null, b).then(() => (r ? Gfx.floor(WORLD, b).then(() => r.keys().forEach(k => ['bg_', 'n_', 'p_'].forEach(p => loadImg(p + k, 'png', b).catch(() => {})))) : Promise.all([...Vista.U].map(k => loadImg(k, 'png', b).catch(() => {}))).then(() => { this.fz = i; }))).catch(() => { if (this.wait === i) { this.wait = -1; Snd.play('back'); } });
   },
-  go(i) { this.wait = -1; this.i = i; biG.drawImage(buf, 0, 0); OPT.gfx = i; saveOpt(); const r = this.race(); Gfx.set(i); r?.restyle(i); this.t = 1; this.N = Scene.cur === Race || Scene.cur === Split ? 24 : 34; this.msg = 70; Snd.play('bits'); },
+  fz: -1, go(i) { this.wait = -1; this.fz = -1; this.i = i; biG.drawImage(buf, 0, 0); OPT.gfx = i; saveOpt(); const r = this.race(); Gfx.set(i); r?.restyle(i); this.t = 1; this.N = Scene.cur === Race || Scene.cur === Split ? 24 : 34; this.msg = 70; Snd.play('bits'); },
   // ficha con patitas
   pill(x, y) { const i = this.now(), s = BITN[i] + ' BITS', c = i ? 0x40e8ff : 0xffc030; for (let k = 0; k < 7; k++) { box(x + 5 + k * 7, y - 1, 3, 1, i ? 0x90f4ff : 0xffe090); box(x + 5 + k * 7, y + 14, 3, 1, i ? 0x90f4ff : 0xffe090); } plate(x, y, 56, 14, c, .9); if (this.msg > 0 && this.msg % 12 < 6) { G.strokeStyle = '#ffffff'; G.strokeRect(x + .5, y + .5, 55, 13); } text(s, x + 28, y + 4, this.msg > 0 && this.msg % 12 < 6 ? c : 0xffffff, { a: 'c' }); },
   draw() {
