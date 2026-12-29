@@ -126,6 +126,11 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);back
     <div id="perillas"></div>
   </section>
   <section>
+    <h3>Instrucciones del bot</h3>
+    <p>El texto que le dice a la IA cómo ser y cómo contestarte.</p>
+    <div class="bots"><button class="sec" id="bInstr">Editar instrucciones</button></div>
+  </section>
+  <section>
     <h3>Dónde están</h3>
     <label>Etapa<select data-k="etapa"></select></label>
     <label>Escena<select data-k="escena"></select></label>
@@ -194,10 +199,19 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);back
   </section>
 </div></div>
 
+<div class="hoja" id="hInstr" role="dialog" aria-label="Instrucciones del bot" hidden><div>
+  <div class="tope"><h2>Instrucciones</h2><button class="sec" id="bCerrarInstr">Volver</button></div>
+  <p class="ayuda">Lo que va entre llaves, como {nombre} o {pasion}, se completa solo con la ficha y las perillas.</p>
+  <label>Texto<textarea class="g" id="instr" rows="18" spellcheck="false"></textarea></label>
+  <div class="bots"><button class="pri" id="bAplicarInstr">Aplicar</button><button class="sec" id="bResetInstr">Reset</button></div>
+  <p class="ok" id="instrOk" role="status"></p>
+  <section style="margin-top:16px"><h3>Límites fijos</h3><p>Se suman siempre al final y no se editan.</p><p id="fijo" style="white-space:pre-wrap;margin-top:10px"></p></section>
+</div></div>
+
 <div class="hoja" id="hCoach" role="dialog" aria-label="Cómo voy" hidden><div>
   <div class="tope"><h2>¿Cómo voy?</h2><button class="pri" id="bCerrarCoach">Volver</button></div>
   <div id="consejo"></div>
 </div></div>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

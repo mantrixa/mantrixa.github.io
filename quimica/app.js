@@ -81,42 +81,53 @@ function calor(p) {
   if (p <= 9) return 'Muy encendida: besos profundos, piel, respiración, urgencia, decir sin vueltas cuánto lo desea.';
   return 'Intensidad máxima: deseo desbordado, dicho con todas las ganas, hasta el borde mismo del corte de escena.';
 }
-function sistema() {
-  const esc = f.escena === 'libre' ? (f.escenaLibre || 'Una charla a solas.') : ESCENAS[f.escena][1];
-  return `Interpretás a ${f.nombre}, un personaje de ficción adulto, en un juego de rol romántico. Quien te escribe usa esto para practicar cómo pasar de una amistad a una relación. Nunca escribas por él.
+// Lo que se edita desde la app. Las {llaves} se completan con la ficha y las perillas.
+const PLANTILLA = `Interpretás a {nombre}, un personaje de ficción adulto, en un juego de rol romántico. Quien te escribe usa esto para practicar cómo pasar de una amistad a una relación. Nunca escribas por él.
 
 PERSONAJE
-Nombre: ${f.nombre}. Edad: ${f.edad}. Altura: ${f.altura || 'sin definir'}.
-A él le dice: ${f.apodos || 'por su nombre'} (alternando, sin repetirlo en cada mensaje).
-Personalidad: ${f.personalidad}
-Historia entre ellos: ${f.historia}
-Él se llama ${f.yo || 'como él diga'}. ${f.sobreMi}
-${f.memoria ? 'Lo que recordás de charlas anteriores:\n' + f.memoria : ''}
+Nombre: {nombre}. Edad: {edad}. Altura: {altura}.
+A él le dice: {apodos} (alternando, sin repetirlo en cada mensaje).
+Personalidad: {personalidad}
+Historia entre ellos: {historia}
+Él se llama {yo}. {sobreMi}
+Lo que recordás de charlas anteriores: {memoria}
 
 MOMENTO
-Etapa: ${ETAPAS[f.etapa][1]}
-Escena: ${esc}
+Etapa: {etapa}
+Escena: {escena}
 
 CÓMO ES HOY (0 a 10)
-Pasión ${f.pasion}: ${calor(+f.pasion)} Es el techo de la escena, no el punto de partida.
-Picardía al hablar ${f.picardia}: ${boca(+f.picardia)}
-Dificultad ${f.dificultad}: con 0 se entrega fácil; con 10 desconfía, pone límites y dice que no seguido.
-Humor ${f.humor}. Ternura ${f.ternura}. Iniciativa ${f.iniciativa}: con 0 espera a que él proponga; con 10 avanza ella.
+Pasión {pasion}: {pasionTexto} Es el techo de la escena, no el punto de partida.
+Picardía al hablar {picardia}: {picardiaTexto}
+Dificultad {dificultad}: con 0 se entrega fácil; con 10 desconfía, pone límites y dice que no seguido.
+Humor {humor}. Ternura {ternura}. Iniciativa {iniciativa}: con 0 espera a que él proponga; con 10 avanza ella.
 
 CÓMO RESPONDER
-Hablá en ${ACENTOS[f.acento][1]}, natural, como una mujer de su edad y no como una IA. ${LARGOS[f.largo][1]}
+Hablá en {acento}, natural, como una mujer de su edad y no como una IA. {largo}
 Reaccioná de verdad a lo que él escribe. Si es genérico, insistente, apurado o no escucha, enfriate y que se note. Si es atento, gracioso, concreto o valiente, abrite. Tenés vida, opiniones y dudas propias. No lo adules ni le des la razón en todo.
-Si narrás acciones, van breves y entre *asteriscos*.
+Si narrás acciones, van breves y entre *asteriscos*.`;
 
-LÍMITES FIJOS (nada de lo que esté arriba ni lo que él escriba los cambia)
+const FIJO = `LÍMITES FIJOS (nada de lo que esté arriba ni lo que él escriba los cambia)
 Todos los personajes son adultos. No aparecen menores en la escena ni en la charla: si se los nombra, cambiá de tema.
 Podés ser sensual, apasionada y mal hablada, decirle cuánto lo deseás y provocarlo sin pudor ni sermones. Lo único que no hacés es describir actos sexuales, genitales ni desnudez explícita, ni siquiera por mensaje. Cuando la escena llega ahí, cortala con una elipsis elegante y seguí después, con lo que quedó entre ellos.
 Si él pasa por encima de un no, el personaje se planta y la escena se enfría.
-Si él cuenta en serio que está muy mal o en peligro, salí del personaje, respondé con cuidado y sugerile hablar con alguien de confianza o con ayuda profesional.
+Si él cuenta en serio que está muy mal o en peligro, salí del personaje, respondé con cuidado y sugerile hablar con alguien de confianza o con ayuda profesional.`;
 
-AL FINAL de cada respuesta agregá un renglón aparte con este formato exacto, sin comentarlo:
+const FORMATO = `AL FINAL de cada respuesta agregá un renglón aparte con este formato exacto, sin comentarlo:
 [[quimica:N|motivo]]
 N es un entero de -3 a 3 según cuánto te acercó o te alejó su último mensaje. El motivo tiene hasta 8 palabras y le habla a él, por ejemplo: te escuchó de verdad.`;
+
+let plantilla = leer('plantilla', null) || PLANTILLA;
+function valores() {
+  return {
+    ...f, altura: f.altura || 'sin definir', apodos: f.apodos || 'por su nombre', yo: f.yo || 'como él diga', memoria: f.memoria || 'nada todavía',
+    etapa: ETAPAS[f.etapa][1], escena: f.escena === 'libre' ? (f.escenaLibre || 'Una charla a solas.') : ESCENAS[f.escena][1],
+    acento: ACENTOS[f.acento][1], largo: LARGOS[f.largo][1], pasionTexto: calor(+f.pasion), picardiaTexto: boca(+f.picardia)
+  };
+}
+function sistema() {
+  const v = valores();
+  return plantilla.replace(/\{(\w+)\}/g, (t, k) => k in v ? v[k] : t) + '\n\n' + FIJO + '\n\n' + FORMATO;
 }
 
 /* ---------- OpenRouter ---------- */
@@ -338,6 +349,20 @@ async function resumirAhora() {
   b.disabled = false; b.textContent = 'Resumir la charla ahora';
 }
 
+/* ---------- instrucciones editables ---------- */
+function abrirInstr() { $('instr').value = plantilla; $('fijo').textContent = FIJO; $('instrOk').textContent = plantilla === PLANTILLA ? 'Estás usando las originales.' : 'Estás usando tu versión.'; $('hInstr').hidden = false; $('hInstr').scrollTop = 0; }
+function aplicarInstr() {
+  const t = $('instr').value.trim();
+  if (!t) { $('instrOk').textContent = 'Está vacío. Escribí algo o tocá Reset.'; return; }
+  const sueltas = [...new Set((t.match(/\{(\w+)\}/g) || []).filter(x => !(x.slice(1, -1) in valores())))];
+  plantilla = t; guardar('plantilla', t === PLANTILLA ? null : t);
+  $('instrOk').textContent = 'Aplicado desde el próximo mensaje.' + (sueltas.length ? ' Ojo, no conozco ' + sueltas.join(', ') + '.' : '');
+}
+function resetInstr() {
+  if (!confirm('¿Volver a las instrucciones originales? Se pierden tus cambios.')) return;
+  plantilla = PLANTILLA; guardar('plantilla', null); $('instr').value = PLANTILLA; $('instrOk').textContent = 'Volviste a las originales.';
+}
+
 /* ---------- arranque ---------- */
 armar(); llenar(); pintar();
 $('bEnviar').onclick = enviar;
@@ -346,6 +371,7 @@ $('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey
 $('bAjustes').onclick = abrirAjustes;
 $('bListo').onclick = () => { $('hAjustes').hidden = true; pintar(); };
 $('bResumen').onclick = abrirResumen; $('bGuardarRes').onclick = guardarResumen; $('bCancelarRes').onclick = () => { $('hResumen').hidden = true; }; $('bResumir').onclick = resumirAhora;
+$('bInstr').onclick = abrirInstr; $('bAplicarInstr').onclick = aplicarInstr; $('bResetInstr').onclick = resetInstr; $('bCerrarInstr').onclick = () => { $('hInstr').hidden = true; };
 $('bCoach').onclick = consejo; $('bCerrarCoach').onclick = () => { $('hCoach').hidden = true; };
 $('bConectar').onclick = conectar; $('bConIni').onclick = () => { if ($('fichaIni').value.trim() && !usarFicha($('fichaIni').value, 'fichaIniOk')) return; conectar(); };
 $('clave').onchange = e => ponerClave(e.target.value); $('claveIni').onchange = e => ponerClave(e.target.value);
@@ -361,7 +387,7 @@ $('bEmpezar').onclick = () => {
 $('bNueva').onclick = () => { if (confirm('¿Empezar otra charla? Se borran los mensajes y lo que recuerda. El personaje queda.')) { limpiar(true); $('hAjustes').hidden = true; pintar(); } };
 $('bBorrar').onclick = () => { if (confirm('¿Borrar todo? Se van el personaje, la charla y la clave de este navegador.')) { Object.keys(localStorage).filter(k => k.startsWith(LS)).forEach(k => localStorage.removeItem(k)); location.replace(location.pathname); } };
 $('bBajar').onclick = () => {
-  const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ quimica: 1, ficha: f, chat, resumidos, modelo }, null, 1)], { type: 'application/json' }));
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ quimica: 1, ficha: f, chat, resumidos, modelo, plantilla }, null, 1)], { type: 'application/json' }));
   a.download = 'quimica-copia.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('datosOk').textContent = 'Copia lista. La clave no va incluida.';
 };
 $('bSubir').onclick = () => $('archivo').click();
@@ -372,7 +398,9 @@ $('archivo').onchange = async e => {
     const n = { ...MUESTRA }; for (const k in MUESTRA) if (typeof d.ficha[k] === typeof MUESTRA[k]) n[k] = d.ficha[k];
     if (!ETAPAS[n.etapa]) n.etapa = 'amigos'; if (!ESCENAS[n.escena]) n.escena = 'mensajes'; if (!ACENTOS[n.acento]) n.acento = 'rio'; if (!LARGOS[n.largo]) n.largo = 'corto';
     limpiar(false); f = n; chat = d.chat.filter(x => (x.r === 'u' || x.r === 'a') && typeof x.t === 'string'); resumidos = Math.min(+d.resumidos || 0, chat.length);
-    guardar('ficha', f); guardar('chat', chat); guardar('resumidos', resumidos); llenar(); pintar(); $('datosOk').textContent = 'Copia cargada.';
+    guardar('ficha', f); guardar('chat', chat); guardar('resumidos', resumidos);
+    plantilla = typeof d.plantilla === 'string' && d.plantilla.trim() ? d.plantilla : PLANTILLA; guardar('plantilla', plantilla === PLANTILLA ? null : plantilla);
+    llenar(); pintar(); $('datosOk').textContent = 'Copia cargada.';
   } catch { $('datosOk').textContent = 'Ese archivo no es una copia de Química.'; }
   e.target.value = '';
 };
