@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1B1513">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src https://openrouter.ai; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Química</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231B1513'/%3E%3Ccircle cx='12.5' cy='16' r='6.5' fill='%23E9704A'/%3E%3Ccircle cx='19.5' cy='16' r='6.5' fill='%23E8B565' fill-opacity='.8'/%3E%3C/svg%3E">
+<style>
+:root{--fondo:#1B1513;--panel:#261D1A;--alto:#332723;--linea:#48372F;--tinta:#F6EBE2;--tenue:#BFA99B;--brasa:#E9704A;--miel:#E8B565;--sobre:#1B100B;color-scheme:dark;
+--serif:ui-serif,"New York","Iowan Old Style",Georgia,serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:400 16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--miel);outline-offset:2px}
+[hidden]{display:none!important}
+#app{height:100dvh;max-width:640px;margin:0 auto;display:flex;flex-direction:column}
+
+header{padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--linea)}
+.fila{display:flex;align-items:center;gap:8px}
+.quien{flex:1;min-width:0}
+.quien h1{font:600 22px/1.2 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quien p{font-size:13px;color:var(--tenue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{min-height:44px;padding:0 14px;border-radius:12px;background:var(--alto);font-size:15px;white-space:nowrap}
+.medidor{display:flex;align-items:center;gap:10px;margin-top:8px;width:100%;text-align:left;font-size:13px;color:var(--tenue);min-height:28px;padding:0}
+.barra{flex:0 0 92px;height:6px;border-radius:3px;background:var(--alto);overflow:hidden}
+.barra i{display:block;height:100%;width:40%;background:linear-gradient(90deg,var(--miel),var(--brasa));transition:width .5s}
+#motivo{flex:1;min-width:0}
+
+main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}
+.b{max-width:82%;padding:10px 14px;border-radius:18px;overflow-wrap:anywhere;white-space:pre-wrap;text-align:left}
+.ella{align-self:flex-start;background:var(--alto);border-bottom-left-radius:6px}
+.vos{align-self:flex-end;background:var(--brasa);color:var(--sobre);border-bottom-right-radius:6px}
+.b em{opacity:.78}
+.b+.vos,.vos+.ella{margin-top:8px}
+.nota{align-self:center;text-align:center;font-size:14px;color:var(--tenue);max-width:34ch;padding:12px 0}
+.error{align-self:stretch;background:#3A1F1A;border:1px solid #7A3B2B;border-radius:14px;padding:12px 14px;font-size:15px}
+.error button{margin-top:8px}
+.puntos{display:flex;gap:5px;padding:15px 16px}
+.puntos i{width:7px;height:7px;border-radius:50%;background:var(--tenue);animation:p 1.1s infinite}
+.puntos i:nth-child(2){animation-delay:.15s}.puntos i:nth-child(3){animation-delay:.3s}
+@keyframes p{0%,60%,100%{opacity:.3}30%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.puntos i{animation:none}.barra i{transition:none}}
+
+footer{padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--linea);display:flex;gap:8px;align-items:flex-end}
+footer textarea{flex:1;min-height:46px;max-height:140px;resize:none;border-radius:16px;padding:11px 14px}
+textarea,input[type=text],input[type=number],input[type=password],select{width:100%;background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:11px 12px;font-size:16px}
+.pri{min-height:46px;padding:0 18px;border-radius:14px;background:var(--brasa);color:var(--sobre);font-weight:650}
+.sec{min-height:46px;padding:0 16px;border-radius:14px;background:var(--alto)}
+.pri:disabled,.sec:disabled{opacity:.45}
+.ancho{width:100%}
+
+.hoja{position:fixed;inset:0;z-index:5;background:var(--fondo);overflow-y:auto;padding:0 16px calc(32px + env(safe-area-inset-bottom))}
+.hoja>div{max-width:608px;margin:0 auto}
+.tope{position:sticky;top:0;background:var(--fondo);padding:calc(12px + env(safe-area-inset-top)) 0 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:1}
+.tope h2{font:600 24px/1.2 var(--serif)}
+section{padding:20px 0;border-top:1px solid var(--linea)}
+section h3{font:600 19px/1.3 var(--serif);margin-bottom:4px}
+section>p,.ayuda{font-size:14px;color:var(--tenue)}
+label{display:block;margin-top:14px;font-size:14px;color:var(--tenue)}
+label>input,label>select,label>textarea{margin-top:5px;color:var(--tinta)}
+textarea.g{min-height:110px;resize:vertical}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.per{margin-top:16px}
+.per div{display:flex;justify-content:space-between;font-size:15px;color:var(--tinta)}
+.per output{color:var(--miel);font-variant-numeric:tabular-nums}
+.per small{display:block;color:var(--tenue);font-size:13px;min-height:1.5em}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);background:transparent}
+.bots{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ok{color:var(--miel);font-size:14px;margin-top:10px}
+#consejo{white-space:pre-wrap;padding:8px 0 20px}
+#consejo strong{color:var(--miel)}
+.bienv section:first-of-type{margin-top:20px}
+.bienv h2{font:600 34px/1.12 var(--serif);margin:calc(36px + env(safe-area-inset-top)) 0 10px;text-wrap:balance}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="fila">
+      <div class="quien"><h1 id="nom"></h1><p id="sub"></p></div>
+      <button class="chip" id="bCoach">¿Cómo voy?</button>
+      <button class="chip" id="bAjustes">Ajustes</button>
+    </div>
+    <div class="medidor" role="status"><span class="barra"><i id="nivel"></i></span><span id="motivo"></span></div>
+  </header>
+  <main id="chat" aria-live="polite"></main>
+  <footer>
+    <textarea id="txt" rows="1" placeholder="Escribile algo" aria-label="Tu mensaje"></textarea>
+    <button class="pri" id="bEnviar">Enviar</button>
+  </footer>
+</div>
+
+<div class="hoja bienv" id="hInicio" hidden><div>
+  <h2>Practicá cómo pasar de amigos a algo más</h2>
+  <p class="ayuda">Un personaje inventado y adulto, con carácter propio. A veces te va a decir que no.</p>
+  <section>
+    <h3>El personaje</h3>
+    <p>Pegá una ficha, o seguí sin nada y arrancás con el personaje de muestra. Después cambiás todo en Ajustes.</p>
+    <label>Ficha<textarea class="g" id="fichaIni" placeholder="Nombre: …&#10;Edad: …&#10;Historia: …"></textarea></label>
+    <p class="ok" id="fichaIniOk" role="status"></p>
+  </section>
+  <section>
+    <h3>La conexión</h3>
+    <p>Las respuestas las escribe una IA a través de OpenRouter. Creás una cuenta, autorizás y volvés acá. Hay modelos gratis.</p>
+    <div class="bots"><button class="pri ancho" id="bConIni">Conectar con OpenRouter</button></div>
+    <label>O pegá tu propia clave<input type="password" id="claveIni" autocomplete="off" placeholder="sk-or-…"></label>
+    <p class="ok" id="conIniOk" role="status"></p>
+    <div class="bots"><button class="sec ancho" id="bEmpezar">Empezar</button></div>
+  </section>
+</div></div>
+
+<div class="hoja" id="hAjustes" role="dialog" aria-label="Ajustes" hidden><div>
+  <div class="tope"><h2>Ajustes</h2><button class="pri" id="bListo">Listo</button></div>
+  <section>
+    <h3>Perillas</h3>
+    <p>Se aplican desde el próximo mensaje.</p>
+    <div id="perillas"></div>
+  </section>
+  <section>
+    <h3>Dónde están</h3>
+    <label>Etapa<select data-k="etapa"></select></label>
+    <label>Escena<select data-k="escena"></select></label>
+    <label id="lEscena" hidden>Tu escena<textarea data-k="escenaLibre" rows="3" placeholder="Contá dónde están y qué está pasando"></textarea></label>
+    <label>Largo de las respuestas<select data-k="largo"></select></label>
+  </section>
+  <section>
+    <h3>Ella</h3>
+    <label>Nombre<input type="text" data-k="nombre"></label>
+    <div class="dos">
+      <label>Edad (18 o más)<input type="number" min="18" max="99" inputmode="numeric" data-k="edad"></label>
+      <label>Altura<input type="text" data-k="altura"></label>
+    </div>
+    <label>Cómo te dice<input type="text" data-k="apodos"></label>
+    <label>Forma de hablar<select data-k="acento"></select></label>
+    <label>Personalidad<textarea class="g" data-k="personalidad"></textarea></label>
+    <label>Historia entre ustedes<textarea class="g" data-k="historia"></textarea></label>
+  </section>
+  <section>
+    <h3>Vos</h3>
+    <label>Tu nombre<input type="text" data-k="yo"></label>
+    <label>Lo que ella sabe de vos<textarea class="g" data-k="sobreMi"></textarea></label>
+  </section>
+  <section>
+    <h3>Lo que recuerda</h3>
+    <p>Se va llenando sola cuando la charla se alarga. Podés corregirla.</p>
+    <label>Memoria<textarea class="g" data-k="memoria"></textarea></label>
+  </section>
+  <section>
+    <h3>Ficha</h3>
+    <p>El personaje completo en texto, para guardarlo o probar otro.</p>
+    <label>Pegar ficha<textarea class="g" id="ficha"></textarea></label>
+    <p class="ok" id="fichaOk" role="status"></p>
+    <div class="bots"><button class="sec" id="bUsarFicha">Usar esta ficha</button><button class="sec" id="bCopiarFicha">Copiar la actual</button></div>
+  </section>
+  <section>
+    <h3>Conexión</h3>
+    <p id="estadoCon"></p>
+    <label>Modelo<select id="modelo"></select></label>
+    <p class="ayuda" style="margin-top:6px">El automático gratis cambia de modelo en cada mensaje. Si querés que hable siempre igual, elegí uno fijo.</p>
+    <label>Clave<input type="password" id="clave" autocomplete="off" placeholder="sk-or-…"></label>
+    <div class="bots"><button class="sec" id="bConectar">Conectar con OpenRouter</button></div>
+  </section>
+  <section>
+    <h3>Tus datos</h3>
+    <p>Todo queda en este navegador. Los mensajes pasan por OpenRouter y el modelo que elijas, y los modelos gratis pueden guardarlos: no pongas datos reales de nadie. Safari puede borrar lo guardado si pasás una semana sin entrar, así que bajá una copia cada tanto.</p>
+    <div class="bots"><button class="sec" id="bBajar">Bajar copia</button><button class="sec" id="bSubir">Cargar copia</button><input type="file" id="archivo" accept="application/json,.json" hidden></div>
+    <div class="bots"><button class="sec" id="bNueva">Empezar otra charla</button><button class="sec" id="bBorrar">Borrar todo</button></div>
+    <p class="ok" id="datosOk" role="status"></p>
+  </section>
+</div></div>
+
+<div class="hoja" id="hCoach" role="dialog" aria-label="Cómo voy" hidden><div>
+  <div class="tope"><h2>¿Cómo voy?</h2><button class="pri" id="bCerrarCoach">Volver</button></div>
+  <div id="consejo"></div>
+</div></div>
+<script src="app.js"></script>
+</body>
+</html>

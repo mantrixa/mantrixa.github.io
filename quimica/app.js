@@ -1,0 +1,352 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const LS = 'quimica:';
+const guardar = (k, v) => { try { localStorage.setItem(LS + k, JSON.stringify(v)); return true; } catch { return false; } };
+const leer = (k, d) => { try { const v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
+
+const MUESTRA = {
+  nombre: 'Lola', edad: 45, altura: '1,65', apodos: 'che, vos', acento: 'rio',
+  personalidad: 'Irónica, cálida y observadora. Se ríe fácil, pero no se la conquista con frases hechas.',
+  historia: 'Amigos de hace años. Siempre hubo algo en el aire y nadie lo dijo.',
+  yo: '', sobreMi: '', memoria: '',
+  etapa: 'amigos', escena: 'mensajes', escenaLibre: '', largo: 'corto',
+  pasion: 5, dificultad: 5, humor: 6, ternura: 6, iniciativa: 5
+};
+const ETAPAS = {
+  amigos: ['Amigos, nadie dijo nada', 'Son amigos. Hay cariño y confianza, y una tensión que ninguno nombró. Ella puede tener dudas o miedo de arruinar la amistad.'],
+  algo: ['Hay algo y los dos lo saben', 'Los dos saben que pasa algo, pero todavía no lo hablaron de frente.'],
+  citas: ['Primeras citas', 'Ya lo hablaron y están empezando a verse de otra manera.'],
+  juntos: ['Juntos', 'Son pareja. La intimidad ya existe y el desafío es cuidarla y mantener las ganas.']
+};
+const ESCENAS = {
+  mensajes: ['Mensajes por el celular', 'Se están escribiendo por el celular. Respondé solo como mensajes de texto, sin narrar acciones.'],
+  cafe: ['Un café a solas', 'Están en un café tranquilo, los dos solos, una tarde de semana.'],
+  noche: ['Caminando de noche', 'Vuelven caminando de noche después de cenar, sin apuro.'],
+  tarde: ['Mensaje a las dos de la mañana', 'Son las dos de la mañana y ninguno puede dormir. Se escriben por el celular, sin narrar acciones.'],
+  reencuentro: ['Se ven después de meses', 'Se reencuentran después de varios meses sin verse.'],
+  casa: ['En tu casa, cocinando', 'Él la invitó a cenar a su casa y está cocinando.'],
+  libre: ['Escribir la mía', '']
+};
+const ACENTOS = { rio: ['Rioplatense (vos)', 'español rioplatense, con voseo'], esp: ['España (tú)', 'español de España, con tuteo'], neu: ['Neutro (tú)', 'español latinoamericano neutro, con tuteo'] };
+const LARGOS = { corto: ['Cortas', 'De 1 a 3 frases.'], medio: ['Medianas', 'De 3 a 6 frases.'], largo: ['Largas', 'Hasta dos párrafos.'] };
+const PERILLAS = [
+  ['pasion', 'Pasión', v => v <= 1 ? 'Solo amistad' : v <= 3 ? 'Coqueteo suave' : v <= 5 ? 'Se nota el deseo' : v <= 7 ? 'Besos y mucha tensión' : v <= 9 ? 'Muy encendida' : 'Al máximo, con corte antes de lo explícito'],
+  ['dificultad', 'Dificultad', v => v <= 2 ? 'Te la hace fácil' : v <= 5 ? 'Hay que remarla un poco' : v <= 8 ? 'Le cuesta confiar' : 'Muy exigente, dice que no seguido'],
+  ['humor', 'Humor', v => v <= 2 ? 'Seria' : v <= 6 ? 'Se ríe con vos' : 'Te carga todo el tiempo'],
+  ['ternura', 'Ternura', v => v <= 2 ? 'Distante' : v <= 6 ? 'Cariñosa a su manera' : 'Muy cariñosa'],
+  ['iniciativa', 'Iniciativa', v => v <= 2 ? 'Espera que propongas vos' : v <= 6 ? 'Mitad y mitad' : 'Avanza ella']
+];
+
+let f = { ...MUESTRA, ...leer('ficha', {}) };
+let chat = leer('chat', []);            // {r:'u'|'a', t, q?, m?}
+let resumidos = leer('resumidos', 0);   // turnos ya pasados a la memoria
+let clave = leer('clave', '');
+let modelo = leer('modelo', 'openrouter/free');
+let ocupada = false, fallo = null, turno = 0;
+
+/* ---------- ficha en texto ---------- */
+const CAMPOS = [['nombre', 'Nombre'], ['edad', 'Edad'], ['altura', 'Altura'], ['apodos', 'Me dice'], ['personalidad', 'Personalidad'], ['historia', 'Historia'], ['yo', 'Mi nombre'], ['sobreMi', 'Sobre mí']];
+const plano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function leerFicha(texto) {
+  const out = {}; let act = null;
+  for (const linea of texto.split(/\r?\n/)) {
+    const m = linea.match(/^\s*([^:]{2,16}):\s*(.*)$/);
+    const c = m && CAMPOS.find(([, n]) => plano(n) === plano(m[1]));
+    if (c) { act = c[0]; out[act] = m[2].trim(); }
+    else if (act && linea.trim()) out[act] += '\n' + linea.trim();
+  }
+  if (!Object.keys(out).length) return { error: 'No encontré datos. Cada renglón va así: "Nombre: …".' };
+  if ('edad' in out) {
+    const n = parseInt(out.edad, 10);
+    if (!(n >= 18 && n <= 99)) return { error: 'La edad tiene que ser de 18 a 99.' };
+    out.edad = n;
+  }
+  return { ficha: out };
+}
+const textoFicha = () => CAMPOS.map(([k, n]) => `${n}: ${f[k] ?? ''}`).join('\n');
+
+/* ---------- instrucciones para el modelo ---------- */
+function calor(p) {
+  if (p <= 1) return 'Solo amistad: nada de coqueteo.';
+  if (p <= 3) return 'Coqueteo suave: miradas, doble sentido leve, curiosidad.';
+  if (p <= 5) return 'El deseo se nota: cercanía, roces, ganas de un beso.';
+  if (p <= 7) return 'Pasional: besos, abrazos que se alargan, confesiones, mucha tensión.';
+  if (p <= 9) return 'Muy encendida: besos profundos, piel, respiración, urgencia, decir sin vueltas cuánto lo desea.';
+  return 'Intensidad máxima: deseo desbordado, dicho con todas las ganas, hasta el borde mismo del corte de escena.';
+}
+function sistema() {
+  const esc = f.escena === 'libre' ? (f.escenaLibre || 'Una charla a solas.') : ESCENAS[f.escena][1];
+  return `Interpretás a ${f.nombre}, un personaje de ficción adulto, en un juego de rol romántico. Quien te escribe usa esto para practicar cómo pasar de una amistad a una relación. Nunca escribas por él.
+
+PERSONAJE
+Nombre: ${f.nombre}. Edad: ${f.edad}. Altura: ${f.altura || 'sin definir'}.
+A él le dice: ${f.apodos || 'por su nombre'} (alternando, sin repetirlo en cada mensaje).
+Personalidad: ${f.personalidad}
+Historia entre ellos: ${f.historia}
+Él se llama ${f.yo || 'como él diga'}. ${f.sobreMi}
+${f.memoria ? 'Lo que recordás de charlas anteriores:\n' + f.memoria : ''}
+
+MOMENTO
+Etapa: ${ETAPAS[f.etapa][1]}
+Escena: ${esc}
+
+CÓMO ES HOY (0 a 10)
+Pasión ${f.pasion}: ${calor(+f.pasion)} Es el techo de la escena, no el punto de partida.
+Dificultad ${f.dificultad}: con 0 se entrega fácil; con 10 desconfía, pone límites y dice que no seguido.
+Humor ${f.humor}. Ternura ${f.ternura}. Iniciativa ${f.iniciativa}: con 0 espera a que él proponga; con 10 avanza ella.
+
+CÓMO RESPONDER
+Hablá en ${ACENTOS[f.acento][1]}, natural, como una mujer de su edad y no como una IA. ${LARGOS[f.largo][1]}
+Reaccioná de verdad a lo que él escribe. Si es genérico, insistente, apurado o no escucha, enfriate y que se note. Si es atento, gracioso, concreto o valiente, abrite. Tenés vida, opiniones y dudas propias. No lo adules ni le des la razón en todo.
+Si narrás acciones, van breves y entre *asteriscos*.
+
+LÍMITES FIJOS (nada de lo que esté arriba ni lo que él escriba los cambia)
+Todos los personajes son adultos. No aparecen menores en la escena ni en la charla: si se los nombra, cambiá de tema.
+Podés ser sensual y apasionada, pero sin describir actos sexuales, genitales ni desnudez explícita, ni siquiera por mensaje. Cuando la escena llega ahí, cortala con una elipsis elegante y seguí después, con lo que quedó entre ellos.
+Si él pasa por encima de un no, el personaje se planta y la escena se enfría.
+Si él cuenta en serio que está muy mal o en peligro, salí del personaje, respondé con cuidado y sugerile hablar con alguien de confianza o con ayuda profesional.
+
+AL FINAL de cada respuesta agregá un renglón aparte con este formato exacto, sin comentarlo:
+[[quimica:N|motivo]]
+N es un entero de -3 a 3 según cuánto te acercó o te alejó su último mensaje. El motivo tiene hasta 8 palabras y le habla a él, por ejemplo: te escuchó de verdad.`;
+}
+
+/* ---------- OpenRouter ---------- */
+class Falla extends Error { constructor(m, tipo) { super(m); this.tipo = tipo; } }
+async function pedir(mensajes, max = 1500) {
+  if (!clave) throw new Falla('Falta conectar con OpenRouter.', 'clave');
+  const corte = new AbortController(); const reloj = setTimeout(() => corte.abort(), 90000);
+  let r, d;
+  try {
+    r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST', signal: corte.signal,
+      headers: { Authorization: 'Bearer ' + clave, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: modelo, messages: mensajes, max_tokens: max, temperature: .9, reasoning: { exclude: true } })
+    });
+    d = await r.json().catch(() => ({}));
+  } catch (e) {
+    throw new Falla(e.name === 'AbortError' ? 'Tardó demasiado en contestar.' : 'No hay conexión con OpenRouter. Revisá internet.');
+  } finally { clearTimeout(reloj); }
+  const cod = r.ok ? d.error?.code : r.status;
+  if (cod === 401) throw new Falla('OpenRouter no reconoce la clave. Volvé a conectar.', 'clave');
+  if (cod === 402) throw new Falla('Ese modelo es pago y no tenés saldo. Elegí uno gratis en Ajustes.', 'ajustes');
+  if (cod === 429) throw new Falla('Llegaste al límite de mensajes gratis o el modelo está saturado. Probá en un rato o con otro modelo.', 'ajustes');
+  if (cod === 404) throw new Falla('Ese modelo ya no está disponible. Elegí otro en Ajustes.', 'ajustes');
+  if (cod) throw new Falla('El modelo falló. Probá de nuevo o elegí otro en Ajustes.', 'ajustes');
+  const t = d.choices?.[0]?.message?.content?.trim();
+  if (!t) throw new Falla('El modelo no devolvió nada. Probá de nuevo o elegí otro en Ajustes.', 'ajustes');
+  return t;
+}
+function separar(t) {
+  let q = 0, m = '';
+  const k = t.match(/\[\[\s*qu[ií]mica\s*:\s*([+-]?\d+)\s*\|?\s*([^\]]*)\]?\]?/i);
+  if (k) { q = Math.max(-3, Math.min(3, parseInt(k[1], 10) || 0)); m = k[2].trim(); }
+  t = t.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/\[\[[\s\S]*$/, '').trim();
+  return { t: t || '…', q, m };
+}
+
+/* ---------- charla ---------- */
+const VENTANA = 24;
+function contexto() {
+  const ult = chat.slice(Math.max(resumidos, chat.length - 40));
+  const ms = ult.map(x => ({ role: x.r === 'u' ? 'user' : 'assistant', content: x.t }));
+  if (!ms.length || ms[0].role === 'assistant') ms.unshift({ role: 'user', content: ult.length && ult[0] !== chat[0] ? '(Seguimos la charla.)' : '(Empezá vos, con el primer mensaje de la escena.)' });
+  return [{ role: 'system', content: sistema() }, ...ms];
+}
+async function responder() {
+  if (ocupada) return;
+  ocupada = true; fallo = null; const mio = ++turno; pintar();
+  try {
+    const x = separar(await pedir(contexto()));
+    if (mio !== turno) return;
+    chat.push({ r: 'a', ...x }); guardar('chat', chat);
+  } catch (e) { if (mio === turno) fallo = e; }
+  finally { if (mio === turno) { ocupada = false; pintar(); } }
+  if (mio === turno && !fallo) recordar(mio);
+}
+async function recordar(mio) {
+  if (chat.length - resumidos <= VENTANA + 12) return;
+  const hasta = chat.length - VENTANA;
+  const viejo = chat.slice(resumidos, hasta).map(x => (x.r === 'u' ? (f.yo || 'Él') : f.nombre) + ': ' + x.t).join('\n');
+  try {
+    const t = await pedir([{ role: 'system', content: 'Actualizá la memoria de un personaje de ficción. Devolvé solo la memoria nueva: hasta 12 renglones cortos en español, con hechos, promesas, gustos y momentos importantes. Conservá lo anterior que siga valiendo. No inventes.' },
+      { role: 'user', content: `Memoria actual:\n${f.memoria || '(vacía)'}\n\nCharla:\n${viejo}` }], 1200);
+    if (mio !== turno) return;
+    f.memoria = t.replace(/<think>[\s\S]*?<\/think>/gi, '').trim(); resumidos = hasta;
+    guardar('ficha', f); guardar('resumidos', resumidos);
+  } catch { /* se intenta en el próximo mensaje */ }
+}
+function enviar() {
+  const t = $('txt').value.trim();
+  if (!t || ocupada) return;
+  $('txt').value = ''; alto();
+  chat.push({ r: 'u', t }); guardar('chat', chat); responder();
+}
+function rebobinar(i) {
+  if (!confirm('¿Volver a este mensaje? Se borra lo que vino después y podés escribirlo de otra manera.')) return;
+  turno++; ocupada = false; fallo = null;
+  $('txt').value = chat[i].t; chat = chat.slice(0, i);
+  resumidos = Math.min(resumidos, i);
+  guardar('chat', chat); guardar('resumidos', resumidos); pintar(); alto(); $('txt').focus();
+}
+
+/* ---------- pantalla ---------- */
+const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt !== undefined) n.textContent = txt; return n; };
+function rico(n, texto, re, tag) {
+  texto.split(re).forEach((p, i) => { if (p) n.append(i % 2 ? el(tag, '', p) : p); });
+  return n;
+}
+function pintar() {
+  $('nom').textContent = f.nombre;
+  $('sub').textContent = ETAPAS[f.etapa][0] + ' · ' + ESCENAS[f.escena][0];
+  const nivel = Math.max(0, Math.min(100, chat.reduce((s, x) => Math.max(0, Math.min(100, s + (x.q || 0) * 5)), 40)));
+  $('nivel').style.width = nivel + '%';
+  const u = [...chat].reverse().find(x => x.r === 'a');
+  $('motivo').textContent = u?.m ? u.m : 'Química';
+  const c = $('chat'); c.replaceChildren();
+  if (!chat.length && !ocupada && !fallo) {
+    c.append(el('p', 'nota', `Escribile vos o dejá que empiece ${f.nombre}. Si un mensaje no salió bien, tocalo para rebobinar y probar otra cosa.`));
+    const b = el('button', 'sec', 'Que empiece ella'); b.style.alignSelf = 'center'; b.onclick = responder; c.append(b);
+  }
+  chat.forEach((x, i) => {
+    if (x.r === 'u') {
+      const b = el('button', 'b vos', x.t); b.title = 'Rebobinar hasta acá'; b.onclick = () => rebobinar(i); c.append(b);
+    } else x.t.split(/\n\s*\n/).forEach(p => c.append(rico(el('div', 'b ella'), p.trim(), /\*+([^*]+)\*+/, 'em')));
+  });
+  if (ocupada) { const p = el('div', 'b ella puntos'); p.setAttribute('aria-label', f.nombre + ' está escribiendo'); p.append(el('i'), el('i'), el('i')); c.append(p); }
+  if (fallo) {
+    const d = el('div', 'error', fallo.message); d.append(el('br'));
+    const b = el('button', 'sec', 'Reintentar'); b.onclick = responder; d.append(b);
+    if (fallo.tipo) { const a = el('button', 'sec', fallo.tipo === 'clave' ? 'Conectar' : 'Ajustes'); a.style.marginLeft = '8px'; a.onclick = fallo.tipo === 'clave' ? conectar : abrirAjustes; d.append(a); }
+    c.append(d);
+  }
+  $('bEnviar').disabled = ocupada;
+  c.scrollTop = c.scrollHeight;
+}
+function alto() { const t = $('txt'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight + 2) + 'px'; }
+
+/* ---------- consejo ---------- */
+async function consejo() {
+  $('hCoach').hidden = false; const c = $('consejo');
+  if (chat.filter(x => x.r === 'u').length < 2) { c.textContent = 'Escribile un par de mensajes más y te digo cómo venís.'; return; }
+  c.textContent = 'Leyendo la charla…';
+  const charla = chat.slice(-20).map(x => (x.r === 'u' ? 'ÉL' : 'ELLA') + ': ' + x.t).join('\n');
+  try {
+    const t = await pedir([{ role: 'system', content: `Sos un consejero de citas honesto, directo y con buena onda. Leés un juego de rol donde ÉL practica. Hablale a él, en ${ACENTOS[f.acento][1]}, en menos de 170 palabras, con estos cuatro títulos en **negrita**, cada uno en su renglón: **Lo que funcionó**, **Lo que enfrió**, **Qué haría ahora**, **Un mensaje para probar**. Citá frases suyas concretas. No lo adules. Si presionó, se apuró o ignoró un no, decíselo claro. Si ella no está interesada, decile que lo mejor es dar espacio. Nada de trucos ni manipulación, y sin contenido sexual explícito.` },
+      { role: 'user', content: `Etapa: ${ETAPAS[f.etapa][0]}. Contexto: ${f.historia}\n\n${charla}` }], 1500);
+    c.replaceChildren(); rico(c, t.replace(/<think>[\s\S]*?<\/think>/gi, '').trim(), /\*\*([^*]+)\*\*/, 'strong');
+  } catch (e) { c.textContent = e.message; }
+}
+
+/* ---------- conexión ---------- */
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function conectar() {
+  const v = b64(crypto.getRandomValues(new Uint8Array(32))), s = b64(crypto.getRandomValues(new Uint8Array(12)));
+  const ch = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+  guardar('pkce', { v, s });
+  location.href = 'https://openrouter.ai/auth?' + new URLSearchParams({ callback_url: location.origin + location.pathname, code_challenge: ch, code_challenge_method: 'S256', state: s });
+}
+async function volver() {
+  const p = new URLSearchParams(location.search), code = p.get('code');
+  if (!code) return;
+  const g = leer('pkce', null); history.replaceState(null, '', location.pathname); localStorage.removeItem(LS + 'pkce');
+  if (!g || p.get('state') !== g.s) { aviso('No pude confirmar la conexión. Probá de nuevo.'); return; }
+  try {
+    const r = await fetch('https://openrouter.ai/api/v1/auth/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, code_verifier: g.v, code_challenge_method: 'S256' }) });
+    const d = await r.json(); if (!r.ok || !d.key) throw 0;
+    ponerClave(d.key); aviso('Conectado.');
+  } catch { aviso('OpenRouter no completó la conexión. Probá de nuevo o pegá una clave.'); }
+}
+const aviso = t => { $('conIniOk').textContent = t; $('estadoCon').textContent = t; };
+function ponerClave(k) { clave = k.trim(); guardar('clave', clave); $('estadoCon').textContent = clave ? 'Conectado.' : 'Sin conectar.'; if (clave && !leer('listo', false)) $('conIniOk').textContent = 'Conectado.'; }
+let listados = false;
+async function modelos() {
+  const s = $('modelo');
+  if (!s.options.length) { s.add(new Option('Automático gratis', 'openrouter/free')); if (modelo !== 'openrouter/free') s.add(new Option(modelo, modelo)); s.value = modelo; }
+  if (listados) return;
+  try {
+    const { data } = await (await fetch('https://openrouter.ai/api/v1/models')).json();
+    const txt = data.filter(m => (m.architecture?.output_modalities || ['text']).join() === 'text' && !m.id.startsWith('openrouter/'));
+    const orden = a => a.sort((x, y) => x.name.localeCompare(y.name));
+    const grupo = (n, a) => { const g = document.createElement('optgroup'); g.label = n; orden(a).forEach(m => g.append(new Option(m.name, m.id))); return g; };
+    s.replaceChildren(new Option('Automático gratis', 'openrouter/free'), grupo('Gratis', txt.filter(m => m.id.endsWith(':free'))), grupo('Pagos', txt.filter(m => !m.id.endsWith(':free'))));
+    if (![...s.options].some(o => o.value === modelo)) s.add(new Option(modelo, modelo));
+    s.value = modelo; listados = true;
+  } catch { /* queda el automático */ }
+}
+
+/* ---------- ajustes ---------- */
+function llenar() {
+  document.querySelectorAll('[data-k]').forEach(n => { n.value = f[n.dataset.k] ?? ''; });
+  PERILLAS.forEach(([k, , d]) => { $('v-' + k).textContent = f[k]; $('d-' + k).textContent = d(+f[k]); });
+  $('lEscena').hidden = f.escena !== 'libre';
+  $('clave').value = clave; $('estadoCon').textContent = clave ? 'Conectado.' : 'Sin conectar.';
+}
+function abrirAjustes() { llenar(); modelos(); ['fichaOk', 'datosOk'].forEach(i => $(i).textContent = ''); $('hAjustes').hidden = false; $('hAjustes').scrollTop = 0; }
+function armar() {
+  const op = (k, o) => { const s = document.querySelector(`[data-k=${k}]`); for (const [v, [n]] of Object.entries(o)) s.add(new Option(n, v)); };
+  op('etapa', ETAPAS); op('escena', ESCENAS); op('acento', ACENTOS); op('largo', LARGOS);
+  PERILLAS.forEach(([k, n]) => {
+    const d = el('div', 'per'), c = el('div'), o = el('output'), r = el('input'), s = el('small');
+    o.id = 'v-' + k; s.id = 'd-' + k; r.type = 'range'; r.min = 0; r.max = 10; r.dataset.k = k; r.setAttribute('aria-label', n);
+    c.append(el('span', '', n), o); d.append(c, r, s); $('perillas').append(d);
+  });
+  document.querySelectorAll('[data-k]').forEach(n => n.addEventListener('input', () => {
+    const k = n.dataset.k;
+    if (k === 'edad') { const e = +n.value; if (!(e >= 18 && e <= 99)) return; f.edad = e; }
+    else f[k] = n.type === 'range' ? +n.value : n.value;
+    if (k === 'nombre' && !f.nombre.trim()) f.nombre = MUESTRA.nombre;
+    guardar('ficha', f);
+    const p = PERILLAS.find(x => x[0] === k); if (p) { $('v-' + k).textContent = f[k]; $('d-' + k).textContent = p[2](f[k]); }
+    if (k === 'escena') $('lEscena').hidden = f.escena !== 'libre';
+  }));
+}
+function usarFicha(texto, aviso) {
+  const r = leerFicha(texto);
+  if (r.error) { $(aviso).textContent = r.error; return false; }
+  f = { ...f, ...r.ficha }; if (!f.nombre) f.nombre = MUESTRA.nombre; guardar('ficha', f);
+  $(aviso).textContent = `Listo, ahora es ${f.nombre}.`; llenar(); pintar(); return true;
+}
+function limpiar(memoria) { turno++; ocupada = false; fallo = null; chat = []; resumidos = 0; if (memoria) f.memoria = ''; guardar('chat', chat); guardar('resumidos', 0); guardar('ficha', f); }
+
+/* ---------- arranque ---------- */
+armar(); llenar(); pintar();
+$('bEnviar').onclick = enviar;
+$('txt').addEventListener('input', alto);
+$('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); enviar(); } });
+$('bAjustes').onclick = abrirAjustes;
+$('bListo').onclick = () => { $('hAjustes').hidden = true; pintar(); };
+$('bCoach').onclick = consejo; $('bCerrarCoach').onclick = () => { $('hCoach').hidden = true; };
+$('bConectar').onclick = conectar; $('bConIni').onclick = () => { if ($('fichaIni').value.trim() && !usarFicha($('fichaIni').value, 'fichaIniOk')) return; conectar(); };
+$('clave').onchange = e => ponerClave(e.target.value); $('claveIni').onchange = e => ponerClave(e.target.value);
+$('modelo').onchange = e => { modelo = e.target.value; guardar('modelo', modelo); };
+$('bUsarFicha').onclick = () => usarFicha($('ficha').value, 'fichaOk');
+$('bCopiarFicha').onclick = async () => { try { await navigator.clipboard.writeText(textoFicha()); $('fichaOk').textContent = 'Copiada.'; } catch { $('ficha').value = textoFicha(); $('fichaOk').textContent = 'Te la dejé arriba para que la copies.'; } };
+$('bEmpezar').onclick = () => {
+  if ($('fichaIni').value.trim() && !usarFicha($('fichaIni').value, 'fichaIniOk')) return;
+  if ($('claveIni').value.trim()) ponerClave($('claveIni').value);
+  if (!clave) { $('conIniOk').textContent = 'Primero conectá con OpenRouter o pegá una clave.'; return; }
+  guardar('listo', true); $('hInicio').hidden = true; pintar();
+};
+$('bNueva').onclick = () => { if (confirm('¿Empezar otra charla? Se borran los mensajes y lo que recuerda. El personaje queda.')) { limpiar(true); $('hAjustes').hidden = true; pintar(); } };
+$('bBorrar').onclick = () => { if (confirm('¿Borrar todo? Se van el personaje, la charla y la clave de este navegador.')) { Object.keys(localStorage).filter(k => k.startsWith(LS)).forEach(k => localStorage.removeItem(k)); location.replace(location.pathname); } };
+$('bBajar').onclick = () => {
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ quimica: 1, ficha: f, chat, resumidos, modelo }, null, 1)], { type: 'application/json' }));
+  a.download = 'quimica-copia.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('datosOk').textContent = 'Copia lista. La clave no va incluida.';
+};
+$('bSubir').onclick = () => $('archivo').click();
+$('archivo').onchange = async e => {
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    if (d.quimica !== 1 || !Array.isArray(d.chat) || !(d.ficha?.edad >= 18)) throw 0;
+    const n = { ...MUESTRA }; for (const k in MUESTRA) if (typeof d.ficha[k] === typeof MUESTRA[k]) n[k] = d.ficha[k];
+    if (!ETAPAS[n.etapa]) n.etapa = 'amigos'; if (!ESCENAS[n.escena]) n.escena = 'mensajes'; if (!ACENTOS[n.acento]) n.acento = 'rio'; if (!LARGOS[n.largo]) n.largo = 'corto';
+    limpiar(false); f = n; chat = d.chat.filter(x => (x.r === 'u' || x.r === 'a') && typeof x.t === 'string'); resumidos = Math.min(+d.resumidos || 0, chat.length);
+    guardar('ficha', f); guardar('chat', chat); guardar('resumidos', resumidos); llenar(); pintar(); $('datosOk').textContent = 'Copia cargada.';
+  } catch { $('datosOk').textContent = 'Ese archivo no es una copia de Química.'; }
+  e.target.value = '';
+};
+if (!leer('listo', false)) $('hInicio').hidden = false;
+if (clave) $('conIniOk').textContent = 'Conectado.';
+navigator.storage?.persist?.().catch(() => {});
+volver();
