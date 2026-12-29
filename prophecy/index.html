@@ -42,7 +42,7 @@ canvas{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;d
 <div id="touch"></div>
 
 <script>
-const VERSION = '1.0';
+const VERSION = '1.0.1';
 'use strict';
 /* =====================================================================
    PROPHECY — prototipo plano · v0.2
@@ -234,8 +234,8 @@ const Gfx = {
     if (!MODES[m]) return;
     const prev = this.mode;
     if (m === 4 && prev && prev !== 4) { this.crushT = this.crushMax = 48; this.crushK = 1; if (typeof Sound !== 'undefined') Sound.play('bitloss'); }
-    else if (fx && prev && m < prev) { this.crushT = this.crushMax = 34; this.crushK = m === 8 ? 0.7 : 0.4; this.upT = 0; if (typeof Sound !== 'undefined') Sound.play('bitdown'); }
-    else if (fx && prev && m > prev) { this.upT = this.upMax = 40; this.upFrom = prev; this.crushT = 0; if (typeof Sound !== 'undefined') Sound.play('bitup'); }
+    else if (fx && prev && m < prev) { this.crushT = this.crushMax = m === 8 ? 14 : 34; this.crushK = m === 8 ? 0.7 : 0.4; this.upT = 0; if (typeof Sound !== 'undefined') Sound.play('bitdown'); }
+    else if (fx && prev && m > prev) { this.upT = this.upMax = m === 8 ? 16 : 40; this.upFrom = prev; this.crushT = 0; if (typeof Sound !== 'undefined') Sound.play('bitup'); }
     if (typeof Sound !== 'undefined' && Sound.setCrush) Sound.setCrush(m === 4);
     MENU32 = m === 32 && !!scene && MENU_BIT_SCENES.has(scene.id);
     const M = this.M = modeVariant(m); this.mode = m; Q = M.q;
@@ -6467,11 +6467,16 @@ class Enemy {
       case 'dying': if (this.t >= 26) this.remove = true; return;
       case 'getup': if (this.t >= 12) this.resume(); return;
       case 'hurt': this.vx *= 0.8; this.vz = 0; this.x += this.vx; if (this.t >= 14) this.resume(); this.bound(); return;
-      case 'tossed': return;
+      case 'tossed':   // v1.0.1: si al que lo revoleaba le cortaron el movimiento, no queda colgado
+        if (Q >= 1 && !World.players.some(p => p.tossE === this && p.state === 'toss')) { this.flipA = 0; this.set('knock'); this.vy = 0.5; this.vx = 0; }
+        return;
       case 'fall':
         this.y += this.vy; this.vy -= GRAV;
         if (this.y <= 0) { this.y = 0; this.vy = 0; FX.dust(this.x, this.z); this.set('stalk'); this.cool = 20; }
         return;
+    }
+    if (Q >= 1 && this.y > 0 && !this.def.flying && !['hover', 'jetalien', 'mine'].includes(this.ai) && (this.stun > 0 || (['jkick', 'dodge'].includes(this.state) && !this.getTarget()))) {   // v1.0.1: paralizado o sin rival en pleno salto, cae igual
+      this.y += this.vy; this.vy -= GRAV; if (this.y <= 0) { this.y = 0; this.vy = 0; FX.dust(this.x, this.z); }
     }
     if (this.stun > 0 && !this.dead) { this.stun--; this.vx = this.vz = 0; return; }
     // con arma en la mano, de lejos a veces la revolea
@@ -6974,6 +6979,9 @@ class Boss {
     }
     if (this.state === 'dying') return;
     const p = this.tgt();
+    if (Q >= 1 && this.y > 0 && (!p || !['leap', 'backstep'].includes(this.state))) {   // v1.0.1: golpeado en pleno salto, sigue cayendo
+      this.y += this.vy; this.vy -= 0.24; if (this.y <= 0) { this.y = 0; this.vy = 0; FX.dust(this.x, this.z); Sound.play('land'); }
+    }
     if (this.state === 'intro') {
       this.vx = -0.9; this.facing = -1;
       if (this.x <= World.cam.x + W - 56 || this.t > 160) {
@@ -7979,7 +7987,7 @@ const World = {
       G3D.want();
       if (fx && G3D.state !== 'ready' && G3D.state !== 'fail') this.loadWait = 0;   // el juego espera (con animación) a que cargue el 3D
     }
-    if (fx) { const d = b === 4 ? 70 : 125; this.bitMsg = { t: d, d, up: b > (this.prevBit || b), b, from: this.prevBit || b }; }
+    if (fx) { const d = b === 4 ? 70 : b === 8 ? 75 : 125; this.bitMsg = { t: d, d, up: b > (this.prevBit || b), b, from: this.prevBit || b }; }
     this.prevBit = b;
   },
   // ficha verde: sube un nivel, hasta 16 bits (y te saca del 4-bit trampa) · ficha dorada (rara): 32 bits directo
@@ -13507,7 +13515,7 @@ const CR = {
     if (!im) { const g = G.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1a0c3a'); g.addColorStop(0.55, '#c8407c'); g.addColorStop(0.56, '#2a1450'); g.addColorStop(1, '#0a0618'); this.fill(g, 0, 0, W, H); return; }
     const q = p * 3, i = Math.min(2, Math.floor(q)), f = q - i, bg = n => this.pc('p' + n, -ox, 0, { r: [Math.max(0, ox - 1), 0, Math.min(600 - Math.max(0, ox - 1), W + 2), 194] });
     // en 8 bits el cielo cambia de paleta de golpe, con un paso intermedio de trama, como un cartucho
-    if (B8) { const g8 = f < 0.42 ? 0 : f > 0.58 ? 2 : 1; bg(i + (g8 === 2 ? 1 : 0)); if (g8 === 1) this.weave(() => bg(i + 1)); } else { bg(i); if (f > 0.004) withAlpha(f, () => bg(i + 1)); }
+    if (B8) { const g8 = f < 0.47 ? 0 : f > 0.53 ? 2 : 1; bg(i + (g8 === 2 ? 1 : 0)); if (g8 === 1) this.weave(() => bg(i + 1)); } else { bg(i); if (f > 0.004) withAlpha(f, () => bg(i + 1)); }
     this.sky(t, p, night, ox, hz); if (t > this.b(CR_T.plane) - 1 && t < this.b(CR_T.roll) + 2) this.plane(t);
     if (t > this.b(CR_T.party) - 0.5) this.fireworks(t, hz);
     // vereda, ruta y objetos
@@ -13728,7 +13736,11 @@ Scenes.ending = {
     Juke.stopForGame();
     this.t = 0; this.sec = 0; this.vvA = 0; vvFrame.cv = null; this.unlocked = false;
     this.clk = 0; this.mt = 0; this.stuck = 0; this.ask = 0; this.roll = null; this.rk = '';
-    this.hidden = false; this.menu = !!(arg && arg.menu); if (Q >= 1) { CR.key = ''; Ptr.init(); Ptr.click = false; CineTouch.on(); }
+    this.hidden = false; this.menu = !!(arg && arg.menu); 
+    // v1.0.1: desde el menú oculto, los bits fijados ahí (o los del menú); al terminar el juego, 32 u 8 si se jugó así, y si no 16
+    const want = this.back ? (OPT.dbgBit > 4 ? OPT.dbgBit : MENU_BITS.includes(OPT.menuBits) ? OPT.menuBits : 16) : World.forceBit > 4 ? World.forceBit : World.bit === 32 ? 32 : 0;
+    if (want && Gfx.mode !== 4 && (Gfx.mode !== want || MENU32)) Gfx.setMode(want);
+    if (Q >= 1) { CR.key = ''; CR.im(); Ptr.init(); Ptr.click = false; CineTouch.on(); }
     if (!this.back) {
       if (!UNLOCK4) { UNLOCK4 = true; Store.set('prophecy_unlock4', true); this.unlocked = true; }
       this.hidden = !DEBUG_UNLOCKED; DEBUG_UNLOCKED = true; Store.set('prophecy_hidden', true);   // terminar el juego abre el MENÚ OCULTO
