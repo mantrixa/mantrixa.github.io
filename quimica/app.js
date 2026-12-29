@@ -1,8 +1,12 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const LS = 'quimica:';
-const guardar = (k, v) => { try { localStorage.setItem(LS + k, JSON.stringify(v)); return true; } catch { return false; } };
-const leer = (k, d) => { try { const v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
+// cada chat guarda lo suyo bajo su id; la clave, el modelo y la lista son comunes
+const PROPIAS = ['ficha', 'chat', 'resumidos', 'plantilla'];
+let id = null;
+const llave = (k, de = id) => LS + (PROPIAS.includes(k) ? de + ':' : '') + k;
+const guardar = (k, v) => { try { localStorage.setItem(llave(k), JSON.stringify(v)); return true; } catch { return false; } };
+const leer = (k, d, de = id) => { try { const v = localStorage.getItem(llave(k, de)); return v === null ? d : JSON.parse(v); } catch { return d; } };
 
 const MUESTRA = {
   nombre: 'Lola', edad: 45, altura: '1,65', apodos: 'che, vos', acento: 'rio',
@@ -10,7 +14,8 @@ const MUESTRA = {
   historia: 'Amigos de hace años. Siempre hubo algo en el aire y nadie lo dijo.',
   yo: '', sobreMi: '', memoria: '',
   etapa: 'amigos', escena: 'mensajes', escenaLibre: '', largo: 'corto',
-  pasion: 5, picardia: 5, dificultad: 5, humor: 6, ternura: 6, iniciativa: 5
+  pasion: 5, picardia: 5, dificultad: 5, humor: 6, ternura: 6, iniciativa: 5,
+  pasionLibre: '', picardiaLibre: '', dificultadLibre: '', humorLibre: '', ternuraLibre: '', iniciativaLibre: ''
 };
 const ETAPAS = {
   amigos: ['Amigos, nadie dijo nada', 'Son amigos. Hay cariño y confianza, y una tensión que ninguno nombró. Ella puede tener dudas o miedo de arruinar la amistad.'],
@@ -38,9 +43,17 @@ const PERILLAS = [
   ['iniciativa', 'Iniciativa', v => v <= 2 ? 'Espera que propongas vos' : v <= 6 ? 'Mitad y mitad' : 'Avanza ella']
 ];
 
-let f = { ...MUESTRA, ...leer('ficha', {}) };
-let chat = leer('chat', []);            // {r:'u'|'a', t, q?, m?}
-let resumidos = leer('resumidos', 0);   // turnos ya pasados a la memoria
+let chats = leer('chats', null);        // [{id, titulo}]
+if (!Array.isArray(chats)) {
+  chats = [];
+  try { // versión anterior: una sola charla, sin id
+    if (localStorage.getItem(LS + 'ficha') !== null || localStorage.getItem(LS + 'listo') !== null) {
+      PROPIAS.forEach(k => { const v = localStorage.getItem(LS + k); if (v !== null) { localStorage.setItem(LS + 'c1:' + k, v); localStorage.removeItem(LS + k); } });
+      localStorage.removeItem(LS + 'listo'); chats = [{ id: 'c1', titulo: '' }]; guardar('chats', chats);
+    }
+  } catch { /* sin almacenamiento */ }
+}
+let f, chat, resumidos, plantilla;      // chat: {r:'u'|'a', t, q?, m?}; resumidos: turnos ya pasados a la memoria
 let clave = leer('clave', '');
 let modelo = leer('modelo', 'openrouter/free');
 let ocupada = false, fallo = null, turno = 0;
@@ -99,8 +112,10 @@ Escena: {escena}
 CÓMO ES HOY (0 a 10)
 Pasión {pasion}: {pasionTexto} Es el techo de la escena, no el punto de partida.
 Picardía al hablar {picardia}: {picardiaTexto}
-Dificultad {dificultad}: con 0 se entrega fácil; con 10 desconfía, pone límites y dice que no seguido.
-Humor {humor}. Ternura {ternura}. Iniciativa {iniciativa}: con 0 espera a que él proponga; con 10 avanza ella.
+Dificultad {dificultad}: {dificultadTexto}
+Humor {humor}: {humorTexto}
+Ternura {ternura}: {ternuraTexto}
+Iniciativa {iniciativa}: {iniciativaTexto}
 
 CÓMO RESPONDER
 Hablá en {acento}, natural, como una mujer de su edad y no como una IA. {largo}
@@ -117,17 +132,37 @@ const FORMATO = `AL FINAL de cada respuesta agregá un renglón aparte con este 
 [[quimica:N|motivo]]
 N es un entero de -3 a 3 según cuánto te acercó o te alejó su último mensaje. El motivo tiene hasta 8 palabras y le habla a él, por ejemplo: te escuchó de verdad.`;
 
-let plantilla = leer('plantilla', null) || PLANTILLA;
+function cargar(nuevo) {
+  turno++; ocupada = false; fallo = null; id = nuevo; guardar('actual', id);
+  f = { ...MUESTRA, ...(id ? leer('ficha', {}) : {}) };
+  chat = id ? leer('chat', []) : []; resumidos = id ? leer('resumidos', 0) : 0;
+  plantilla = (id && leer('plantilla', null)) || PLANTILLA;
+}
+function crear(d = {}) {
+  const n = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  chats.unshift({ id: n, titulo: d.titulo || '' }); guardar('chats', chats); cargar(n);
+  f = { ...MUESTRA, ...d.ficha }; chat = d.chat || []; resumidos = d.resumidos || 0; plantilla = d.plantilla || PLANTILLA;
+  guardar('ficha', f); guardar('chat', chat); guardar('resumidos', resumidos); guardar('plantilla', plantilla === PLANTILLA ? null : plantilla);
+}
+const NEUTRO = {
+  dificultad: 'con 0 se entrega fácil; con 10 desconfía, pone límites y dice que no seguido.',
+  humor: 'con 0 es seria; con 10 lo carga todo el tiempo.', ternura: 'con 0 es distante; con 10 es muy cariñosa.',
+  iniciativa: 'con 0 espera a que él proponga; con 10 avanza ella.'
+};
+const textoDe = k => (f[k + 'Libre'] || '').trim() || (k === 'pasion' ? calor(+f.pasion) : k === 'picardia' ? boca(+f.picardia) : NEUTRO[k]);
 function valores() {
   return {
     ...f, altura: f.altura || 'sin definir', apodos: f.apodos || 'por su nombre', yo: f.yo || 'como él diga', memoria: f.memoria || 'nada todavía',
     etapa: ETAPAS[f.etapa][1], escena: f.escena === 'libre' ? (f.escenaLibre || 'Una charla a solas.') : ESCENAS[f.escena][1],
-    acento: ACENTOS[f.acento][1], largo: LARGOS[f.largo][1], pasionTexto: calor(+f.pasion), picardiaTexto: boca(+f.picardia)
+    acento: ACENTOS[f.acento][1], largo: LARGOS[f.largo][1],
+    ...Object.fromEntries(PERILLAS.map(([k]) => [k + 'Texto', textoDe(k)]))
   };
 }
 function sistema() {
   const v = valores();
-  return plantilla.replace(/\{(\w+)\}/g, (t, k) => k in v ? v[k] : t) + '\n\n' + FIJO + '\n\n' + FORMATO;
+  // si tus instrucciones no usan el texto de una perilla que escribiste, se suma aparte
+  const sueltas = PERILLAS.filter(([k]) => (f[k + 'Libre'] || '').trim() && !plantilla.includes('{' + k + 'Texto}')).map(([k, n]) => `${n} ${f[k]} de 10: ${textoDe(k)}`);
+  return plantilla.replace(/\{(\w+)\}/g, (t, k) => k in v ? v[k] : t) + (sueltas.length ? '\n\n' + sueltas.join('\n') : '') + '\n\n' + FIJO + '\n\n' + FORMATO;
 }
 
 /* ---------- OpenRouter ---------- */
@@ -221,12 +256,11 @@ function rico(n, texto, re, tag) {
   return n;
 }
 function pintar() {
-  $('nom').textContent = f.nombre;
+  $('nom').textContent = nombreChat(id);
   $('sub').textContent = ETAPAS[f.etapa][0] + ' · ' + ESCENAS[f.escena][0];
   const nivel = Math.max(0, Math.min(100, chat.reduce((s, x) => Math.max(0, Math.min(100, s + (x.q || 0) * 5)), 40)));
   $('nivel').style.width = nivel + '%';
-  const u = [...chat].reverse().find(x => x.r === 'a');
-  $('motivo').textContent = u?.m ? u.m : 'Química';
+  $('barra').setAttribute('aria-valuenow', nivel);
   const c = $('chat'); c.replaceChildren();
   if (!chat.length && !ocupada && !fallo) {
     c.append(el('p', 'nota', `Escribile vos o dejá que empiece ${f.nombre}. Si un mensaje no salió bien, tocalo para rebobinar y probar otra cosa.`));
@@ -237,6 +271,8 @@ function pintar() {
       const b = el('button', 'b vos', x.t); b.title = 'Rebobinar hasta acá'; b.onclick = () => rebobinar(i); c.append(b);
     } else x.t.split(/\n\s*\n/).forEach(p => c.append(rico(el('div', 'b ella'), p.trim(), /\*+([^*]+)\*+/, 'em')));
   });
+  const u = chat[chat.length - 1];
+  if (u?.r === 'a' && u.m && !ocupada) c.append(el('p', 'motivo', `Química ${u.q > 0 ? '+' : ''}${u.q}: ${u.m}`));
   if (ocupada) { const p = el('div', 'b ella puntos'); p.setAttribute('aria-label', f.nombre + ' está escribiendo'); p.append(el('i'), el('i'), el('i')); c.append(p); }
   if (fallo) {
     const d = el('div', 'error', fallo.message); d.append(el('br'));
@@ -282,12 +318,11 @@ async function volver() {
   } catch { aviso('OpenRouter no completó la conexión. Probá de nuevo o pegá una clave.'); }
 }
 const aviso = t => { fallo = new Falla(t, 'clave'); pintar(); };
-const elegido = () => leer('listo', false) || leer('ficha', null) !== null;
 // entrar al chat: si está vacío, ella escribe primero
 function arrancar() {
   $('hInicio').hidden = true;
   if (!clave) { if (!fallo) fallo = new Falla('Para que ' + f.nombre + ' te conteste falta conectar con OpenRouter.', 'clave'); pintar(); }
-  else if (!chat.length) responder();
+  else if (!chat.length || chat[chat.length - 1].r === 'u') responder();
   else pintar();
 }
 function ponerClave(k) { clave = k.trim(); guardar('clave', clave); $('estadoCon').textContent = clave ? 'Conectado.' : 'Sin conectar.'; if (clave && fallo?.tipo === 'clave') fallo = null; }
@@ -308,9 +343,10 @@ async function modelos() {
 }
 
 /* ---------- ajustes ---------- */
+function verTexto(k, si) { $('t-' + k).hidden = !si; $('b-' + k).textContent = si ? 'Cerrar' : f[k + 'Libre'] ? 'Editar texto' : 'Escribirla'; }
 function llenar() {
   document.querySelectorAll('[data-k]').forEach(n => { n.value = f[n.dataset.k] ?? ''; });
-  PERILLAS.forEach(([k, , d]) => { $('v-' + k).textContent = f[k]; $('d-' + k).textContent = d(+f[k]); });
+  PERILLAS.forEach(([k, , d]) => { $('v-' + k).textContent = f[k]; $('d-' + k).textContent = f[k + 'Libre'] ? 'Usa tu texto' : d(+f[k]); verTexto(k, false); });
   $('lEscena').hidden = f.escena !== 'libre';
   $('clave').value = clave; $('estadoCon').textContent = clave ? 'Conectado.' : 'Sin conectar.';
 }
@@ -321,7 +357,11 @@ function armar() {
   PERILLAS.forEach(([k, n]) => {
     const d = el('div', 'per'), c = el('div'), o = el('output'), r = el('input'), s = el('small');
     o.id = 'v-' + k; s.id = 'd-' + k; r.type = 'range'; r.min = 0; r.max = 10; r.dataset.k = k; r.setAttribute('aria-label', n);
-    c.append(el('span', '', n), o); d.append(c, r, s); $('perillas').append(d);
+    c.append(el('span', '', n), o);
+    const t = el('textarea'), b = el('button', 'escribir', 'Escribirla');
+    t.dataset.k = k + 'Libre'; t.id = 't-' + k; t.rows = 3; t.hidden = true; t.placeholder = 'Con tus palabras: cómo es ella en esto'; t.setAttribute('aria-label', n + ', con tus palabras');
+    b.id = 'b-' + k; b.setAttribute('aria-label', 'Escribir ' + n.toLowerCase()); b.onclick = () => { verTexto(k, t.hidden); if (!t.hidden) t.focus(); };
+    const pie = el('div', 'pie'); pie.append(s, b); d.append(c, r, pie, t); $('perillas').append(d);
   });
   document.querySelectorAll('[data-k]').forEach(n => n.addEventListener('input', () => {
     const k = n.dataset.k;
@@ -329,7 +369,8 @@ function armar() {
     else f[k] = n.type === 'range' ? +n.value : n.value;
     if (k === 'nombre' && !f.nombre.trim()) f.nombre = MUESTRA.nombre;
     guardar('ficha', f);
-    const p = PERILLAS.find(x => x[0] === k); if (p) { $('v-' + k).textContent = f[k]; $('d-' + k).textContent = p[2](f[k]); }
+    const p = PERILLAS.find(x => x[0] === k); if (p) { $('v-' + k).textContent = f[k]; $('d-' + k).textContent = f[k + 'Libre'] ? 'Usa tu texto' : p[2](f[k]); }
+    const q = PERILLAS.find(x => x[0] + 'Libre' === k); if (q) $('d-' + q[0]).textContent = n.value.trim() ? 'Usa tu texto' : q[2](f[q[0]]);
     if (k === 'escena') $('lEscena').hidden = f.escena !== 'libre';
   }));
 }
@@ -350,15 +391,16 @@ function guardarResumen() {
   guardar('ficha', f); $('hResumen').hidden = true; pintar();
 }
 async function resumirAhora() {
+  const de = id;
   if (!chat.length) { $('resOk').textContent = 'Todavía no hay charla para resumir.'; $('hResumen').scrollTop = 0; return; }
   const b = $('bResumir'); b.disabled = true; b.textContent = 'Resumiendo…'; $('resOk').textContent = '';
-  try { $('resMemoria').value = await resumir(Math.max(0, chat.length - 60), chat.length, $('resMemoria').value); $('resOk').textContent = 'Resumen listo. Revisalo y tocá Guardar.'; }
+  try { const m = await resumir(Math.max(0, chat.length - 60), chat.length, $('resMemoria').value); if (de === id) $('resMemoria').value = m; $('resOk').textContent = 'Resumen listo. Revisalo y tocá Guardar.'; }
   catch (e) { $('resOk').textContent = e.message; $('hResumen').scrollTop = 0; }
   b.disabled = false; b.textContent = 'Resumir la charla ahora';
 }
 
 /* ---------- instrucciones editables ---------- */
-function abrirInstr() { $('instr').value = plantilla; $('fijo').textContent = FIJO; $('instrOk').textContent = plantilla === PLANTILLA ? 'Estás usando las originales.' : 'Estás usando tu versión.'; $('hInstr').hidden = false; $('hInstr').scrollTop = 0; }
+function abrirInstr() { $('instr').value = plantilla; $('fijo').textContent = FIJO; $('instrOk').textContent = plantilla === PLANTILLA ? 'Estás usando las originales.' : 'Estás usando tu versión.'; $('instrDe').textContent = 'Solo para el chat ' + nombreChat(id) + '.'; $('hInstr').hidden = false; $('hInstr').scrollTop = 0; }
 function aplicarInstr() {
   const t = $('instr').value.trim();
   if (!t) { $('instrOk').textContent = 'Está vacío. Escribí algo o tocá Reset.'; return; }
@@ -371,15 +413,61 @@ function resetInstr() {
   plantilla = PLANTILLA; guardar('plantilla', null); $('instr').value = PLANTILLA; $('instrOk').textContent = 'Volviste a las originales.';
 }
 
+/* ---------- lista de chats ---------- */
+function nombreChat(de) {
+  const c = chats.find(x => x.id === de); if (!c) return f.nombre;
+  if (c.titulo) return c.titulo;
+  return (de === id ? f : leer('ficha', MUESTRA, de)).nombre || MUESTRA.nombre;
+}
+function abrirChats() {
+  const l = $('lista'); l.replaceChildren();
+  chats.forEach(c => {
+    const fi = { ...MUESTRA, ...leer('ficha', {}, c.id) }, ult = leer('chat', [], c.id).slice(-1)[0];
+    const d = el('div', 'item' + (c.id === id ? ' actual' : '')), b = el('button', 'abrir');
+    b.append(el('strong', '', nombreChat(c.id)), el('span', '', (ETAPAS[fi.etapa] || ETAPAS.amigos)[0]), el('span', '', ult ? (ult.r === 'u' ? 'Vos: ' : '') + ult.t.replace(/\s+/g, ' ').slice(0, 80) : 'Todavía sin mensajes'));
+    b.onclick = () => { ir(c.id); };
+    const a = el('div', 'bots');
+    [['Editar', () => { ir(c.id, true); abrirInstr(); }], ['Duplicar', () => duplicar(c.id)], ['Renombrar', () => renombrar(c)], ['Borrar', () => borrarChat(c)]].forEach(([t, fn]) => { const x = el('button', 'mini', t); x.setAttribute('aria-label', t + ' ' + nombreChat(c.id)); x.onclick = fn; a.append(x); });
+    d.append(b, a); l.append(d);
+  });
+  $('hChats').hidden = false;
+}
+function ir(de, quieto) {
+  $('hChats').hidden = true;
+  if (de !== id) { cargar(de); $('txt').value = ''; alto(); }
+  if (quieto) pintar(); else if (!ocupada) arrancar();
+}
+function duplicar(de) {
+  const base = nombreChat(de), usados = chats.map(c => nombreChat(c.id));
+  let n = 2; while (usados.includes(base + ' ' + n)) n++;
+  crear({ titulo: base + ' ' + n, ficha: { ...leer('ficha', {}, de), memoria: '' }, plantilla: leer('plantilla', null, de) });
+  pintar(); abrirChats();
+}
+function renombrar(c) {
+  const t = prompt('Nombre de este chat', nombreChat(c.id)); if (t === null) return;
+  c.titulo = t.trim().slice(0, 40); guardar('chats', chats); pintar(); abrirChats();
+}
+function borrarChat(c) {
+  if (!confirm(`¿Borrar el chat ${nombreChat(c.id)}? Se van sus mensajes, su ficha y sus instrucciones.`)) return;
+  PROPIAS.forEach(k => { try { localStorage.removeItem(llave(k, c.id)); } catch {} });
+  chats = chats.filter(x => x !== c); guardar('chats', chats);
+  if (c.id === id) { cargar(chats[0]?.id || null); pintar(); }
+  if (chats.length) abrirChats(); else { $('lista').replaceChildren(); abrirInicio(); }
+}
+function abrirInicio() { $('fichaIni').value = ''; $('fichaIniOk').textContent = ''; $('bCancelarIni').hidden = !chats.length; $('hChats').hidden = true; $('hInicio').hidden = false; $('hInicio').scrollTop = 0; }
+
 /* ---------- arranque ---------- */
+{ const a = leer('actual', null); cargar(chats.some(c => c.id === a) ? a : chats[0]?.id || null); }
 armar(); llenar(); pintar();
 $('bEnviar').onclick = enviar;
 $('txt').addEventListener('input', alto);
 $('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); enviar(); } });
 $('bAjustes').onclick = abrirAjustes;
-$('bListo').onclick = () => { $('hAjustes').hidden = true; if (elegido()) arrancar(); else pintar(); };
+$('bListo').onclick = () => { $('hAjustes').hidden = true; arrancar(); };
+$('bChats').onclick = abrirChats; $('bCerrarChats').onclick = () => { $('hChats').hidden = true; }; $('bNuevoChat').onclick = abrirInicio; $('bCancelarIni').onclick = () => { $('hInicio').hidden = true; abrirChats(); };
+$('bEditar').onclick = abrirInstr;
 $('bResumen').onclick = abrirResumen; $('bGuardarRes').onclick = guardarResumen; $('bCancelarRes').onclick = () => { $('hResumen').hidden = true; }; $('bResumir').onclick = resumirAhora;
-$('bInstr').onclick = abrirInstr; $('bAplicarInstr').onclick = aplicarInstr; $('bResetInstr').onclick = resetInstr; $('bCerrarInstr').onclick = () => { $('hInstr').hidden = true; };
+$('bAplicarInstr').onclick = aplicarInstr; $('bResetInstr').onclick = resetInstr; $('bCerrarInstr').onclick = () => { $('hInstr').hidden = true; };
 $('bCoach').onclick = consejo; $('bCerrarCoach').onclick = () => { $('hCoach').hidden = true; };
 $('bConectar').onclick = conectar;
 $('clave').onchange = e => ponerClave(e.target.value);
@@ -389,28 +477,32 @@ $('bCopiarFicha').onclick = async () => { try { await navigator.clipboard.writeT
 const entrar = () => { if (clave) arrancar(); else conectar(); };
 $('bHablar').onclick = () => {
   if (!$('fichaIni').value.trim()) { $('fichaIniOk').textContent = 'Pegá la ficha o usá el personaje de muestra.'; return; }
-  if (usarFicha($('fichaIni').value, 'fichaIniOk')) entrar();
+  const x = leerFicha($('fichaIni').value);
+  if (x.error) { $('fichaIniOk').textContent = x.error; return; }
+  crear({ ficha: { yo: f.yo, sobreMi: f.sobreMi, ...x.ficha, nombre: x.ficha.nombre || MUESTRA.nombre } }); entrar();
 };
-$('bMuestra').onclick = () => { guardar('ficha', f); entrar(); };
-$('bNueva').onclick = () => { if (confirm('¿Empezar otra charla? Se borran los mensajes y lo que recuerda. El personaje queda.')) { limpiar(true); $('hAjustes').hidden = true; arrancar(); } };
-$('bBorrar').onclick = () => { if (confirm('¿Borrar todo? Se van el personaje, la charla y la clave de este navegador.')) { Object.keys(localStorage).filter(k => k.startsWith(LS)).forEach(k => localStorage.removeItem(k)); location.replace(location.pathname); } };
+$('bMuestra').onclick = () => { crear({ ficha: { yo: f.yo, sobreMi: f.sobreMi } }); entrar(); };
+$('bNueva').onclick = () => { if (confirm('¿Empezar este chat de cero? Se borran sus mensajes y lo que recuerda. El personaje queda.')) { limpiar(true); $('hAjustes').hidden = true; arrancar(); } };
+$('bBorrar').onclick = () => { if (confirm('¿Borrar todo? Se van todos los chats y la clave de este navegador.')) { Object.keys(localStorage).filter(k => k.startsWith(LS)).forEach(k => localStorage.removeItem(k)); location.replace(location.pathname); } };
 $('bBajar').onclick = () => {
-  const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ quimica: 1, ficha: f, chat, resumidos, modelo, plantilla }, null, 1)], { type: 'application/json' }));
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ quimica: 2, chats: chats.map(c => ({ titulo: c.titulo, ficha: leer('ficha', {}, c.id), chat: leer('chat', [], c.id), resumidos: leer('resumidos', 0, c.id), plantilla: leer('plantilla', null, c.id) })) }, null, 1)], { type: 'application/json' }));
   a.download = 'quimica-copia.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('datosOk').textContent = 'Copia lista. La clave no va incluida.';
 };
 $('bSubir').onclick = () => $('archivo').click();
 $('archivo').onchange = async e => {
   try {
     const d = JSON.parse(await e.target.files[0].text());
-    if (d.quimica !== 1 || !Array.isArray(d.chat) || !(d.ficha?.edad >= 18)) throw 0;
-    const n = { ...MUESTRA }; for (const k in MUESTRA) if (typeof d.ficha[k] === typeof MUESTRA[k]) n[k] = d.ficha[k];
-    if (!ETAPAS[n.etapa]) n.etapa = 'amigos'; if (!ESCENAS[n.escena]) n.escena = 'mensajes'; if (!ACENTOS[n.acento]) n.acento = 'rio'; if (!LARGOS[n.largo]) n.largo = 'corto';
-    limpiar(false); f = n; chat = d.chat.filter(x => (x.r === 'u' || x.r === 'a') && typeof x.t === 'string'); resumidos = Math.min(+d.resumidos || 0, chat.length);
-    guardar('ficha', f); guardar('chat', chat); guardar('resumidos', resumidos);
-    plantilla = typeof d.plantilla === 'string' && d.plantilla.trim() ? d.plantilla : PLANTILLA; guardar('plantilla', plantilla === PLANTILLA ? null : plantilla);
-    llenar(); pintar(); $('datosOk').textContent = 'Copia cargada.';
+    const l = d.quimica === 2 ? d.chats : d.quimica === 1 ? [d] : null;
+    if (!Array.isArray(l) || !l.length || !l.every(x => Array.isArray(x.chat) && x.ficha?.edad >= 18)) throw 0;
+    [...l].reverse().forEach(x => {
+      const n = { ...MUESTRA }; for (const k in MUESTRA) if (typeof x.ficha[k] === typeof MUESTRA[k]) n[k] = x.ficha[k];
+      if (!ETAPAS[n.etapa]) n.etapa = 'amigos'; if (!ESCENAS[n.escena]) n.escena = 'mensajes'; if (!ACENTOS[n.acento]) n.acento = 'rio'; if (!LARGOS[n.largo]) n.largo = 'corto';
+      const ms = x.chat.filter(y => (y.r === 'u' || y.r === 'a') && typeof y.t === 'string');
+      crear({ titulo: typeof x.titulo === 'string' ? x.titulo.slice(0, 40) : '', ficha: n, chat: ms, resumidos: Math.min(+x.resumidos || 0, ms.length), plantilla: typeof x.plantilla === 'string' && x.plantilla.trim() ? x.plantilla : null });
+    });
+    llenar(); pintar(); $('datosOk').textContent = l.length === 1 ? 'Se sumó 1 chat a tu lista.' : `Se sumaron ${l.length} chats a tu lista.`;
   } catch { $('datosOk').textContent = 'Ese archivo no es una copia de Química.'; }
   e.target.value = '';
 };
 navigator.storage?.persist?.().catch(() => {});
-volver().then(() => { if (elegido()) arrancar(); else $('hInicio').hidden = false; });
+volver().then(() => { if (chats.length) arrancar(); else abrirInicio(); });

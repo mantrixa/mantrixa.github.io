@@ -23,17 +23,16 @@ h1,h2,h3,p{margin:0}
 [hidden]{display:none!important}
 #app{height:100dvh;max-width:640px;margin:0 auto;display:flex;flex-direction:column}
 
-header{padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--linea)}
+header{padding:calc(10px + env(safe-area-inset-top)) 16px 0}
 .fila{display:flex;align-items:center;gap:8px}
 .quien{flex:1;min-width:0}
 .quien h1{font:600 22px/1.2 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .quien p{font-size:13px;color:var(--tenue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{min-height:44px;padding:0 14px;border-radius:12px;background:var(--alto);font-size:15px;white-space:nowrap}
-.medidor{display:flex;align-items:center;gap:10px;margin-top:8px;width:100%;text-align:left;font-size:13px;color:var(--tenue);min-height:28px;padding:0}
-.medidor .chip{color:var(--tinta)}
-.barra{flex:0 0 92px;height:6px;border-radius:3px;background:var(--alto);overflow:hidden}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.tres .chip{padding:0 6px;background:var(--panel)}
+.barra{height:4px;border-radius:2px;margin-top:10px;background:var(--alto);overflow:hidden}
 .barra i{display:block;height:100%;width:40%;background:linear-gradient(90deg,var(--miel),var(--brasa));transition:width .5s}
-#motivo{flex:1;min-width:0}
 
 main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}
 .b{max-width:82%;padding:10px 14px;border-radius:18px;overflow-wrap:anywhere;white-space:pre-wrap;text-align:left}
@@ -42,6 +41,14 @@ main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:
 .b em{opacity:.78}
 .b+.vos,.vos+.ella{margin-top:8px}
 .nota{align-self:center;text-align:center;font-size:14px;color:var(--tenue);max-width:34ch;padding:12px 0}
+.motivo{font-size:13px;color:var(--miel);padding:2px 4px}
+.item{padding:14px 0 16px;border-top:1px solid var(--linea)}
+.abrir{display:block;width:100%;text-align:left;padding:4px 0}
+.abrir strong{display:block;font:600 20px/1.3 var(--serif)}
+.actual .abrir strong{color:var(--miel)}
+.abrir span{display:block;font-size:14px;color:var(--tenue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .bots{margin-top:10px;gap:6px}
+.mini{min-height:44px;padding:0 11px;border-radius:12px;background:var(--alto);font-size:14px}
 .error{align-self:stretch;background:#3A1F1A;border:1px solid #7A3B2B;border-radius:14px;padding:12px 14px;font-size:15px}
 .error button{margin-top:8px}
 .puntos{display:flex;gap:5px;padding:15px 16px}
@@ -70,9 +77,11 @@ label>input,label>select,label>textarea{margin-top:5px;color:var(--tinta)}
 textarea.g{min-height:110px;resize:vertical}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .per{margin-top:16px}
-.per div{display:flex;justify-content:space-between;font-size:15px;color:var(--tinta)}
+.per div{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;color:var(--tinta)}
 .per output{color:var(--miel);font-variant-numeric:tabular-nums}
 .per small{display:block;color:var(--tenue);font-size:13px;min-height:1.5em}
+.escribir{min-height:44px;padding:0 4px;font-size:14px;color:var(--miel);white-space:nowrap}
+.per textarea{resize:vertical}
 input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);background:transparent}
 .bots{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .ok{color:var(--miel);font-size:14px;margin-top:10px}
@@ -86,10 +95,15 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);back
   <header>
     <div class="fila">
       <div class="quien"><h1 id="nom"></h1><p id="sub"></p></div>
-      <button class="chip" id="bCoach">¿Cómo voy?</button>
+      <button class="chip" id="bChats">Chats</button>
       <button class="chip" id="bAjustes">Ajustes</button>
     </div>
-    <div class="medidor"><span class="barra"><i id="nivel"></i></span><span id="motivo" role="status"></span><button class="chip" id="bResumen">Resumen</button></div>
+    <div class="tres">
+      <button class="chip" id="bEditar">Editar bot</button>
+      <button class="chip" id="bResumen">Resumen</button>
+      <button class="chip" id="bCoach">¿Cómo voy?</button>
+    </div>
+    <div class="barra" id="barra" role="meter" aria-label="Química" aria-valuemin="0" aria-valuemax="100"><i id="nivel"></i></div>
   </header>
   <main id="chat" aria-live="polite"></main>
   <footer>
@@ -103,20 +117,21 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);back
   <p class="ayuda">Pegá la ficha de tu personaje, inventado y adulto. La primera vez autorizás OpenRouter, la IA que escribe por ella, y volvés directo al chat.</p>
   <label>Ficha<textarea class="g" id="fichaIni" rows="9" placeholder="Nombre: …&#10;Edad: …&#10;Historia: …"></textarea></label>
   <p class="ok" id="fichaIniOk" role="status"></p>
-  <div class="bots"><button class="pri ancho" id="bHablar">Hablar con ella</button><button class="sec ancho" id="bMuestra">Usar el personaje de muestra</button></div>
+  <div class="bots"><button class="pri ancho" id="bHablar">Hablar con ella</button><button class="sec ancho" id="bMuestra">Usar el personaje de muestra</button><button class="sec ancho" id="bCancelarIni" hidden>Cancelar</button></div>
+</div></div>
+
+<div class="hoja" id="hChats" role="dialog" aria-label="Chats" hidden><div>
+  <div class="tope"><h2>Chats</h2><button class="sec" id="bCerrarChats">Volver</button></div>
+  <div class="bots" style="margin:0 0 18px"><button class="pri ancho" id="bNuevoChat">Nuevo chat</button></div>
+  <div id="lista"></div>
 </div></div>
 
 <div class="hoja" id="hAjustes" role="dialog" aria-label="Ajustes" hidden><div>
   <div class="tope"><h2>Ajustes</h2><button class="pri" id="bListo">Listo</button></div>
   <section>
     <h3>Perillas</h3>
-    <p>Se aplican desde el próximo mensaje.</p>
+    <p>Se aplican desde el próximo mensaje. Si escribís una, tu texto reemplaza la descripción y el número marca cuánto.</p>
     <div id="perillas"></div>
-  </section>
-  <section>
-    <h3>Instrucciones del bot</h3>
-    <p>El texto que le dice a la IA cómo ser y cómo contestarte.</p>
-    <div class="bots"><button class="sec" id="bInstr">Editar instrucciones</button></div>
   </section>
   <section>
     <h3>Dónde están</h3>
@@ -166,7 +181,7 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);back
     <h3>Tus datos</h3>
     <p>Todo queda en este navegador. Los mensajes pasan por OpenRouter y el modelo que elijas, y los modelos gratis pueden guardarlos: no pongas datos reales de nadie. Safari puede borrar lo guardado si pasás una semana sin entrar, así que bajá una copia cada tanto.</p>
     <div class="bots"><button class="sec" id="bBajar">Bajar copia</button><button class="sec" id="bSubir">Cargar copia</button><input type="file" id="archivo" accept="application/json,.json" hidden></div>
-    <div class="bots"><button class="sec" id="bNueva">Empezar otra charla</button><button class="sec" id="bBorrar">Borrar todo</button></div>
+    <div class="bots"><button class="sec" id="bNueva">Empezar este chat de cero</button><button class="sec" id="bBorrar">Borrar todo</button></div>
     <p class="ok" id="datosOk" role="status"></p>
   </section>
 </div></div>
@@ -189,6 +204,7 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);back
 
 <div class="hoja" id="hInstr" role="dialog" aria-label="Instrucciones del bot" hidden><div>
   <div class="tope"><h2>Instrucciones</h2><button class="sec" id="bCerrarInstr">Volver</button></div>
+  <p class="ok" id="instrDe" style="margin:0 0 6px"></p>
   <p class="ayuda">Lo que va entre llaves, como {nombre} o {pasion}, se completa solo con la ficha y las perillas.</p>
   <label>Texto<textarea class="g" id="instr" rows="18" spellcheck="false"></textarea></label>
   <div class="bots"><button class="pri" id="bAplicarInstr">Aplicar</button><button class="sec" id="bResetInstr">Reset</button></div>
@@ -200,6 +216,6 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);back
   <div class="tope"><h2>¿Cómo voy?</h2><button class="pri" id="bCerrarCoach">Volver</button></div>
   <div id="consejo"></div>
 </div></div>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
