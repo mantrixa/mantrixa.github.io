@@ -30,6 +30,7 @@ header{padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px
 .quien p{font-size:13px;color:var(--tenue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{min-height:44px;padding:0 14px;border-radius:12px;background:var(--alto);font-size:15px;white-space:nowrap}
 .medidor{display:flex;align-items:center;gap:10px;margin-top:8px;width:100%;text-align:left;font-size:13px;color:var(--tenue);min-height:28px;padding:0}
+.medidor .chip{color:var(--tinta)}
 .barra{flex:0 0 92px;height:6px;border-radius:3px;background:var(--alto);overflow:hidden}
 .barra i{display:block;height:100%;width:40%;background:linear-gradient(90deg,var(--miel),var(--brasa));transition:width .5s}
 #motivo{flex:1;min-width:0}
@@ -89,7 +90,7 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);back
       <button class="chip" id="bCoach">¿Cómo voy?</button>
       <button class="chip" id="bAjustes">Ajustes</button>
     </div>
-    <div class="medidor" role="status"><span class="barra"><i id="nivel"></i></span><span id="motivo"></span></div>
+    <div class="medidor"><span class="barra"><i id="nivel"></i></span><span id="motivo" role="status"></span><button class="chip" id="bResumen">Resumen</button></div>
   </header>
   <main id="chat" aria-live="polite"></main>
   <footer>
@@ -177,10 +178,26 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brasa);back
   </section>
 </div></div>
 
+<div class="hoja" id="hResumen" role="dialog" aria-label="Resumen" hidden><div>
+  <div class="tope"><h2>Resumen</h2><span class="fila"><button class="sec" id="bCancelarRes">Cancelar</button><button class="pri" id="bGuardarRes">Guardar</button></span></div>
+  <p class="ok" id="resOk" role="status" style="margin:0 0 10px"></p>
+  <section>
+    <h3>Quién es y qué hay entre ustedes</h3>
+    <p>Cambiá lo que quieras y dejá el nombre de cada campo al principio del renglón.</p>
+    <label>Ficha<textarea class="g" id="resFicha" rows="14"></textarea></label>
+  </section>
+  <section>
+    <h3>Lo que pasó hasta ahora</h3>
+    <p>Lo que ella recuerda de la charla. Podés agregar, corregir o borrar.</p>
+    <label>Memoria<textarea class="g" id="resMemoria" rows="10" placeholder="Todavía no hay nada. Escribilo vos o tocá el botón de abajo."></textarea></label>
+    <div class="bots"><button class="sec" id="bResumir">Resumir la charla ahora</button></div>
+  </section>
+</div></div>
+
 <div class="hoja" id="hCoach" role="dialog" aria-label="Cómo voy" hidden><div>
   <div class="tope"><h2>¿Cómo voy?</h2><button class="pri" id="bCerrarCoach">Volver</button></div>
   <div id="consejo"></div>
 </div></div>
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

@@ -172,15 +172,20 @@ async function responder() {
   finally { if (mio === turno) { ocupada = false; pintar(); } }
   if (mio === turno && !fallo) recordar(mio);
 }
+async function resumir(desde, hasta, memoria) {
+  const viejo = chat.slice(desde, hasta).map(x => (x.r === 'u' ? (f.yo || 'Él') : f.nombre) + ': ' + x.t).join('\n');
+  const t = await pedir([{ role: 'system', content: 'Actualizá la memoria de un personaje de ficción. Devolvé solo la memoria nueva: hasta 12 renglones cortos en español, con hechos, promesas, gustos y momentos importantes. Conservá lo anterior que siga valiendo. No inventes.' },
+      { role: 'user', content: `Memoria actual:\n${memoria || '(vacía)'}\n\nCharla:\n${viejo}` }], 1200);
+  return t.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+}
 async function recordar(mio) {
   if (chat.length - resumidos <= VENTANA + 12) return;
-  const hasta = chat.length - VENTANA;
-  const viejo = chat.slice(resumidos, hasta).map(x => (x.r === 'u' ? (f.yo || 'Él') : f.nombre) + ': ' + x.t).join('\n');
+  const hasta = chat.length - VENTANA, antes = f.memoria;
   try {
-    const t = await pedir([{ role: 'system', content: 'Actualizá la memoria de un personaje de ficción. Devolvé solo la memoria nueva: hasta 12 renglones cortos en español, con hechos, promesas, gustos y momentos importantes. Conservá lo anterior que siga valiendo. No inventes.' },
-      { role: 'user', content: `Memoria actual:\n${f.memoria || '(vacía)'}\n\nCharla:\n${viejo}` }], 1200);
-    if (mio !== turno) return;
-    f.memoria = t.replace(/<think>[\s\S]*?<\/think>/gi, '').trim(); resumidos = hasta;
+    const t = await resumir(resumidos, hasta, antes);
+    // si mientras tanto cambió la charla o la editaste a mano, gana lo tuyo
+    if (mio !== turno || f.memoria !== antes || !$('hResumen').hidden) return;
+    f.memoria = t; resumidos = hasta;
     guardar('ficha', f); guardar('resumidos', resumidos);
   } catch { /* se intenta en el próximo mensaje */ }
 }
@@ -317,6 +322,22 @@ function usarFicha(texto, aviso) {
 }
 function limpiar(memoria) { turno++; ocupada = false; fallo = null; chat = []; resumidos = 0; if (memoria) f.memoria = ''; guardar('chat', chat); guardar('resumidos', 0); guardar('ficha', f); }
 
+/* ---------- resumen ---------- */
+function abrirResumen() { $('resFicha').value = textoFicha(); $('resMemoria').value = f.memoria; $('resOk').textContent = ''; $('hResumen').hidden = false; $('hResumen').scrollTop = 0; }
+function guardarResumen() {
+  const r = leerFicha($('resFicha').value);
+  if (r.error) { $('resOk').textContent = r.error; $('hResumen').scrollTop = 0; return; }
+  f = { ...f, ...r.ficha, memoria: $('resMemoria').value.trim() }; if (!f.nombre) f.nombre = MUESTRA.nombre;
+  guardar('ficha', f); $('hResumen').hidden = true; pintar();
+}
+async function resumirAhora() {
+  if (!chat.length) { $('resOk').textContent = 'Todavía no hay charla para resumir.'; $('hResumen').scrollTop = 0; return; }
+  const b = $('bResumir'); b.disabled = true; b.textContent = 'Resumiendo…'; $('resOk').textContent = '';
+  try { $('resMemoria').value = await resumir(Math.max(0, chat.length - 60), chat.length, $('resMemoria').value); $('resOk').textContent = 'Resumen listo. Revisalo y tocá Guardar.'; }
+  catch (e) { $('resOk').textContent = e.message; $('hResumen').scrollTop = 0; }
+  b.disabled = false; b.textContent = 'Resumir la charla ahora';
+}
+
 /* ---------- arranque ---------- */
 armar(); llenar(); pintar();
 $('bEnviar').onclick = enviar;
@@ -324,6 +345,7 @@ $('txt').addEventListener('input', alto);
 $('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); enviar(); } });
 $('bAjustes').onclick = abrirAjustes;
 $('bListo').onclick = () => { $('hAjustes').hidden = true; pintar(); };
+$('bResumen').onclick = abrirResumen; $('bGuardarRes').onclick = guardarResumen; $('bCancelarRes').onclick = () => { $('hResumen').hidden = true; }; $('bResumir').onclick = resumirAhora;
 $('bCoach').onclick = consejo; $('bCerrarCoach').onclick = () => { $('hCoach').hidden = true; };
 $('bConectar').onclick = conectar; $('bConIni').onclick = () => { if ($('fichaIni').value.trim() && !usarFicha($('fichaIni').value, 'fichaIniOk')) return; conectar(); };
 $('clave').onchange = e => ponerClave(e.target.value); $('claveIni').onchange = e => ponerClave(e.target.value);
