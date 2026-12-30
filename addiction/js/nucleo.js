@@ -11,7 +11,7 @@ const css = c => { const s = c.toString(16).padStart(6, '0'); return '#' + (TINT
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; }
 const [buf, G0] = mkCanvas(W, H); let G = G0;
 const Store = { mem: {}, get(k, d) { try { const v = localStorage.getItem('addiction_' + k); return v === null ? this.mem[k] ?? d : JSON.parse(v); } catch (e) { return this.mem[k] ?? d; } }, set(k, v) { try { localStorage.setItem('addiction_' + k, JSON.stringify(v)); delete this.mem[k]; } catch (e) { this.mem[k] = v; /* sin guardado: dura lo que dura la partida */ } } };
-const OPT = Object.assign({ lang: 'es', mus: 8, sfx: 5, tv: 3, mode: 0, cc: 1, traf: 2, cam: 0, gear: 0, zoneMus: false, rumble: true, intro: true, gfx: 0, items: true, riv: true, help: true, fmt: 0, temb: 1, det: 2, vol: 1, avis: false, asis: false, mot: true, viz: -1, vizp: true }, Store.get('opt', {}));
+const OPT = Object.assign({ lang: 'es', mus: 8, sfx: 5, tv: 3, mode: 0, cc: 1, traf: 2, cam: 0, gear: 0, rumble: true, intro: true, gfx: 0, items: true, riv: true, help: true, fmt: 0, temb: 1, det: 2, vol: 1, avis: false, asis: false, mot: true, viz: -1, vizp: true }, Store.get('opt', {}));
 if (!OPT.v || OPT.v < 2) { OPT.v = 2; OPT.tv = 3; delete OPT.diff; Store.set('opt', OPT); }   // v0.2: VHS por defecto
 if (OPT.v < 3) { OPT.v = 3; OPT.sfx = 5; OPT.mus = 8; Store.set('opt', OPT); }   // v0.14: efectos en 5 y música en 8
 LANG = OPT.lang;

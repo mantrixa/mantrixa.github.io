@@ -21,7 +21,6 @@ const Options = {
       R(es ? 'MÚSICA' : 'MUSIC', bar(OPT.mus), es ? 'VOLUMEN DE LA RADIO: ' + OPT.mus + ' DE 10.' : 'RADIO VOLUME: ' + OPT.mus + ' OF 10.', d => { OPT.mus = clamp(OPT.mus + d, 0, 10); }),
       R(es ? 'EFECTOS' : 'EFFECTS', bar(OPT.sfx), es ? 'MOTORES, CHOQUES Y MENÚS: ' + OPT.sfx + ' DE 10.' : 'ENGINES, CRASHES AND MENUS: ' + OPT.sfx + ' OF 10.', d => { OPT.sfx = clamp(OPT.sfx + d, 0, 10); }),
       R(es ? 'MOTOR DEL AUTO' : 'CAR ENGINE', yn(OPT.mot), es ? 'APAGALO PARA ESCUCHAR SOLO LA MÚSICA Y LOS GOLPES.' : 'TURN IT OFF TO HEAR JUST THE MUSIC AND THE BUMPS.', tg('mot')),
-      u ? null : R(es ? 'MÚSICA EN LA RUTA' : 'MUSIC ON THE ROAD', OPT.zoneMus ? (es ? 'LA DE CADA ZONA' : 'ONE PER ZONE') : es ? 'TU RADIO' : 'YOUR RADIO', es ? 'TU RADIO: EL TEMA ENTERO. O QUE CAMBIE EN CADA ZONA.' : 'YOUR RADIO: THE WHOLE TRACK. OR A NEW ONE PER ZONE.', tg('zoneMus')),
     ], [
       R(es ? 'SENSIBILIDAD' : 'SENSITIVITY', (es ? ['SUAVE', 'NORMAL', 'RÁPIDA'] : ['SOFT', 'NORMAL', 'QUICK'])[OPT.vol ?? 1], es ? 'QUÉ TAN RÁPIDO RESPONDE EL VOLANTE.' : 'HOW QUICKLY THE WHEEL ANSWERS.', d => { OPT.vol = ((OPT.vol ?? 1) + d + 3) % 3; }),
       R(es ? 'VIBRACIÓN' : 'RUMBLE', yn(OPT.rumble), es ? 'CON MANDO DE XBOX O DE PLAYSTATION.' : 'WITH AN XBOX OR PLAYSTATION PAD.', tg('rumble')),

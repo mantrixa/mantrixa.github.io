@@ -9,9 +9,9 @@ const CAMS = [
   { id: 'dentro', n: { es: 'DENTRO DEL AUTO', en: 'INSIDE THE CAR' }, c: { es: 'DENTRO', en: 'INSIDE' }, pz: .3, h: 1.16, hz: 92, in: 1, s: { pz: .3, h: 1.16, hz: 44 } },
   { id: 'capo', n: { es: 'CAPÓ, SIN PARABRISAS', en: 'HOOD, NO WINDSHIELD' }, c: { es: 'CAPÓ', en: 'HOOD' }, pz: -.2, h: 1.06, hz: 102, in: 1, hood: 1, s: { pz: -.2, h: 1.06, hz: 46 } }];
 const camP = i => { const h = H < 200, c = h ? CAMS[i].s : CAMS[i], d = H - (h ? 112 : 224), e = CV.ex; if (!d && !e) return c; return { pz: c.pz + (e ? e[0] : 0), h: c.h + (e ? e[1] : 0), hz: c.hz + d * (CAMS[i].in ? .8 : .5) + (e ? e[2] : 0) }; };   // en pantallas más altas, el horizonte baja
-let CV = { pz: 6.1, h: 2.27, hz: 104, k: FOC / 6.1, py: 196, in: 0, i: 0, t: 1, from: null, ex: null,   // ex: lo que se aparta la cámara durante la presentación
+let CV = { pz: 6.1, h: 2.27, hz: 104, k: FOC / 6.1, py: 196, in: 0, i: 0, t: 1, from: null, ex: null, tz: 0,   // tz: cuánto se le escapa el auto a la cámara con el turbo · ex: lo que se aparta la cámara durante la presentación
   hood: 0, set(i, now) { const c = CAMS[i]; if (now || c.in || CAMS[this.i].in) { this.t = 1; this.from = null; } else { this.t = 0; this.from = { pz: this.pz, h: this.h, hz: this.hz }; } this.i = i; this.in = c.in ? 1 : 0; this.hood = c.hood ? 1 : 0; this.tick(); },
-  tick() { const c = camP(this.i); if (this.t < 1) { this.t = Math.min(1, this.t + .06); const e = this.t * this.t * (3 - 2 * this.t); for (const q of ['pz', 'h', 'hz']) this[q] = this.from[q] + (c[q] - this.from[q]) * e; } else { this.pz = c.pz; this.h = c.h; this.hz = c.hz; } this.k = this.in ? PXU : FOC / this.pz; this.py = this.in ? H - 14 : this.hz + this.h * this.k; } };
+  tick() { const c = camP(this.i); if (this.t < 1) { this.t = Math.min(1, this.t + .06); const e = this.t * this.t * (3 - 2 * this.t); for (const q of ['pz', 'h', 'hz']) this[q] = this.from[q] + (c[q] - this.from[q]) * e; } else { this.pz = c.pz; this.h = c.h; this.hz = c.hz; } if (!this.in && this.tz) { this.pz += this.tz; this.h += this.tz * .1; } this.k = this.in ? PXU : FOC / this.pz; this.py = this.in ? H - 14 : this.hz + this.h * this.k; } };
 // huellas de goma: por cada medio metro de ruta, dónde pisaron las ruedas
 let Skid = { m: new Map(), add(z0, z1, xs, a) { for (let q = Math.floor(z0 * 2); q <= Math.floor(z1 * 2); q++) { const o = this.m.get(q); if (o) o.push(...xs.map(x => [x, a])); else this.m.set(q, xs.map(x => [x, a])); } if (this.m.size > 700) for (const k of this.m.keys()) { this.m.delete(k); if (this.m.size < 500) break; } }, clear() { this.m.clear(); } };
 const ZLEN = 3060, ZLAST = 2880;   // largo de cada zona, en tramos de 2 m (la última es la de la llegada)
@@ -52,11 +52,20 @@ let Track = {
       if (r() < .16 + .1 * H_ && n > 90) { const room = y - y0, up = room > 20 ? -1 : room < -20 ? 1 : ny, dy = up * Math.min(26, n * SEG * (.034 + .030 * H_) / 1.57) * (.7 + .3 * r()); ny = -up; for (let i = 0; i < n; i++) S[a + i].y = y + dy * (.5 - .5 * Math.cos(Math.PI * (i + 1) / n)); y += dy; }
     }
     { const n = L - (S.length - i0); if (n > 190) { cur(kc(.0042), 40, n - 150); cur(0, 40, 0); } else cur(0, 40, 0); cur(0, 1, L - (S.length - i0) - 1); }   // todas las zonas miden lo mismo: así dos autos en rutas distintas se pueden comparar
+    this.lomas(key, i0, S.length, zi, Z);
     this.adorna(key, i0, S.length, zi, last);
     if (last) { const g = i0 + L; this.goalZ = g * SEG; S[g - 1].gate = 'goal'; this.fork = null; for (let i = 0; i < 260; i++) push(0, y); this.meta(key, g); return; }
     // ---- bifurcación
     const f0 = S.length; this.fork = { i: f0, z: f0 * SEG, row, pos: ROUTE[row].indexOf(key), done: 0 }; const D = Math.ceil(Math.sqrt((RW + 1.1) / FK) / SEG); for (let i = 0; i < FORKN; i++) { const s = push(0, y), sp = forkS(i * SEG); s.s = sp; s.fk = 1; s.mix = clamp((i - 84) / 130, 0, 1); if (i === 14) s.gate = 'fork'; }
     this.brazos(key, f0, D);
+  },
+  // subidas y bajadas de verdad: una o dos por zona, bien separadas, donde la ruta es más derecha · no cambian el trazado
+  lomas(key, i0, E, zi, Z) {
+    const S = this.segs, r = rng(seedOf(key) + 501), n = r() < .35 + .25 * Math.min(1.4, Z.hills) ? 2 : 1, a0 = i0 + (zi ? 150 : 420), a1 = E - 420, w = (a1 - a0) / n; let up = r() < .6 ? 1 : -1;
+    for (let q = 0; q < n; q++) {
+      const L = 150 + r() * 70 | 0, two = r() < .3; let best = -1, bv = 1e9; for (let i = a0 + w * q | 0; i < a0 + w * (q + 1) - L * (two ? 2 : 1) - (n > 1 ? 160 : 0); i += 8) { let m = 0; for (let k = 0; k < L; k += 6) m = Math.max(m, Math.abs(S[i + k].c)); m += r() * .0012; if (m < bv) { bv = m; best = i; } } if (best < 0) continue;
+      const pend = .15 + .05 * r(), h = pend * L * SEG / Math.PI, N = two ? L * 2 : L; for (let k = 0; k < N; k++) { const f = .5 - .5 * Math.cos(2 * Math.PI * k / L); S[best + k].y += h * f * (two && k >= L ? -.75 : 1) * up; } up = -up;
+    }
   },
   // ---------- lo que hay al costado ----------
   // el azar de los adornos va aparte: el trazado es siempre el mismo, con mucho o con poco detalle

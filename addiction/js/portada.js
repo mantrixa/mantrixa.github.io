@@ -89,7 +89,7 @@ const Title = {
   },
   // la cinta de abajo: corre todo el tiempo
   cinta(y) {
-    const es = LANG === 'es', w = OPT.world | 0; if (!this.ct_ || this.ctl !== LANG) { this.ctl = LANG; this.ct_ = ['ADDICTION V0.16', es ? 'EN EL AIRE: A07 PASAJE ORBITAL' : 'ON AIR: A07 PASAJE ORBITAL', ...RADIO.map((r, i) => 'A' + String(i + 1).padStart(2, '0') + ' ' + r.n), ...WNAME.map(q => T(q.n) + ': ' + T(q.s).split(': ').pop()), es ? 'DERRAPÁ EN LAS CURVAS LARGAS: AL SALIR TE DA UN ENVIÓN' : 'DRIFT THROUGH THE LONG CURVES FOR A BOOST', '© 2026 MANTRIXA · VESTIDOR VIOLETA'].join('   ♪   ') + '   ♪   '; }
+    const es = LANG === 'es', w = OPT.world | 0; if (!this.ct_ || this.ctl !== LANG) { this.ctl = LANG; this.ct_ = ['ADDICTION V0.17', es ? 'EN EL AIRE: A07 PASAJE ORBITAL' : 'ON AIR: A07 PASAJE ORBITAL', ...RADIO.map((r, i) => 'A' + String(i + 1).padStart(2, '0') + ' ' + r.n), ...WNAME.map(q => T(q.n) + ': ' + T(q.s).split(': ').pop()), es ? 'DERRAPÁ EN LAS CURVAS LARGAS: AL SALIR TE DA UN ENVIÓN' : 'DRIFT THROUGH THE LONG CURVES FOR A BOOST', '© 2026 MANTRIXA · VESTIDOR VIOLETA'].join('   ♪   ') + '   ♪   '; }
     box(0, y - 4, W, 15, 0x05090c, .92); box(0, y - 4, W, 1, 0xf0562a, .9); const l = textW(this.ct_) + 1; let x = -((Scene.t * .6) % l); const i0 = Math.max(0, Math.floor(-x / 6) - 1), n = Math.ceil(W / 6) + 3, s = this.ct_ + this.ct_; text(s.slice(i0, i0 + n), x + i0 * 6, y, 0xf0e4c8, { sh: 0 });
   },
 };
