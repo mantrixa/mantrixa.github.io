@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY 1.0</title>
+<title>PROPHECY 1.1</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -42,7 +42,7 @@ canvas{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;d
 <div id="touch"></div>
 
 <script>
-const VERSION = '1.0.1';
+const VERSION = '1.1';
 'use strict';
 /* =====================================================================
    PROPHECY — prototipo plano · v0.2
@@ -1390,7 +1390,7 @@ void main(){
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'VERSIÓN 1.0', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'VERSIÓN 1.1', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'CRÉDITOS', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1436,7 +1436,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'VERSION 1.0', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'VERSION 1.1', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'CREDITS', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -3351,7 +3351,7 @@ const FX7 = {
 const OPT = Object.assign({
   stage: 1, lives: 3, conts: 3, diff: 1, bossBar: true, tv: 0, rumble: true, real3d: true, hero3d: true,
   sfxVol: 8, musVol: 8, tv: 3, lang: 'es', credits: 'free', rule: 'free', touch: 'auto',
-  tutorial: true, hints: true, prologue: true, charAsk: true, aspect: 'retro', friendly: false, bit4: false,
+  tutorial: true, hints: true, prologue: true, charAsk: true, aspect: 'retro', friendly: false, combo: true, bit4: false,
   alt16: 'dkc', alt32: 'ps1', mouse: true, menuBits: 16,
 }, Store.get('prophecy_opt', {}));
 if (!OPT.v || OPT.v < 3) { OPT.tv = 3; OPT.v = 3; Store.set('prophecy_opt', OPT); }   // v0.3: VHS por defecto
@@ -6416,7 +6416,7 @@ class Enemy {
     if (dir) this.facing = -dir;
     if (this.hp <= 0) {
       this.dead = true; this.set('knock'); this.vy = 3; this.vx = dir * 2;
-      if (src && src.addScore) { const pts = KILL_PTS[kind] || 600; src.addScore(pts); FX.pts(this.x, this.z, this.h, String(pts), K.white); }
+      if (src && src.addScore) { let pts = KILL_PTS[kind] || 600; src.addScore(pts); pts = V11.bonus(src, pts); FX.pts(this.x, this.z, this.h, String(pts), K.white); }
       return true;
     }
     if ((knock || this.def.light || this.hp <= dmg) && this.weap) { World.items.push(new Item(this.weap, this.x, this.z)); this.weap = null; }
@@ -6922,7 +6922,7 @@ class Boss {
         this.set('phase'); this.spd *= 1.15; Sound.play('boom'); FX.boom(this.x, this.z, this.h * 0.5, 20); return true;
       }
       this.hp = 0; this.dead = true; this.set('dying'); Sound.play('boom'); World.onBossDefeated(this);
-      if (src && src.addScore) { src.addScore(5000); FX.pts(this.x, this.z, this.h + 8, '5000', K.gold); }
+      if (src && src.addScore) { src.addScore(5000); FX.pts(this.x, this.z, this.h + 8, String(V11.bonus(src, 5000)), K.gold); }
       return true;
     }
     if (this.recent.length >= DP().breakN + (this.rage() ? 0 : 1)) { this.recent = []; this.set('break'); return true; }
@@ -8119,7 +8119,7 @@ const World = {
     for (const it of this.items) it.update();
     for (const pp of this.props) pp.update();
     for (const hz of this.hazards) hz.update();
-    this.combat();
+    this.combat(); V11.tick();
     if (this.kind === 'disco') Disco.tick(); else if (this.kind === 'gede') Gede.tick();
     { const c0 = this.cam.x; this.updateCam(); this.camDx = this.cam.x - c0; }
     this.updateTraffic();
@@ -8208,6 +8208,7 @@ const World = {
           if (!e.hittable() || !boxHit(b, e)) continue;
           if (this.kind === 'disco' && !e.isProp) { if (e.lastKey !== key) { e.lastKey = key; Disco.hit(e, p); } continue; }
           const dir = sign(e.x - p.x) || p.facing;
+          if (!e.isProp && !(e instanceof Hazard) && e.hittable()) V11.hit(p, key.startsWith('star'));   // v1.1: combo
           const ok = e.takeHit(dmg, p, kind, knock, dir);
           if (ok && p.weap && kind !== 'special' && !e.isProp) p.wearWeap();
           if (ok && kind === 'special' && !p.veh && e.applySp) { const st = { claws: 'stun', tornado: 'burn' }[p.ch.special]; if (st) e.applySp(st, p); }
@@ -8525,7 +8526,7 @@ const World = {
       if (p) this.hudPlayer(p, i, x0, bw);
       else if (this.players.length === 1) this.hudStage(x0, bw);
     }
-    this.hudCenter(cx);
+    this.hudCenter(cx); V11.hud();
     if (this.boss && !this.boss.remove && OPT.bossBar && this.boss.state !== 'intro') drawBossBar(this.boss);
     else if (this.midOn() && OPT.bossBar && this.mid.state !== 'intro') drawBossBar(this.mid);
     if (this.godMode) text(t('god'), W - 4, HUD_H + 4, K.hot, { align: 'right', shadow: true });
@@ -8578,6 +8579,59 @@ function drawBossBar(b) {
   }
   if (n > 1) text('x' + (n - b.phase), x + w + 5, y0 + 9, K.gold, { shadow: true });
 }
+
+// =====================================================================
+// v1.1: MEDIDOR DE COMBO y CASI LO TENÉS (nada de esto corre en 4 bits)
+// =====================================================================
+const V11 = {
+  STEPS: [0, 5, 12, 22, 35],   // golpes para x1, x2, x3, x4, x5
+  on() { return Q >= 1 && World.kind !== 'disco' && World.kind !== 'gede' && !SOLO_KINDS.includes(World.kind); },
+  mult(n) { let m = 1; for (let i = 1; i < this.STEPS.length; i++) if (n >= this.STEPS[i]) m = i + 1; return m; },
+  hit(p, star) {
+    if (!this.on() || OPT.combo === false || star) return; const c = p.cb11 || (p.cb11 = { n: 0, t: 0, pop: 0, up: 0 }), m0 = this.mult(c.n); c.n++; c.t = 130; c.pop = 8; const m = this.mult(c.n);
+    if (m > m0) { c.up = 40; [0, 1].forEach(i => Sound.tone(523 * Math.pow(2, [0, 3, 5, 7, 10][m - 1] / 12) * (i ? 1.5 : 1), 0.12, 'square', 0.16, null, i * 0.07)); }
+  },
+  tick() {
+    for (const p of World.players) {
+      const c = p.cb11; if (!c) continue; if (c.pop > 0) c.pop--; if (c.up > 0) c.up--; if (c.end > 0) c.end--;
+      if (c.n > 0 && (p.state === 'hurt' || p.state === 'knock' || p.state === 'grabbed' || p.state === 'out' || p.state === 'pick')) { this.cut(c); continue; }
+      const busy = World.enemies.some(e => !e.dead && !e.remove && !e.def.hazard && e.onScreen && e.onScreen(0)) && !World.pres && !(World.cele > 0);
+      if (c.n > 0 && busy && --c.t <= 0) this.cut(c);   // el reloj espera mientras no hay a quién pegarle
+    }
+  },
+  cut(c) { if (c.n >= 5) { c.last = c.n; c.end = 50; } c.n = 0; c.t = 0; },
+  // puntos extra del combo: no cuentan para las vidas ni las fichas, así la dificultad queda igual
+  bonus(p, pts) { const c = p.cb11, m = c && this.on() && OPT.combo !== false ? this.mult(c.n) : 1; if (m < 2) return pts; const x = pts * (m - 1); p.nextLife += x; p.nextCoin += x; p.addScore(x); return pts * m; },
+  hud() {
+    if (Q < 1) return;
+    if (OPT.combo === false) return;
+    World.players.forEach((p, i) => {
+      const c = p.cb11; if (!c || !(c.n >= 3 || c.end > 0)) return; const boss = (World.boss && !World.boss.remove) || World.midOn(), right = i === 1, y = HUD_H + (boss && !right && OPT.bossBar ? 30 : 7), en = OPT.lang === 'en', live = c.n >= 3, n = live ? c.n : c.last, m = this.mult(n), C = [K.white, K.cyan, K.lime, K.gold, K.hot][m - 1], x = right ? W - 6 : 6, al = right ? 'right' : undefined;
+      withAlpha(live ? 1 : c.end / 50, () => {
+        const zw = 74; withAlpha(Q >= 2 ? 0.5 : 1, () => rect(right ? x - zw + 3 : x - 3, y - 3, zw, 30, K.black)); const s = String(n), big = live && c.pop > 4 ? 1 : 0; text(s, x, y - big, live ? C : K.lgray, { scale: 2, align: al, shadow: true }); const w = textW(s, 2) + 3;
+        text(en ? 'HITS' : 'GOLPES', right ? x - w : x + w, y, K.white, { align: al, shadow: true }); if (m > 1) text('x' + m, right ? x - w : x + w, y + 9, c.up > 0 && (GT & 4) ? K.white : C, { align: al, shadow: true });
+        if (live) { const bw = 46, k = clamp(c.t / 130, 0, 1), bx = right ? x - bw : x; rect(bx - 1, y + 19, bw + 2, 4, K.black); rect(bx, y + 20, Math.max(1, Math.round(bw * k)), 2, k < 0.3 && (GT & 4) ? K.red : C); }
+      });
+    });
+  },
+  // ---------- casi lo tenés ----------
+  save() {
+    this.fail = null; if (Q < 1 || !World.A) return; const b = World.boss && !World.boss.dead && !World.boss.remove ? World.boss : World.midOn() && !World.mid.dead ? World.mid : null, en = OPT.lang === 'en';
+    if (b) {
+      const n = b.phases.length, v = clamp((b.phase + 1 - Math.max(0, b.hp) / b.maxhp) / n, 0, 0.99), S = Store.get('prophecy_casi', {}) || {}, k = b.key + ':' + OPT.diff, best = +S[k] || 0;
+      this.fail = { v, best, s: tn(b.def.name), rec: v > best + 0.005 && best > 0, m: v >= 0.85 ? (en ? 'SO CLOSE!' : '¡CASI LO TENÍAS!') : v >= 0.5 ? (en ? 'YOU WERE GETTING THERE' : 'IBAS BIEN') : en ? 'YOU GOT THIS FAR' : 'LLEGASTE HASTA ACÁ' };
+      if (v > best) { S[k] = Math.round(v * 1000) / 1000; Store.set('prophecy_casi', S); }
+    } else if (World.bossId() && !World.bossSpawned) { const v = clamp(World.cam.x / Math.max(1, World.A.len - W), 0, 0.99); this.fail = { v, best: 0, s: en ? 'WAY TO THE BOSS' : 'CAMINO AL JEFE', m: v >= 0.8 ? (en ? 'THE BOSS WAS RIGHT THERE' : 'EL JEFE ESTABA AHÍ NOMÁS') : en ? 'YOU GOT THIS FAR' : 'LLEGASTE HASTA ACÁ' }; }
+  },
+  close(t, y) {
+    const F = this.fail; if (!F || Q < 1) return; const en = OPT.lang === 'en', w = 188, x = Math.round(W / 2 - w / 2), k = 1 - Math.pow(1 - clamp((t - 14) / 46, 0, 1), 3), v = F.v * k; if (t < 8) return;
+    rect(x - 8, y - 4, w + 16, 48, K.black); frame(x - 8, y - 4, w + 16, 48, F.v >= 0.85 ? K.gold : K.violet);
+    text(F.m, W / 2, y, F.v >= 0.85 ? ((GT >> 3) & 1 ? K.white : K.gold) : K.white, { align: 'center' }); text(F.s, x, y + 11, K.lav); text(Math.floor(v * 100) + '%', x + w, y + 11, K.gold, { align: 'right' });
+    rect(x - 1, y + 20, w + 2, 9, K.white); rect(x, y + 21, w, 7, 0x2a1438); rect(x, y + 21, Math.round(w * v), 7, F.v >= 0.85 ? K.gold : K.hot);
+    if (k >= 1) { const vx = x + Math.round(w * F.v); rect(vx - 1, y + 19, 2, 11, (GT & 8) ? K.white : K.gold); }
+    if (F.best > 0) { const bx = x + Math.round(w * F.best); rect(bx, y + 21, 1, 7, K.cyan); text(F.rec ? (en ? 'NEW BEST TRY!' : '¡TU MEJOR INTENTO!') : (en ? 'BEST TRY: ' : 'MEJOR INTENTO: ') + Math.floor(F.best * 100) + '%', W / 2, y + 32, F.rec ? K.lime : K.cyan, { align: 'center' }); }
+  },
+};
 
 // =====================================================================
 // ESTÉTICA ACID MESCALINE — pixel art psicodélico para avisos, GO, logo,
@@ -9373,6 +9427,7 @@ Scenes.options = {
       { k: t('oConts'), d: 'dConts', v: () => OPT.conts, ch: d => { OPT.conts = cyc([3, 5, 7], OPT.conts, d); } },
       { k: t('oDiff'), d: 'dDiff', v: () => tn(DIFF[OPT.diff].name), ch: d => { OPT.diff = (OPT.diff + d + maxD) % maxD; } },
       { k: ot('oFF'), d: 'dFF', v: () => yn(OPT.friendly), ch: () => { OPT.friendly = !OPT.friendly; } },
+      ...(Q < 1 ? [] : [{ k: ot('oCombo'), d: 'dCombo', v: () => yn(OPT.combo !== false), ch: () => { OPT.combo = OPT.combo === false; } }]),
       { k: ot('oOutline'), d: 'dOutline', v: () => ot(OPT.outline === 'always' ? 'outAlways' : 'outNormal'), ch: () => { OPT.outline = OPT.outline === 'always' ? 'normal' : 'always'; } },
       { k: t('oLang'), d: 'dLang', v: () => OPT.lang === 'en' ? 'ENGLISH' : 'ESPAÑOL', ch: () => { OPT.lang = OPT.lang === 'en' ? 'es' : 'en'; } },
     ];
@@ -10111,7 +10166,7 @@ Scenes.rfail = {
 
 // ---------- continuar / game over / escena completa / final ----------
 Scenes.cont = {
-  enter() { this.t = 0; this.n = 9; Input.solo = true; },
+  enter() { this.t = 0; this.n = 9; Input.solo = true; V11.save(); },
   update() {
     this.t++;
     if (!World.canContinue()) { if (this.t > 90) go('gameover'); return; }
@@ -10132,6 +10187,7 @@ Scenes.cont = {
       text(World.creditLabel(), W / 2, 136, K.lav, { align: 'center' });
       text(t('pressStart'), W / 2, 148, GT % 30 < 20 ? K.white : K.gold, { align: 'center' });
     } else text(t('noCredits'), W / 2, 110, K.white, { align: 'center', scale: 2 });
+    V11.close(this.t, 168);
   },
 };
 Scenes.gameover = {
@@ -10142,6 +10198,7 @@ Scenes.gameover = {
     withAlpha(0.5, () => acidRings(W / 2, 108, 200, GT * 0.5, { gap: 16, w: 3, pal: i => [K.purple, K.indigo, K.crimson, K.black][((i % 4) + 4) % 4] }));
     acidText(t('gameOver'), W / 2, 92, { scale: 3, amp: 2, melt: 1.6, pal: badCol });
     if (OPT.credits === 'coins') text(t('coins') + ' ' + Coins.n, W / 2, 130, K.gold, { align: 'center' });
+    V11.close(this.t + 60, 150);
   },
 };
 Scenes.clear = {
@@ -12902,6 +12959,7 @@ const OPT_TXT = {
     dAlt32: 'BITS ALTERNATIVOS. POLÍGONOS: 3D DE PRIMERA PLAYSTATION, PÍXELES GRANDES. FLASH: LA VERSIÓN ANTERIOR CON LUCES Y BRILLOS.',
     oMouse: 'MOUSE', dMouse: 'USAR EL MOUSE (O EL TOUCHPAD) EN LOS MENÚS Y EN LAS VISUALES.',
     menuBits: 'B / SELECT: MENÚ {b} BITS',
+    oCombo: 'MEDIDOR DE COMBO', dCombo: 'CADA GOLPE SEGUIDO SUBE EL MULTIPLICADOR DE PUNTOS. SI PARÁS O TE PEGAN, SE CORTA.',
     oFF: 'DAÑO ENTRE JUGADORES', dFF: 'SI ESTÁ ACTIVADO, CON 2 JUGADORES LOS GOLPES TAMBIÉN LASTIMAN A TU COMPAÑERO.',
     oAspect: 'FORMATO', asp_retro: 'RETRO 4:3', asp_hd: 'HD 16:9', asp_ultra: 'ULTRA 21:9',
     oOutline: 'REBORDE DEL HÉROE', outNormal: 'NORMAL', outAlways: 'SIEMPRE', dOutline: 'NORMAL: EL REBORDE DEL COLOR DE TU PERSONAJE APARECE SOLO EN LAS PARTES QUE ALGO TE TAPA. SIEMPRE: ALREDEDOR DE TODO EL CUERPO.',
@@ -12927,6 +12985,7 @@ const OPT_TXT = {
     dAlt32: 'ALTERNATE BITS. POLYGONS: FIRST PLAYSTATION 3D, BIG PIXELS. FLASH: THE PREVIOUS VERSION WITH LIGHTS AND GLOW.',
     oMouse: 'MOUSE', dMouse: 'USE THE MOUSE (OR TOUCHPAD) IN MENUS AND VISUALS.',
     menuBits: 'B / SELECT: {b}-BIT MENU',
+    oCombo: 'COMBO METER', dCombo: 'EVERY HIT IN A ROW RAISES THE SCORE MULTIPLIER. STOP OR GET HIT AND IT ENDS.',
     oFF: 'FRIENDLY FIRE', dFF: 'WHEN ON, WITH 2 PLAYERS YOUR HITS ALSO HURT YOUR PARTNER.',
     oAspect: 'ASPECT', asp_retro: 'RETRO 4:3', asp_hd: 'HD 16:9', asp_ultra: 'ULTRA 21:9',
     oOutline: 'HERO OUTLINE', outNormal: 'NORMAL', outAlways: 'ALWAYS', dOutline: 'NORMAL: YOUR CHARACTER COLOR OUTLINE SHOWS ONLY ON THE PARTS SOMETHING COVERS. ALWAYS: AROUND YOUR WHOLE BODY.',
@@ -13402,7 +13461,7 @@ const CR_T = { logo: 0.2, cards: 4, ost: 11.6, plane: 16.2, roll: 18.6, stars: 6
 const CR_RY = 138, CR_WALK = 169, CR_ROAD = 213, CR_V = 62;   // baranda, vereda, ruta y velocidad del paseo (px por segundo)
 const CR_AMB = [[0, 0xffffff], [0.2, 0xfff4e4], [0.42, 0xffcfae], [0.62, 0xb482be], [0.8, 0x7672ba], [1, 0x6c68b4]];
 const CR_SIGN = {
-  a: ['COSTA INFINITA|INFINITOS KM', 'ENDLESS COAST|ENDLESS MILES'], b: ['MIGUEL 2 KM|MIKE 5 KM', 'MIGUEL 2 MI|MIKE 5 MI'], c: ['VERSIÓN 1.0|SALIDA ACÁ', 'VERSION 1.0|THIS EXIT'],
+  a: ['COSTA INFINITA|INFINITOS KM', 'ENDLESS COAST|ENDLESS MILES'], b: ['MIGUEL 2 KM|MIKE 5 KM', 'MIGUEL 2 MI|MIKE 5 MI'], c: ['VERSIÓN 1.1|SALIDA ACÁ', 'VERSION 1.1|THIS EXIT'],
   d: ['SOLO GATOS|MIAU', 'CATS ONLY|MEOW'], e: ['ADUANA ALIEN|1 AÑO LUZ', 'ALIEN CUSTOMS|1 LIGHT YEAR'], f: ['BIENVENIDOS|WELCOME, CHE', 'WELCOME|BIENVENIDOS'],
   A: ['SE BUSCA|PERSONAL|VINO MIGUEL', 'NOW HIRING|MIGUEL|SHOWED UP'], B: ['VESTIDOR|VIOLETA|PRODUCCIONES', 'VESTIDOR|VIOLETA|PRODUCCIONES'], C: ['¿TE GUSTÓ?|CONTALE A|UN MIGUEL', 'LIKED IT?|TELL A|MIGUEL'], D: ['NO QUEDAN|MÁS MIGUELES|(MENTIRA)', 'WE RAN OUT|OF MIGUELS|(NOT TRUE)'],
 };
