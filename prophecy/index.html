@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<title>PROPHECY 1.1</title>
+<title>PROPHECY 1.2</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -42,7 +42,7 @@ canvas{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;d
 <div id="touch"></div>
 
 <script>
-const VERSION = '1.1';
+const VERSION = '1.2';
 'use strict';
 /* =====================================================================
    PROPHECY — prototipo plano · v0.2
@@ -1161,7 +1161,7 @@ const DEFAULT_TRACKS = {
   stage4: {file:'music/stage4_v100.mp3', name:'T20 Fiebre Funk', bpm:120, dur:293.50, norm:0.520, off:0.400},
   stage5: {file:'music/stage5_v100.mp3', name:'T22 Máquina de Groove', bpm:116, dur:301.15, norm:0.551, off:0.400},
   stage6: {file:'music/stage6_v38.mp3', name:'T07 Sangre de Neón', bpm:118, dur:234.34, norm:0.488, off:0.400},
-  stage7: {file:'music/stage7_v39.mp3', name:'T26 Turbo Jack', bpm:116, dur:230.09, norm:0.523, off:0.400},
+  stage7: {file:'music/stage7_v120.mp3', name:'T26 Turbo Jack', bpm:116, dur:230.09, norm:0.564, off:0.400},
   stage8: {file:'music/stage8_v38.mp3', name:'T14 Ruta Nocturna', bpm:142.6, dur:217.46, norm:0.553, off:-0.021},
   boss: {file:'music/boss_v101.mp3', name:'T21 Sol de Medianoche', bpm:124, dur:267.50, norm:0.538, off:0.400},
   boss2: {file:'music/boss2_v100.mp3', name:'T33 Luna de Mediodía', bpm:119, dur:256.53, norm:0.538, off:0.400},
@@ -1390,7 +1390,7 @@ void main(){
 // =====================================================================
 const I18N = {
   es: {
-    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'VERSIÓN 1.1', gameSub: 'EL VIDEOJUEGO DEL DISCO',
+    pressAny: 'PULSÁ CUALQUIER TECLA O BOTÓN', protoSub: 'VERSIÓN 1.2', gameSub: 'EL VIDEOJUEGO DEL DISCO',
     m1p: '1 JUGADOR', mPlay: 'JUGAR', hJoin: 'EL JUGADOR 2 SE SUMA CON START', p2Joined: '¡SE SUMÓ EL JUGADOR 2!', selJoin: 'JUGADOR 2: PULSÁ START PARA SUMARTE', sm2: '2 JUGADORES', sm2ff: '2 JUGADORES · CON DAÑO ENTRE SÍ', mOpt: 'OPCIONES',
     h2pa: 'SIN DAÑO ENTRE JUGADORES', h2pb: 'CON DAÑO ENTRE JUGADORES', startHint: 'START: ENTER O BOTÓN MENU',
     modeCred: 'CRÉDITOS', credClassic: 'CLÁSICO', credFree: 'FREEPLAY', credCoins: 'FICHAS',
@@ -1436,7 +1436,7 @@ const I18N = {
     dev1: '1-4 BITS · 5 ÁREA ANT · 6 ÁREA SIG', dev2: '7 JEFE · 8 DIOS · 9 CURAR · 0 MATAR · - HITBOX',
   },
   en: {
-    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'VERSION 1.1', gameSub: 'THE ALBUM VIDEOGAME',
+    pressAny: 'PRESS ANY KEY OR BUTTON', protoSub: 'VERSION 1.2', gameSub: 'THE ALBUM VIDEOGAME',
     m1p: '1 PLAYER', mPlay: 'PLAY', hJoin: 'PLAYER 2 JOINS WITH START', p2Joined: 'PLAYER 2 JOINED!', selJoin: 'PLAYER 2: PRESS START TO JOIN', sm2: '2 PLAYERS', sm2ff: '2 PLAYERS · FRIENDLY FIRE', mOpt: 'OPTIONS',
     h2pa: 'NO FRIENDLY FIRE', h2pb: 'FRIENDLY FIRE ON', startHint: 'START: ENTER OR MENU BUTTON',
     modeCred: 'CREDITS', credClassic: 'CLASSIC', credFree: 'FREEPLAY', credCoins: 'COINS',
@@ -5500,21 +5500,21 @@ function drawPropPre(o, sx, flash) {
 const FG_N = { sea: 5, city: 6, under: 6, ind: 6, scifi: 6 };
 const FG_TH = { platform: 'scifi', beach: 'sea', docks: 'sea', surf: 'sea', ship: 'sea', bridge: 'city', china: 'city', roofs: 'city', subway: 'under', sewer: 'under', sewer2: 'under', factory: 'ind', core: 'ind', space: 'scifi', command: 'scifi', dome: 'scifi' };
 function drawPreFront(th, cx) {
-  const g = FG_TH[th.id]; if (!g || !NEWLOOK) return false;
+  const g = FG_TH[th.id]; if (!g || !(NEWLOOK || FLASH)) return false;
   const seed = th.id.length * 97 + th.id.charCodeAt(0);
   // dos capas: objetos chicos (parallax 1.2) y grandes (parallax 1.55, cortados por abajo, oscuros)
   for (const L of [{ p: 1.2, span: 190, prob: 0.8, big: false }, { p: 1.55, span: 420, prob: 0.55, big: true }]) {
     const x0 = cx * L.p, i0 = Math.floor((x0 - 200) / L.span), i1 = Math.floor((x0 + W + 200) / L.span);
     for (let i = i0; i <= i1; i++) {
       const r = k => hsh(i * 131 + k * 17 + seed + (L.big ? 999 : 0));
-      if (r(1) > L.prob) continue;
+      if (r(1) > L.prob || (Q >= 3 && L.big && i <= 0)) continue;   // v1.2: el héroe no arranca tapado
       const im = preImg('fg/' + g + '_' + Math.floor(r(2) * FG_N[g])); if (!im) continue;
       let h = L.big ? H * (0.55 + r(3) * 0.2) : 42 + r(3) * 20, w = im.naturalWidth * h / im.naturalHeight;
       const mw = L.big ? 64 : 48; if (w > mw) { h *= mw / w; w = mw; }   // que no tapen la pelea
       const sx = i * L.span + r(4) * (L.span - w) - x0, y = H + (L.big ? 22 : 8);
       if (sx > W || sx + w < 0) continue;
       G.imageSmoothingEnabled = !PS1;
-      if (FILTER_OK) G.filter = L.big ? 'brightness(0.5) saturate(0.75)' + (Q === 2 ? ' blur(0.6px)' : '') : 'brightness(0.72)';
+      if (FILTER_OK) G.filter = FLASH ? (L.big ? 'brightness(0.62) saturate(1.1)' : 'brightness(0.85) saturate(1.15)') : L.big ? 'brightness(0.5) saturate(0.75)' + (Q === 2 ? ' blur(0.6px)' : '') : 'brightness(0.72)';
       // v0.30: ya no se vuelve transparente; el que queda tapado se marca y después se le dibuja el aro de color encima
       for (const pl of World.players) if (!pl.out && pl.x - World.cam.x > sx - 4 && pl.x - World.cam.x < sx + w + 4 && pl.z - pl.y > y - h) pl.occl = true;
       G.drawImage(im, Math.round(sx), Math.round(y - h), Math.round(w), Math.round(h));
@@ -8356,8 +8356,9 @@ const World = {
     G.save();
     if (this.shake > 0) G.translate(rnd(-2, 2), rnd(-1.5, 1.5));
     const p3 = G3D.drawBackground(this);   // 32-BIT: escenario 3D de polígonos
-    if (!p3) { if (!(PS1 && CG.flat(this.th, cx, this.t))) drawBackground(this.th, cx, this.t); }
-    else if (!CG.ready(this.th.id)) { const pf = PRE.floor(this.th); if (pf) HZN.draw(this.th, pf, cx, this.th.zMin - 10); }   // 32 bits 3D: la misma capa de horizonte
+    if (!p3) { if (!((PS1 || FLASH) && CG.flat(this.th, cx, this.t))) drawBackground(this.th, cx, this.t); }
+    else if (PS1 && !CG.ready(this.th.id)) { const pf = PRE.floor(this.th); if (pf) HZN.draw(this.th, pf, cx, this.th.zMin - 10); }   // (en el 3D de FLASH el piso sigue más atrás: la franja quedaba en el medio)
+    if (Q >= 3 && CG.ready(this.th.id)) CG.haze(this.th, cx, this.t);
     this.p3 = p3 ? Stage3D : null;
     const ents = [];
     for (const i of this.items) ents.push(i);
@@ -8507,7 +8508,8 @@ const World = {
   hudStage(x0, bw) {
     // 1 jugador: del otro lado va la escena y cuánto falta
     const S = STAGES[this.stage], A = this.A;
-    text(tn(S.name), x0 + bw, 4, K.lav, { align: 'right' });
+    if (Q >= 1 && textW(tn(S.name)) > bw) { G.save(); G.translate(x0 + bw, 4); G.scale(bw / textW(tn(S.name)), 1); text(tn(S.name), 0, 0, K.lav, { align: 'right' }); G.restore(); }   // v1.2: los nombres largos no pisan el centro
+    else text(tn(S.name), x0 + bw, 4, K.lav, { align: 'right' });
     text((this.stage + 1) + '-' + (this.area + 1), x0 + bw, 14, K.dgray, { align: 'right' });
     if (A && A.len) {
       const k = clamp((this.cam.x + W / 2) / A.len, 0, 1), w = bw - 4;
@@ -8899,8 +8901,8 @@ function comicCaption(str, x, y, tt) {
 // v0.71: cuatro planos por zona: far (cielo y horizonte), back (la fila cargada de atrás, con su propia velocidad), mid (el borde del piso, fijo al mundo) y floor (piso).
 const CG = {
   im: {}, last: [], defs: {
-    beach: { bk: 0.5, bg: 0x2a1020 }, docks: { bk: 0.5 }, surf: { wave: 1, bk: 0.4 }, ship: { bk: 0.6 }, bridge: { bk: 0.5 }, china: { bk: 0.55 }, subway: { bk: 0.72, far: 0.5 }, sewer: { bk: 0.62, far: 0.3 }, sewer2: { bk: 0.62, far: 0.3, img: 'sewer', tint3: 0xd8a8ff },
-    factory: { bk: 0.55 }, core: { bk: 0.6, far: 0.25, img: 'core' }, platform: { drift: 0.25, fdrift: 0.02, bk: 0.3, bdrift: 0.12, far: 0.04 }, roofs: { bk: 0.5 }, space: { bk: 0.6, far: 0.04 }, command: { bk: 0.6, far: 0.04 }, dome: { bk: 0.55, far: 0.04 },
+    beach: { fx: { exp: 1.12, glow: 0.3, sat: 1.14 }, bk: 0.5, bg: 0x2a1020 }, docks: { fx: { exp: 1.25, glow: 0.7 }, bk: 0.5 }, surf: { fx: { exp: 1.2, glow: 0.6 }, wave: 1, bk: 0.4 }, ship: { fx: { exp: 1.25, glow: 0.7 }, bk: 0.6 }, bridge: { fx: { exp: 1.25, glow: 0.65 }, bk: 0.5 }, china: { fx: { exp: 1.22, glow: 0.6 }, bk: 0.55 }, subway: { fx: { exp: 1.06, glow: 0.26, sat: 1.25 }, bk: 0.72, far: 0.5 }, sewer: { fx: { exp: 1.22, glow: 0.7 }, bk: 0.62, far: 0.3 }, sewer2: { fx: { exp: 1.22, glow: 0.7 }, bk: 0.62, far: 0.3, img: 'sewer', tint3: 0xd8a8ff },
+    factory: { fx: { exp: 1.22, glow: 0.7 }, bk: 0.55 }, core: { fx: { exp: 1.2, glow: 0.8 }, bk: 0.6, far: 0.25, img: 'core' }, platform: { fx: { exp: 1.08, glow: 0.2, sat: 1.3 }, drift: 0.25, fdrift: 0.02, bk: 0.3, bdrift: 0.12, far: 0.04 }, roofs: { bk: 0.5 }, space: { fx: { exp: 1.25, glow: 0.85 }, bk: 0.6, far: 0.04 }, command: { fx: { exp: 1.2, glow: 0.8 }, bk: 0.6, far: 0.04 }, dome: { fx: { exp: 1.18, glow: 0.7 }, bk: 0.55, far: 0.04 },
   },
   src(id) { const d = this.defs[id]; return d && (d.img || id); },
   def(id) { const d = this.defs[id]; return d._c || (d._c = Object.assign({ cg: 1 }, d)); },
@@ -8919,10 +8921,17 @@ const CG = {
     return e[k] || null;
   },
   // se piden apenas empieza el área: el paso a 32 bits es en plena pelea y no tiene que verse el fondo viejo
-  want(id) { if (Q < 1 || OPT.alt32 === 'flash' || !this.defs[id]) return; const s = this.src(id), L = this.last; const i = L.indexOf(s); if (i >= 0) L.splice(i, 1); L.push(s);
+  want(id) { if (Q < 1 || !this.defs[id]) return; const s = this.src(id), L = this.last; const i = L.indexOf(s); if (i >= 0) L.splice(i, 1); L.push(s);
     if (L.length > 4) { const v = L.shift(), e = this.im[v]; if (e) { for (const k of ['far', 'back', 'mid', 'floor']) if (e[k]) e[k].width = e[k].height = 0; delete this.im[v]; } }   // solo quedan en memoria las últimas zonas (iPhone)
     this.img(s, 'far'); },
-  ready(id) { if (!PS1 || !this.defs[id]) return false; const s = this.src(id), a = this.img(s, 'far'), b = this.img(s, 'mid'), c = this.img(s, 'floor'); return !!(a && b && c); },
+  bad(id) { const e = this.im[this.src(id)]; return !!(e && e.bad); },
+  // bruma que funde el borde del piso con lo de atrás (la línea recta no se nota)
+  haze(th, cx, t) {
+    const z = HZN.defs[HZN.alias[th.id] || th.id]; if (!z) return; const ft = th.zMin - 10, [r, g, b] = z.haze, sea = th.id === 'surf', k = (FLASH ? 0.3 : 0.17) * (sea ? 1.9 : 1), c = a => `rgba(${r},${g},${b},${a})`, up = sea ? 20 : 13, dn = sea ? 26 : 15;
+    const G1 = G.createLinearGradient(0, ft - up, 0, ft + dn); G1.addColorStop(0, c(0)); G1.addColorStop(up / (up + dn), c(k)); G1.addColorStop(1, c(0)); G.fillStyle = G1; G.fillRect(0, ft - up, W, up + dn);
+    if (sea) { for (let i = -1; i < W / 26 + 1; i++) { const n = i + Math.floor(cx / 26), x = n * 26 - cx + hsh(n) * 20, w = 7 + hsh(n + 9) * 15; G.fillStyle = `rgba(220,240,255,${0.22 + 0.2 * Math.sin(t * 0.05 + n * 2)})`; G.beginPath(); G.ellipse(x, ft - 2 + Math.sin(t * 0.03 + n) * 1.2 + hsh(n + 4) * 5, w, 0.9 + hsh(n + 5) * 0.8, 0, 0, 7); G.fill(); } }
+  },
+  ready(id) { if (!(PS1 || FLASH) || !this.defs[id]) return false; const s = this.src(id), a = this.img(s, 'far'), b = this.img(s, 'mid'), c = this.img(s, 'floor'); return !!(a && b && c); },
   // sin WebGL: las mismas imágenes, sin perspectiva
   flat(th, cx, t) {
     const id = th.id; if (!this.ready(id)) return false;
@@ -8937,7 +8946,7 @@ const G3D = {
   want() {
     if (this.state === 'idle') {
       this.state = 'loading';
-      const s = document.createElement('script'); s.src = 'lib/stage3d.v23.js';
+      const s = document.createElement('script'); s.src = 'lib/stage3d.v24.js';
       s.onload = () => { this.state = window.Stage3D && Stage3D.init() ? 'ready' : 'fail'; if (this.state === 'ready') { Stage3D.setStyle(PS1 ? 'ps1' : 'flash'); const im = new Image(); im.onload = () => Stage3D.setAtlas(im); im.src = 'bg/v1/ps1tex.webp'; } if (this.state === 'ready' && Stage3D.setW) Stage3D.setW(W); };
       s.onerror = () => { this.state = 'fail'; };
       document.head.appendChild(s);
@@ -8949,6 +8958,11 @@ const G3D = {
   drawBackground(Wd) {
     if (!this.on() || !this.want()) return false;
     try {
+      if (FLASH && Stage3D.setPre) {   // v1.2: FLASH usa los mismos decorados renderizados, con más color, halos al ritmo y barrido de luz
+        const id = Wd.th.id; if (CG.defs[id] && !CG.bad(id)) CG.want(id);
+        if (CG.ready(id)) { const q = CG.src(id); Stage3D.setPre(CG.img(q, 'far'), CG.img(q, 'mid'), CG.img(q, 'floor'), CG.def(id), CG.img(q, 'back')); Stage3D.beat = Math.pow(1 - World.beatPh, 2.2); }
+        else { if (CG.defs[id] && !CG.bad(id)) return false; Stage3D.setPre(null); }
+      }
       if (PS1 && Stage3D.setPre) {   // PS1: el escenario se arma con las imágenes prerenderizadas del 16 bits
         const d = PRE.defs[Wd.th.id], sid = PRE.src(Wd.th.id);
         if (CG.ready(Wd.th.id)) { const q = CG.src(Wd.th.id); Stage3D.setPre(CG.img(q, 'far'), CG.img(q, 'mid'), CG.img(q, 'floor'), CG.def(Wd.th.id), CG.img(q, 'back')); }
@@ -12956,7 +12970,7 @@ const OPT_TXT = {
     bitFix: 'FIJO', o4bit: 'SIEMPRE 4 BITS', d4bit: 'TODA LA PARTIDA EN 4 BITS, EN CUALQUIER DIFICULTAD. LAS FICHAS DE BITS NO LA MEJORAN.',
     oAlt16: '16 BITS', oAlt32: '32 BITS', alt_dkc: 'PRERENDER', alt_comic: 'COMIC', alt_ps1: 'POLÍGONOS', alt_flash: 'FLASH',
     dAlt16: 'BITS ALTERNATIVOS. PRERENDER: FONDOS EN CAPAS COMO DONKEY KONG COUNTRY. COMIC: LA VERSIÓN ANTERIOR CON TRAMA DE HISTORIETA.',
-    dAlt32: 'BITS ALTERNATIVOS. POLÍGONOS: 3D DE PRIMERA PLAYSTATION, PÍXELES GRANDES. FLASH: LA VERSIÓN ANTERIOR CON LUCES Y BRILLOS.',
+    dAlt32: 'BITS ALTERNATIVOS. POLÍGONOS: 3D DE PRIMERA PLAYSTATION, PÍXELES GRANDES. FLASH: SPRITES NÍTIDOS, LUCES Y BRILLOS.',
     oMouse: 'MOUSE', dMouse: 'USAR EL MOUSE (O EL TOUCHPAD) EN LOS MENÚS Y EN LAS VISUALES.',
     menuBits: 'B / SELECT: MENÚ {b} BITS',
     oCombo: 'MEDIDOR DE COMBO', dCombo: 'CADA GOLPE SEGUIDO SUBE EL MULTIPLICADOR DE PUNTOS. SI PARÁS O TE PEGAN, SE CORTA.',
@@ -12982,7 +12996,7 @@ const OPT_TXT = {
     bitFix: 'FIXED', o4bit: 'ALWAYS 4-BIT', d4bit: 'THE WHOLE GAME IN 4-BIT, ON ANY DIFFICULTY. BIT CHIPS WON\'T UPGRADE IT.',
     oAlt16: '16 BITS', oAlt32: '32 BITS', alt_dkc: 'PRERENDER', alt_comic: 'COMIC', alt_ps1: 'POLYGONS', alt_flash: 'FLASH',
     dAlt16: 'ALTERNATE BITS. PRERENDER: LAYERED BACKGROUNDS LIKE DONKEY KONG COUNTRY. COMIC: THE PREVIOUS COMIC-BOOK VERSION.',
-    dAlt32: 'ALTERNATE BITS. POLYGONS: FIRST PLAYSTATION 3D, BIG PIXELS. FLASH: THE PREVIOUS VERSION WITH LIGHTS AND GLOW.',
+    dAlt32: 'ALTERNATE BITS. POLYGONS: FIRST PLAYSTATION 3D, BIG PIXELS. FLASH: CRISP SPRITES, LIGHTS AND GLOW.',
     oMouse: 'MOUSE', dMouse: 'USE THE MOUSE (OR TOUCHPAD) IN MENUS AND VISUALS.',
     menuBits: 'B / SELECT: {b}-BIT MENU',
     oCombo: 'COMBO METER', dCombo: 'EVERY HIT IN A ROW RAISES THE SCORE MULTIPLIER. STOP OR GET HIT AND IT ENDS.',
@@ -13461,7 +13475,7 @@ const CR_T = { logo: 0.2, cards: 4, ost: 11.6, plane: 16.2, roll: 18.6, stars: 6
 const CR_RY = 138, CR_WALK = 169, CR_ROAD = 213, CR_V = 62;   // baranda, vereda, ruta y velocidad del paseo (px por segundo)
 const CR_AMB = [[0, 0xffffff], [0.2, 0xfff4e4], [0.42, 0xffcfae], [0.62, 0xb482be], [0.8, 0x7672ba], [1, 0x6c68b4]];
 const CR_SIGN = {
-  a: ['COSTA INFINITA|INFINITOS KM', 'ENDLESS COAST|ENDLESS MILES'], b: ['MIGUEL 2 KM|MIKE 5 KM', 'MIGUEL 2 MI|MIKE 5 MI'], c: ['VERSIÓN 1.1|SALIDA ACÁ', 'VERSION 1.1|THIS EXIT'],
+  a: ['COSTA INFINITA|INFINITOS KM', 'ENDLESS COAST|ENDLESS MILES'], b: ['MIGUEL 2 KM|MIKE 5 KM', 'MIGUEL 2 MI|MIKE 5 MI'], c: ['VERSIÓN 1.2|SALIDA ACÁ', 'VERSION 1.2|THIS EXIT'],
   d: ['SOLO GATOS|MIAU', 'CATS ONLY|MEOW'], e: ['ADUANA ALIEN|1 AÑO LUZ', 'ALIEN CUSTOMS|1 LIGHT YEAR'], f: ['BIENVENIDOS|WELCOME, CHE', 'WELCOME|BIENVENIDOS'],
   A: ['SE BUSCA|PERSONAL|VINO MIGUEL', 'NOW HIRING|MIGUEL|SHOWED UP'], B: ['VESTIDOR|VIOLETA|PRODUCCIONES', 'VESTIDOR|VIOLETA|PRODUCCIONES'], C: ['¿TE GUSTÓ?|CONTALE A|UN MIGUEL', 'LIKED IT?|TELL A|MIGUEL'], D: ['NO QUEDAN|MÁS MIGUELES|(MENTIRA)', 'WE RAN OUT|OF MIGUELS|(NOT TRUE)'],
 };
