@@ -30,7 +30,7 @@ const Ver = {
   full: 1,
   enter() { this.tr = Store.get('vertr', 0); this.on = 1; this.ui = 420; this.t = 0; this.pau = 0; this.hp = 0; this.suena(this.tr); this.corta(); },
   leave() { Race.leave(); Race.ver = false; },
-  suena(i) { this.tr = (i + 15) % 15; Store.set('vertr', this.tr); Radio.toca(this.tr, 0, () => { if (Scene.cur === Ver) Ver.suena(Ver.tr + 1); }); this.ui = Math.max(this.ui, 360); },
+  suena(i) { this.tr = (i + RADIO.length) % RADIO.length; Store.set('vertr', this.tr); Radio.toca(this.tr, 0, () => { if (Scene.cur === Ver) Ver.suena(Ver.tr + 1); }); this.ui = Math.max(this.ui, 360); },
   corta() { const a = Toma.nueva({ a: { ver: 1 } }); if (this.vivo) Race.leave(); this.vivo = 1; Race.enter(a); this.key = a.key; this.t = 0; this.ct = 660 + rnd(420); this.dur = 2600 + rnd(900); this.ui = Math.max(this.ui, 260); this.st = 14; if (++this.hp % 2 === 1) Toma.siembra(Gfx.cur); },
   camara(d = 1) { const c = (CV.i + d + CAMS.length) % CAMS.length; Race.cam = c; Race.arg.cam = c; this.ct = this.t + 700 + rnd(400); },
   botones() { const es = LANG === 'es', L = [['◄◄', 'prev'], [this.pau ? '►' : '▌▌', 'pau'], ['►►', 'next'], [es ? 'CÁMARA' : 'CAMERA', 'cam'], [es ? 'OTRA ZONA' : 'NEW ZONE', 'cut'], [BITN[Race.gx ? 0 : 1] + ' BITS', 'bits'], [es ? 'SALIR' : 'EXIT', 'out']], ws = L.map(q => textW(q[0]) + 14), tot = ws.reduce((a, b) => a + b + 4, -4); let x = Math.round((W - tot) / 2); return L.map((q, i) => { const r = [x, H - 21, ws[i], 17, q[0], q[1]]; x += ws[i] + 4; return r; }); },

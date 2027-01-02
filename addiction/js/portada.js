@@ -46,7 +46,7 @@ const Title = {
     const es = LANG === 'es', vis = Object.keys(Store.get('vis', {})).length, fin = Object.keys(Store.get('fins', {})).length, w = OPT.world | 0, rec = ERR(w, 0)[0], q = (a, b, c) => [a, b, c]; return {
       race: q(es ? 'CINCO ZONAS CONTRA EL RELOJ. EN CADA BIFURCACIÓN ELEGÍS EL CAMINO.' : 'FIVE ZONES AGAINST THE CLOCK. PICK YOUR ROAD AT EVERY FORK.', [[vis + '/60', es ? 'ZONAS' : 'ZONES'], [fin + '/20', es ? 'FINALES' : 'ENDINGS'], [Math.round(rec[0] / 1000) + 'K', 'TOP M' + (w + 1)]], 'NEW'),
       multi: q(window.claude ? (es ? 'DE A DOS EN LA MISMA PANTALLA, O HASTA OCHO EN LÍNEA.' : 'TWO ON ONE SCREEN, OR UP TO EIGHT ONLINE.') : es ? 'DE A DOS EN LA MISMA PANTALLA, CON UN TECLADO O CON MANDOS.' : 'TWO PLAYERS ON ONE SCREEN, ONE KEYBOARD OR PADS.', [['2', es ? 'EN CASA' : 'AT HOME'], window.claude ? ['8', 'ONLINE'] : ['4', es ? 'MUNDOS' : 'WORLDS'], ['60', es ? 'ZONAS' : 'ZONES']]),
-      disco: q(es ? 'ADDICTION ENTERO, CON QUINCE VISUALES PARA MIRAR MIENTRAS SUENA.' : 'THE WHOLE RECORD, WITH FIFTEEN VISUALS TO WATCH AS IT PLAYS.', [['15', es ? 'TEMAS' : 'TRACKS'], ['82', 'MIN'], ['15', es ? 'VISUALES' : 'VISUALS']]),
+      disco: q(es ? 'ADDICTION ENTERO, CON QUINCE VISUALES PARA MIRAR MIENTRAS SUENA.' : 'THE WHOLE RECORD, WITH FIFTEEN VISUALS TO WATCH AS IT PLAYS.', [['16', es ? 'TEMAS' : 'TRACKS'], ['89', 'MIN'], ['15', es ? 'VISUALES' : 'VISUALS']]),
       ver: q(es ? 'EL JUEGO SE MANEJA SOLO: VOS MIRÁS LA RUTA Y ESCUCHÁS EL DISCO.' : 'THE GAME DRIVES ITSELF: SIT BACK, WATCH THE ROAD AND LISTEN.', [['60', es ? 'ZONAS' : 'ZONES'], ['8', es ? 'AUTOS' : 'CARS'], ['4', es ? 'CÁMARAS' : 'CAMERAS']]),
       story: q(es ? 'QUÉ PASÓ DESPUÉS DEL DISCO: LOS OVNIS, LA CINTA Y LOS OCHO.' : 'WHAT HAPPENED AFTER THE RECORD: THE UFOS, THE TAPE, THE EIGHT.', [['4', es ? 'CAPÍTULOS' : 'CHAPTERS'], ['8', es ? 'HÉROES' : 'HEROES'], [fin + '/20', es ? 'FINALES' : 'ENDINGS']]),
       rec: q(es ? 'LAS MEJORES CARRERAS DE CADA MUNDO Y DE CADA MODO.' : 'THE BEST RACES OF EVERY WORLD AND MODE.', [['4', es ? 'MUNDOS' : 'WORLDS'], ['4', es ? 'MODOS' : 'MODES'], [rec[1], es ? 'PRIMERO' : 'LEADER']]),
@@ -75,7 +75,7 @@ const Title = {
       escena('titulo', 0, { limpia: 1, tit: 1 }); this.surcos(1); grad(0, 0, 0, H * .55, .8, 0); grad(0, H - 56, 0, H - 6, 0, .95); marcas(t);
       const e = this.g > 0 ? this.g : 0, w = Math.min(330, W - 60) * (1 + e * .9) + 4 * P; logo(W / 2, H * .10 - e * 20, w); const ly = H * .10 + Math.min(330, W - 60) * 135 / 560 + 9; text(es ? 'EL DISCO SIGUE EN LA RUTA' : 'THE RECORD HITS THE ROAD', W / 2, ly, 0xfff0d8, { a: 'c', ol: 1 }); if (e > .6) todo(0xfff0d8, (e - .6) * 2.4);
       // a los costados, lo que trae
-      const L = es ? ['4 MUNDOS', '60 ZONAS', '20 FINALES', '8 AUTOS', '15 TEMAS'] : ['4 WORLDS', '60 ZONES', '20 ENDINGS', '8 CARS', '15 TRACKS']; L.forEach((s, i) => { const a = suave((t - 20 - i * 8) / 20), y = H * .52 + i * 11; box(12 - 60 * (1 - a), y, 3, 7, i % 2 ? 0x58a8a8 : 0xf0562a); text(s, 20 - 90 * (1 - a), y, 0xf0e4c8, { ol: 1 }); });
+      const L = es ? ['4 MUNDOS', '60 ZONAS', '20 FINALES', '8 AUTOS', '16 TEMAS'] : ['4 WORLDS', '60 ZONES', '20 ENDINGS', '8 CARS', '16 TRACKS']; L.forEach((s, i) => { const a = suave((t - 20 - i * 8) / 20), y = H * .52 + i * 11; box(12 - 60 * (1 - a), y, 3, 7, i % 2 ? 0x58a8a8 : 0xf0562a); text(s, 20 - 90 * (1 - a), y, 0xf0e4c8, { ol: 1 }); });
       if (t % 50 < 34) chrome(T(In.dev === 'pad' ? TX.startP : In.dev === 'touch' ? TX.startT : TX.start), W / 2, H - 40, 2, 'oro'); this.cinta(H - 11); return;
     }
     // ilustración del renglón elegido: la nueva entra corrida sobre la anterior
@@ -89,7 +89,7 @@ const Title = {
   },
   // la cinta de abajo: corre todo el tiempo
   cinta(y) {
-    const es = LANG === 'es', w = OPT.world | 0; if (!this.ct_ || this.ctl !== LANG) { this.ctl = LANG; this.ct_ = ['ADDICTION V0.17', es ? 'EN EL AIRE: A07 PASAJE ORBITAL' : 'ON AIR: A07 PASAJE ORBITAL', ...RADIO.map((r, i) => 'A' + String(i + 1).padStart(2, '0') + ' ' + r.n), ...WNAME.map(q => T(q.n) + ': ' + T(q.s).split(': ').pop()), es ? 'DERRAPÁ EN LAS CURVAS LARGAS: AL SALIR TE DA UN ENVIÓN' : 'DRIFT THROUGH THE LONG CURVES FOR A BOOST', '© 2026 MANTRIXA · VESTIDOR VIOLETA'].join('   ♪   ') + '   ♪   '; }
+    const es = LANG === 'es', w = OPT.world | 0; if (!this.ct_ || this.ctl !== LANG) { this.ctl = LANG; this.ct_ = ['ADDICTION V0.18', es ? 'EN EL AIRE: A07 PASAJE ORBITAL' : 'ON AIR: A07 PASAJE ORBITAL', ...RADIO.map((r, i) => 'A' + String(i + 1).padStart(2, '0') + ' ' + r.n), ...WNAME.map(q => T(q.n) + ': ' + T(q.s).split(': ').pop()), es ? 'DERRAPÁ EN LAS CURVAS LARGAS: AL SALIR TE DA UN ENVIÓN' : 'DRIFT THROUGH THE LONG CURVES FOR A BOOST', '© 2026 MANTRIXA · VESTIDOR VIOLETA'].join('   ♪   ') + '   ♪   '; }
     box(0, y - 4, W, 15, 0x05090c, .92); box(0, y - 4, W, 1, 0xf0562a, .9); const l = textW(this.ct_) + 1; let x = -((Scene.t * .6) % l); const i0 = Math.max(0, Math.floor(-x / 6) - 1), n = Math.ceil(W / 6) + 3, s = this.ct_ + this.ct_; text(s.slice(i0, i0 + n), x + i0 * 6, y, 0xf0e4c8, { sh: 0 });
   },
 };

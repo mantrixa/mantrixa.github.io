@@ -1,6 +1,6 @@
 // ADDICTION · la radio
-// 1) en los menús suena el estribillo de cada tema en loop: 16 compases exactos (music/e01…e15)
-// 2) en carrera las quince radios arrancan juntas, desde el principio del tema, y siguen al aire: si cambiás, la otra ya va por el minuto que va tu carrera
+// 1) en los menús suena el estribillo de cada tema en loop: 16 compases exactos (music/e01…e16)
+// 2) en carrera las dieciséis radios arrancan juntas, desde el principio del tema, y siguen al aire: si cambiás, la otra ya va por el minuto que va tu carrera
 // 3) el cambio es de dial: lo que sonaba se cierra, sisea la estática y la radio nueva se abre
 'use strict';
 const BAR = i => 240 / RADIO[i].bpm, PADL = .25, LOOP = i => 16 * BAR(i);
@@ -33,13 +33,13 @@ const Radio = {
     this.use = [i, ...this.use.filter(k => k !== i)].slice(0, 3); for (const k in this.buf) if (!this.use.includes(+k)) delete this.buf[k]; if (this.buf[i]) return Promise.resolve(this.buf[i]); if (!Snd.ac) return Promise.reject(0);
     return (this.raw[i] ||= this.get('e' + RADIO[i].f.slice(1)).then(r => r.arrayBuffer()).catch(e => { delete this.raw[i]; throw e; })).then(b => new Promise((ok, no) => { const p = Snd.ac.decodeAudioData(b.slice(0), ok, no); p?.catch?.(no); })).then(b => { if (this.use.includes(i)) this.buf[i] = b; return b; });
   },
-  warm(i) { i = (i + 15) % 15; if (!this.raw[i]) (this.raw[i] = this.get('e' + RADIO[i].f.slice(1)).then(r => r.arrayBuffer())).catch(() => { delete this.raw[i]; }); },
+  warm(i) { i = (i + RADIO.length) % RADIO.length; if (!this.raw[i]) (this.raw[i] = this.get('e' + RADIO[i].f.slice(1)).then(r => r.arrayBuffer())).catch(() => { delete this.raw[i]; }); },
   // el tema que vas a correr, listo desde antes de largar
-  pre(i) { i = (i + 15) % 15; const d = this.D[1 - this.k]; if (this.vivo || this.on) return; this.file(i).then(u => { if (!this.vivo && d.u !== u && d !== this.D[this.k]) { d.e.src = d.u = u; d.e.load(); } }).catch(() => {}); },
+  pre(i) { i = (i + RADIO.length) % RADIO.length; const d = this.D[1 - this.k]; if (this.vivo || this.on) return; this.file(i).then(u => { if (!this.vivo && d.u !== u && d !== this.D[this.k]) { d.e.src = d.u = u; d.e.load(); } }).catch(() => {}); },
 
   // ---------- menús: el estribillo en loop ----------
   play(i) {
-    i = (i + 15) % 15; this.want = true; this.held = 0; this.xmas = 0; this.prev = 0; if (this.stopT) { this.stopT = 0; this.rate(1); } if (this.i === i && !this.vivo && (this.src || this.on || this.ld)) return;
+    i = (i + RADIO.length) % RADIO.length; this.want = true; this.held = 0; this.xmas = 0; this.prev = 0; if (this.stopT) { this.stopT = 0; this.rate(1); } if (this.i === i && !this.vivo && (this.src || this.on || this.ld)) return;
     this.cierra(.22); this.halt(1); this.tm = 0; this.alfin = null; this.esp = null; this.i = i; this.ld = true; this.cr = 1; if (Snd.ac) this.begin(); else this.warm(i);
   },
   begin() {
@@ -53,7 +53,7 @@ const Radio = {
 
   // ---------- un tema entero, desde t segundos: el menú (Pasaje Orbital, en loop) y el disco ----------
   toca(i, t = 0, cb = null) {
-    i = (i + 15) % 15; const tk = ++this.tk; this.want = true; this.held = 0; this.prev = 0; this.xmas = 0; this.stopT = 0; this.tr = 1; this.cierra(.3); if (this.src) { const s = this.src; this.src = null; try { s.stop(Snd.ac.currentTime + .34); } catch (e) { /* */ } } if (this.sis) this.siseo(0); this.muffle(false); this.bz = -1; this.vivo = 0; this.on = 0; this.tm = 1; this.p0 = 0; this.i = i; this.ld = true; this.cr = 1; this.alfin = cb; this.clk = t; this.esp = null;
+    i = (i + RADIO.length) % RADIO.length; const tk = ++this.tk; this.want = true; this.held = 0; this.prev = 0; this.xmas = 0; this.stopT = 0; this.tr = 1; this.cierra(.3); if (this.src) { const s = this.src; this.src = null; try { s.stop(Snd.ac.currentTime + .34); } catch (e) { /* */ } } if (this.sis) this.siseo(0); this.muffle(false); this.bz = -1; this.vivo = 0; this.on = 0; this.tm = 1; this.p0 = 0; this.i = i; this.ld = true; this.cr = 1; this.alfin = cb; this.clk = t; this.esp = null;
     if (!Snd.ac || Snd.ac.state !== 'running') { this.esp = [i, t, cb]; if (!Snd.ac) return; } const d = this.D[this.k ^= 1];
     this.pon(d, i, tk).catch(e => { if ((e === 'error' || e?.name === 'NotSupportedError') && this.rng && tk === this.tk) { this.rng = 0; d.u = ''; return this.pon(d, i, tk); } throw e; }).then(ok => { if (!ok || tk !== this.tk) return; this.esp = null; this.ld = false; this.on = 1; if (this.held) { d.e.pause(); return; } this.abre(d, .06); }).catch(() => { if (tk === this.tk) { this.ld = false; this.esp = [i, t, cb]; } });
   },
@@ -61,11 +61,11 @@ const Radio = {
   salta(t) { const e = this.e; if ((this.on || this.vivo) && e.duration > 1) { e.currentTime = clamp(t, 0, e.duration - .5); this.clk = e.currentTime; } },
   ahora() { const e = this.D.length && (this.on || this.vivo) ? this.e : null; return e && e.duration > 1 && isFinite(e.duration) ? [e.currentTime, e.duration] : [0, 0]; },
 
-  // ---------- carrera: las quince al aire ----------
+  // ---------- carrera: las dieciséis al aire ----------
   largada(i) { this.want = true; this.held = 0; this.prev = 0; this.xmas = 0; this.stopT = 0; this.tr = 1; this.clk = 0; this.corre = 0; this.sint(i, 1); },
   // sintoniza: lo que sonaba se cierra, sisea el dial y entra la otra en el minuto que va · ya: sin estática (la largada)
   sint(i, ya = 0) {
-    i = (i + 15) % 15; const tk = ++this.tk; this.want = true; this.xmas = 0; this.stopT = 0; this.tm = 0; this.alfin = null; this.esp = null; this.cierra(ya ? .3 : .34); if (this.src) { const s = this.src; this.src = null; this.p0 = 0; try { s.stop(Snd.ac.currentTime + .4); } catch (e) { /* */ } } this.bz = -1; this.on = 0; this.vivo = 1; this.i = i; this.ld = true; this.lista = 0; this.cr = 1; if (!ya) this.siseo(1); const d = this.D[this.k ^= 1], t1 = performance.now() + (ya ? 0 : 420);
+    i = (i + RADIO.length) % RADIO.length; const tk = ++this.tk; this.want = true; this.xmas = 0; this.stopT = 0; this.tm = 0; this.alfin = null; this.esp = null; this.cierra(ya ? .3 : .34); if (this.src) { const s = this.src; this.src = null; this.p0 = 0; try { s.stop(Snd.ac.currentTime + .4); } catch (e) { /* */ } } this.bz = -1; this.on = 0; this.vivo = 1; this.i = i; this.ld = true; this.lista = 0; this.cr = 1; if (!ya) this.siseo(1); const d = this.D[this.k ^= 1], t1 = performance.now() + (ya ? 0 : 420);
     this.pon(d, i, tk).catch(e => { if ((e === 'error' || e?.name === 'NotSupportedError') && this.rng && tk === this.tk) { this.rng = 0; d.u = ''; return this.pon(d, i, tk); } throw e; }).then(async ok => { const q = t1 - performance.now(); if (ok && q > 0) await new Promise(r => setTimeout(r, q));   // si el sitio no deja sonar el archivo suelto, se baja entero
       if (!ok || tk !== this.tk) return; this.ld = false; this.siseo(0); if (this.held) { d.e.pause(); return; } const t = this.seg(d.e); if (this.corre && !this.prev && Math.abs(d.e.currentTime - t) > .35) d.e.currentTime = t; this.lista = this.corre = 1; this.abre(d, ya ? .03 : .55);
     }).catch(() => { if (tk === this.tk) { this.ld = false; this.siseo(0); } });

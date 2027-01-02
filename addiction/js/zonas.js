@@ -3,17 +3,18 @@
 let LANG = 'es';
 const T = o => (typeof o === 'string' ? o : (o[LANG] ?? o.es));
 
-// ---------- RADIO: los 15 temas del disco ----------
+// ---------- RADIO: los 16 temas del disco ----------
 const RADIO = [
   { f: 'a01', n: 'DINERO SUCIO', bpm: 127 }, { f: 'a02', n: 'SANGRE DE NEÓN', bpm: 128 }, { f: 'a03', n: 'MOTOR FANTASMA', bpm: 128 },
   { f: 'a04', n: 'DERIVA', bpm: 132 }, { f: 'a05', n: 'FIEBRE FUNK', bpm: 126 }, { f: 'a06', n: 'SOL DE MEDIANOCHE', bpm: 126 },
-  { f: 'a07', n: 'PASAJE ORBITAL', bpm: 132 }, { f: 'a08', n: 'TURBO NOCTURNO', bpm: 128 }, { f: 'a09', n: 'TITÁN', bpm: 130 },
+  { f: 'a07', n: 'PASAJE ORBITAL', bpm: 132 }, { f: 'a08', n: 'TURBO NOCTURNO', bpm: 124 }, { f: 'a09', n: 'TITÁN', bpm: 130 },
   { f: 'a10', n: 'RUTA NOCTURNA', bpm: 128 }, { f: 'a11', n: 'MÁQUINA DE GROOVE', bpm: 127 }, { f: 'a12', n: 'VELOCIDAD CRUCERO', bpm: 126 },
   { f: 'a13', n: 'MIRADA DE ACERO', bpm: 128 }, { f: 'a14', n: 'COSTA INFINITA', bpm: 124 }, { f: 'a15', n: 'NUNCA MORIR', bpm: 128 },
+  { f: 'a16', n: 'LUNA DE MEDIODÍA', bpm: 125 },
 ];
 
 // de cada tema: compás donde entra el estribillo (dura 16), donde arranca el tema lleno y donde empieza a irse
-const CUE = [[136, 32, 160], [144, 32, 160], [144, 64, 160], [112, 64, 160], [96, 32, 160], [120, 56, 168], [112, 32, 160], [72, 32, 160], [120, 32, 168], [136, 40, 160], [24, 64, 168], [96, 32, 152], [120, 56, 152], [128, 32, 160], [112, 32, 160]];
+const CUE = [[136, 32, 160], [144, 32, 160], [144, 64, 160], [112, 64, 160], [96, 32, 160], [120, 56, 168], [112, 32, 160], [72, 32, 160], [120, 32, 168], [136, 40, 160], [24, 64, 160], [96, 32, 152], [120, 56, 152], [128, 32, 160], [112, 32, 160], [64, 32, 152]];
 
 // ---------- ZONAS ----------
 // road: [claro, oscuro] · rum: banderines · line · neon: borde que late con el tema · hills/curv: carácter del trazado
@@ -176,10 +177,10 @@ const DRIVERS = [
 
 // ---------- HISTORIA ----------
 const INTRO = [
-  { im: 'intro1', t: { es: 'EL DISCO SONÓ ENTERO', en: 'THE RECORD PLAYED THROUGH' }, l: { es: ['QUINCE PISTAS, DE PUNTA A PUNTA. EL CICLO SE ROMPIÓ.', 'EL CIELO SE QUEDÓ QUIETO. POR FIN, SILENCIO.', 'ESE FUE EL PROBLEMA.'], en: ['FIFTEEN TRACKS, START TO FINISH. THE CYCLE BROKE.', 'THE SKY WENT STILL. SILENCE, AT LAST.', 'THAT WAS THE PROBLEM.'] } },
+  { im: 'intro1', t: { es: 'EL DISCO SONÓ ENTERO', en: 'THE RECORD PLAYED THROUGH' }, l: { es: ['DIECISÉIS PISTAS, DE PUNTA A PUNTA. EL CICLO SE ROMPIÓ.', 'EL CIELO SE QUEDÓ QUIETO. POR FIN, SILENCIO.', 'ESE FUE EL PROBLEMA.'], en: ['SIXTEEN TRACKS, START TO FINISH. THE CYCLE BROKE.', 'THE SKY WENT STILL. SILENCE, AT LAST.', 'THAT WAS THE PROBLEM.'] } },
   { im: 'intro2', t: { es: 'ABSTINENCIA', en: 'WITHDRAWAL' }, l: { es: ['LOS DE ARRIBA TAMBIÉN ESTABAN ESCUCHANDO.', 'LLEVABAN MILENIOS BORRANDO MUNDOS SIN BANDA SONORA.', 'ESCUCHARON UN SOLO DISCO Y NO PUDIERON PARAR.'], en: ['THE ONES UPSTAIRS WERE LISTENING TOO.', 'THOUSANDS OF YEARS ERASING WORLDS WITHOUT A SOUNDTRACK.', 'THEY HEARD ONE RECORD AND COULD NOT STOP.'] } },
   { im: 'intro3', t: { es: 'HORA PICO', en: 'RUSH HOUR' }, l: { es: ['BAJARON A BUSCAR MÁS. UN MINI OVNI SOBRE CADA TECHO.', 'EL TAXISTA, EL HELADERO, EL COLECTIVERO. TODOS SONRÍEN.', 'MANEJAN HORRIBLE.'], en: ['THEY CAME DOWN FOR MORE. ONE MINI UFO OVER EVERY ROOF.', 'THE CABBIE, THE ICE CREAM GUY, THE BUS DRIVER. ALL SMILES.', 'THEY DRIVE TERRIBLY.'] } },
-  { im: 'intro4', t: { es: 'LA CINTA', en: 'THE TAPE' }, l: { es: ['QUEDA UNA CINTA: LAS QUINCE PISTAS, REMEZCLADAS.', 'HAY QUE HACERLA SONAR DESDE LA ANTENA DEL FINAL DE LA RUTA.', 'PASALES CERCA CON LA RADIO FUERTE Y SE LIBERAN.'], en: ['ONE TAPE IS LEFT: THE FIFTEEN TRACKS, REMIXED.', 'IT HAS TO PLAY FROM THE ANTENNA AT THE END OF THE ROAD.', 'PASS THEM CLOSE WITH THE RADIO LOUD AND THEY GO FREE.'] } },
+  { im: 'intro4', t: { es: 'LA CINTA', en: 'THE TAPE' }, l: { es: ['QUEDA UNA CINTA: LAS DIECISÉIS PISTAS, REMEZCLADAS.', 'HAY QUE HACERLA SONAR DESDE LA ANTENA DEL FINAL DE LA RUTA.', 'PASALES CERCA CON LA RADIO FUERTE Y SE LIBERAN.'], en: ['ONE TAPE IS LEFT: THE SIXTEEN TRACKS, REMIXED.', 'IT HAS TO PLAY FROM THE ANTENNA AT THE END OF THE ROAD.', 'PASS THEM CLOSE WITH THE RADIO LOUD AND THEY GO FREE.'] } },
   { im: 'grupo', t: { es: 'OCHO MELÓMANOS', en: 'EIGHT MUSIC LOVERS' }, l: { es: ['OCHO CONDUCTORES. OCHO AUTOS. UNA SOLA CINTA.', 'SI FRENÁS, SE CORTA LA MÚSICA.', 'NO FRENES.'], en: ['EIGHT DRIVERS. EIGHT CARS. ONE TAPE.', 'IF YOU STOP, THE MUSIC STOPS.', 'DO NOT STOP.'] } },
 ];
 const INTRO2 = [
