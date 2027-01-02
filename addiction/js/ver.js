@@ -42,8 +42,8 @@ const Ver = {
   },
   draw() {
     Race.draw(); if (this.st > 0) ruido(this.st / 14); const es = LANG === 'es', a = clamp(this.ui / 30, 0, 1), z = Track.zones[Cam.zi]; if (z.key !== this.key) { this.key = z.key; this.ui = Math.max(this.ui, 260); } if (a <= 0) return;
-    const [t, n] = Radio.ahora(), y = H - 64, w = 152, X = Math.round(8 - 230 * (1 - suave(a))), X2 = W - 8 - w + Math.round(230 * (1 - suave(a))); plate(X, y, w, 40, 0xf0562a, .92); text(String(this.tr + 1).padStart(2, '0'), X + 10, y + 7, 0xffe0a0); text(RADIO[this.tr].n, X + 10, y + 18, 0xffffff); text(mmss(t) + (n ? ' / ' + mmss(n) : ''), X + w - 9, y + 7, 0xf0e4c8, { a: 'r' }); box(X + 10, y + 31, w - 20, 3, 0x080d10); if (n) box(X + 10, y + 31, (w - 20) * t / n, 3, 0xffc040);
-    plate(X2, y, w, 40, 0x58a8a8, .92); text(T(WNAME[WORLD].n) + ' · ' + (es ? 'ZONA ' : 'ZONE ') + (z.row + 1), X2 + 10, y + 7, 0xa4d8cc); text(T(z.Z.n), X2 + 10, y + 18, 0xffffff); text(T(z.Z.p).slice(0, 23), X2 + 10, y + 29, 0xf0e4c8);
+    const [t, n] = Radio.ahora(), y = H - 68, w = 152, Z3 = [T(WNAME[WORLD].n) + ' · ' + (es ? 'ZONA ' : 'ZONE ') + (z.row + 1), T(z.Z.n), T(z.Z.p)], w2 = Math.max(152, ...Z3.map(s => textW(s) + 22)), X = Math.round(8 - 230 * (1 - suave(a))), X2 = W - 8 - w2 + Math.round(230 * (1 - suave(a))); plate(X, y, w, 44, 0xf0562a, .92); text(String(this.tr + 1).padStart(2, '0'), X + 10, y + 7, 0xffe0a0); text(RADIO[this.tr].n, X + 10, y + 19, 0xffffff); text(mmss(t) + (n ? ' / ' + mmss(n) : ''), X + w - 9, y + 7, 0xf0e4c8, { a: 'r' }); box(X + 10, y + 34, w - 20, 3, 0x080d10); if (n) box(X + 10, y + 34, (w - 20) * t / n, 3, 0xffc040);
+    plate(X2, y, w2, 44, 0x58a8a8, .92); text(Z3[0], X2 + 10, y + 7, 0xa4d8cc); text(Z3[1], X2 + 10, y + 19, 0xffffff); text(Z3[2], X2 + 10, y + 31, 0xf0e4c8);
     for (const [x, yy, bw, h, s, k] of this.botones()) { const Y = yy + Math.round(30 * (1 - suave(a))); plate(x, Y, bw, h, k === 'out' ? 0xf0562a : 0x34747a, .95); text(s, x + bw / 2, Y + 5, 0xffffff, { a: 'c' }); } if (this.pau) chrome(T(TX.pause), W / 2, H * .3, 3, 'mag');
   },
 };
