@@ -8,12 +8,12 @@ const Apertura = {
   sale() { const n = [], an = this.pl || []; this.pl = [['ojos', 'ojos2', 'ojos3', 'aire'], ['rueda', 'disco2', 'como3'], ['espejo', 'espejo2'], ['ojos', 'ojos2', 'ojos3'], ['bandera', 'online2', 'titulo3'], ['aire', 'rueda', 'carrera3'], ['records2', 'espejo', 'auto2'], ['bandera2', 'como2', 'bandera']].map((L, i) => Vista.una(L, n, an[i])); const o = Vista.v++; this.af = DRIVERS.map((d, i) => { const k = ['p_', 'p2_'][(i + o) & 1] + d.id; return IMG['m_' + k] ? k : 'p_' + d.id; }); this.ab = Vista.una(['bandera', 'bandera2', 'carrera2'], [], this.ab); },
   // cuántos compases van · si la música todavía no arrancó, cuenta los cuadros
   update() {
-    this.t++; const bpm = RADIO[6].bpm, q = Radio.i === 6 && Radio.on && Radio.live() ? Radio.beat() : this.b + bpm / 3600; this.b += clamp(q - this.b, bpm / 3600 * .5, bpm / 3600 * 2.2); if (this.t > 10 && (In.edge.size || In.tap || In.lastPad >= 0)) { In.tap = null; In.edge.clear(); Snd.play('ok'); Scene.go(Title, { golpe: 1 }); return; } if (this.b >= 62) Scene.set(Title, { golpe: 1 });
+    this.t++; const bpm = RADIO[ORBITAL].bpm, q = Radio.i === ORBITAL && Radio.on && Radio.live() ? Radio.beat() : this.b + bpm / 3600; this.b += clamp(q - this.b, bpm / 3600 * .5, bpm / 3600 * 2.2); if (this.t > 10 && (In.edge.size || In.tap || In.lastPad >= 0)) { In.tap = null; In.edge.clear(); Snd.play('ok'); Scene.go(Title, { golpe: 1 }); return; } if (this.b >= 62) Scene.set(Title, { golpe: 1 });
   },
   // el cuadro lleno de datos, como la pantalla de un equipo de transmisión
   datos(t, b, n) {
     const es = LANG === 'es', c = 0xf0d8b0, f = Math.floor(t * 24 / 60), tc = [Math.floor(f / 1440), Math.floor(f / 24) % 60, f % 24].map(v => String(v).padStart(2, '0')).join(':'); marcas(t); if (t % 60 < 40) { box(12, 11, 5, 5, 0xe83028); } text('REC ' + tc, 21, 10, c); text('90.7 FM', W - 12, 10, 0xf0a830, { a: 'r' }); text(n, W - 12, 21, c, { a: 'r' });
-    const F = Snd.bandas(), N = 28; for (let i = 0; i < N; i++) { const v = F ? F[2 + i * 5] / 255 : .3 + .3 * Math.abs(Math.sin(b * 2 + i)); box(12 + i * 4, H - 12 - v * 16, 3, v * 16 + 1, i % 4 ? 0x58a8a8 : 0xf0562a, .85); } text('A07 PASAJE ORBITAL', W - 12, H - 24, 0xffffff, { a: 'r' }); text('MANTRIXA · ' + (es ? '132 PULSOS' : '132 BPM'), W - 12, H - 13, c, { a: 'r' });
+    const F = Snd.bandas(), N = 28; for (let i = 0; i < N; i++) { const v = F ? F[2 + i * 5] / 255 : .3 + .3 * Math.abs(Math.sin(b * 2 + i)); box(12 + i * 4, H - 12 - v * 16, 3, v * 16 + 1, i % 4 ? 0x58a8a8 : 0xf0562a, .85); } text('08 PASAJE ORBITAL', W - 12, H - 24, 0xffffff, { a: 'r' }); text('MANTRIXA · ' + (es ? '132 PULSOS' : '132 BPM'), W - 12, H - 13, c, { a: 'r' });
   },
   draw() {
     const es = LANG === 'es', b = this.b, t = this.t, u = b % 1, P = Radio.pulse(), gol = clamp(1 - u * 5, 0, 1), foto = (k, z = 1.06, dx = 0, dk = 0) => escena(k, dk, { limpia: 1, fija: 1, z: z + .05 * (1 - u) * gol, x: dx, t: 0 });
@@ -89,7 +89,7 @@ const Title = {
   },
   // la cinta de abajo: corre todo el tiempo
   cinta(y) {
-    const es = LANG === 'es', w = OPT.world | 0; if (!this.ct_ || this.ctl !== LANG) { this.ctl = LANG; this.ct_ = ['ADDICTION V0.18', es ? 'EN EL AIRE: A07 PASAJE ORBITAL' : 'ON AIR: A07 PASAJE ORBITAL', ...RADIO.map((r, i) => 'A' + String(i + 1).padStart(2, '0') + ' ' + r.n), ...WNAME.map(q => T(q.n) + ': ' + T(q.s).split(': ').pop()), es ? 'DERRAPÁ EN LAS CURVAS LARGAS: AL SALIR TE DA UN ENVIÓN' : 'DRIFT THROUGH THE LONG CURVES FOR A BOOST', '© 2026 MANTRIXA · VESTIDOR VIOLETA'].join('   ♪   ') + '   ♪   '; }
+    const es = LANG === 'es', w = OPT.world | 0; if (!this.ct_ || this.ctl !== LANG) { this.ctl = LANG; this.ct_ = ['ADDICTION V0.18.1', es ? 'EN EL AIRE: 08 PASAJE ORBITAL' : 'ON AIR: 08 PASAJE ORBITAL', ...RADIO.map((r, i) => String(i + 1).padStart(2, '0') + ' ' + r.n), ...WNAME.map(q => T(q.n) + ': ' + T(q.s).split(': ').pop()), es ? 'DERRAPÁ EN LAS CURVAS LARGAS: AL SALIR TE DA UN ENVIÓN' : 'DRIFT THROUGH THE LONG CURVES FOR A BOOST', '© 2026 MANTRIXA · VESTIDOR VIOLETA'].join('   ♪   ') + '   ♪   '; }
     box(0, y - 4, W, 15, 0x05090c, .92); box(0, y - 4, W, 1, 0xf0562a, .9); const l = textW(this.ct_) + 1; let x = -((Scene.t * .6) % l); const i0 = Math.max(0, Math.floor(-x / 6) - 1), n = Math.ceil(W / 6) + 3, s = this.ct_ + this.ct_; text(s.slice(i0, i0 + n), x + i0 * 6, y, 0xf0e4c8, { sh: 0 });
   },
 };

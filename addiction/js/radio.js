@@ -57,7 +57,7 @@ const Radio = {
     if (!Snd.ac || Snd.ac.state !== 'running') { this.esp = [i, t, cb]; if (!Snd.ac) return; } const d = this.D[this.k ^= 1];
     this.pon(d, i, tk).catch(e => { if ((e === 'error' || e?.name === 'NotSupportedError') && this.rng && tk === this.tk) { this.rng = 0; d.u = ''; return this.pon(d, i, tk); } throw e; }).then(ok => { if (!ok || tk !== this.tk) return; this.esp = null; this.ld = false; this.on = 1; if (this.held) { d.e.pause(); return; } this.abre(d, .06); }).catch(() => { if (tk === this.tk) { this.ld = false; this.esp = [i, t, cb]; } });
   },
-  fondo() { if (this.tm && this.i === 6 && this.want && !this.held && !this.alfin && !this.xmas) return; this.toca(6); },
+  fondo() { if (this.tm && this.i === ORBITAL && this.want && !this.held && !this.alfin && !this.xmas) return; this.toca(ORBITAL); },
   salta(t) { const e = this.e; if ((this.on || this.vivo) && e.duration > 1) { e.currentTime = clamp(t, 0, e.duration - .5); this.clk = e.currentTime; } },
   ahora() { const e = this.D.length && (this.on || this.vivo) ? this.e : null; return e && e.duration > 1 && isFinite(e.duration) ? [e.currentTime, e.duration] : [0, 0]; },
 

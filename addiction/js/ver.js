@@ -28,9 +28,9 @@ const Demo = {
 
 const Ver = {
   full: 1,
-  enter() { this.tr = Store.get('vertr', 0); this.on = 1; this.ui = 420; this.t = 0; this.pau = 0; this.hp = 0; this.suena(this.tr); this.corta(); },
+  enter() { this.tr = Store.get('vertema', 0); this.on = 1; this.ui = 420; this.t = 0; this.pau = 0; this.hp = 0; this.suena(this.tr); this.corta(); },
   leave() { Race.leave(); Race.ver = false; },
-  suena(i) { this.tr = (i + RADIO.length) % RADIO.length; Store.set('vertr', this.tr); Radio.toca(this.tr, 0, () => { if (Scene.cur === Ver) Ver.suena(Ver.tr + 1); }); this.ui = Math.max(this.ui, 360); },
+  suena(i) { this.tr = (i + RADIO.length) % RADIO.length; Store.set('vertema', this.tr); Radio.toca(this.tr, 0, () => { if (Scene.cur === Ver) Ver.suena(Ver.tr + 1); }); this.ui = Math.max(this.ui, 360); },
   corta() { const a = Toma.nueva({ a: { ver: 1 } }); if (this.vivo) Race.leave(); this.vivo = 1; Race.enter(a); this.key = a.key; this.t = 0; this.ct = 660 + rnd(420); this.dur = 2600 + rnd(900); this.ui = Math.max(this.ui, 260); this.st = 14; if (++this.hp % 2 === 1) Toma.siembra(Gfx.cur); },
   camara(d = 1) { const c = (CV.i + d + CAMS.length) % CAMS.length; Race.cam = c; Race.arg.cam = c; this.ct = this.t + 700 + rnd(400); },
   botones() { const es = LANG === 'es', L = [['◄◄', 'prev'], [this.pau ? '►' : '▌▌', 'pau'], ['►►', 'next'], [es ? 'CÁMARA' : 'CAMERA', 'cam'], [es ? 'OTRA ZONA' : 'NEW ZONE', 'cut'], [BITN[Race.gx ? 0 : 1] + ' BITS', 'bits'], [es ? 'SALIR' : 'EXIT', 'out']], ws = L.map(q => textW(q[0]) + 14), tot = ws.reduce((a, b) => a + b + 4, -4); let x = Math.round((W - tot) / 2); return L.map((q, i) => { const r = [x, H - 21, ws[i], 17, q[0], q[1]]; x += ws[i] + 4; return r; }); },
@@ -42,7 +42,7 @@ const Ver = {
   },
   draw() {
     Race.draw(); if (this.st > 0) ruido(this.st / 14); const es = LANG === 'es', a = clamp(this.ui / 30, 0, 1), z = Track.zones[Cam.zi]; if (z.key !== this.key) { this.key = z.key; this.ui = Math.max(this.ui, 260); } if (a <= 0) return;
-    const [t, n] = Radio.ahora(), y = H - 64, w = 152, X = Math.round(8 - 230 * (1 - suave(a))), X2 = W - 8 - w + Math.round(230 * (1 - suave(a))); plate(X, y, w, 40, 0xf0562a, .92); text('A' + String(this.tr + 1).padStart(2, '0'), X + 10, y + 7, 0xffe0a0); text(RADIO[this.tr].n, X + 10, y + 18, 0xffffff); text(mmss(t) + (n ? ' / ' + mmss(n) : ''), X + w - 9, y + 7, 0xf0e4c8, { a: 'r' }); box(X + 10, y + 31, w - 20, 3, 0x080d10); if (n) box(X + 10, y + 31, (w - 20) * t / n, 3, 0xffc040);
+    const [t, n] = Radio.ahora(), y = H - 64, w = 152, X = Math.round(8 - 230 * (1 - suave(a))), X2 = W - 8 - w + Math.round(230 * (1 - suave(a))); plate(X, y, w, 40, 0xf0562a, .92); text(String(this.tr + 1).padStart(2, '0'), X + 10, y + 7, 0xffe0a0); text(RADIO[this.tr].n, X + 10, y + 18, 0xffffff); text(mmss(t) + (n ? ' / ' + mmss(n) : ''), X + w - 9, y + 7, 0xf0e4c8, { a: 'r' }); box(X + 10, y + 31, w - 20, 3, 0x080d10); if (n) box(X + 10, y + 31, (w - 20) * t / n, 3, 0xffc040);
     plate(X2, y, w, 40, 0x58a8a8, .92); text(T(WNAME[WORLD].n) + ' · ' + (es ? 'ZONA ' : 'ZONE ') + (z.row + 1), X2 + 10, y + 7, 0xa4d8cc); text(T(z.Z.n), X2 + 10, y + 18, 0xffffff); text(T(z.Z.p).slice(0, 23), X2 + 10, y + 29, 0xf0e4c8);
     for (const [x, yy, bw, h, s, k] of this.botones()) { const Y = yy + Math.round(30 * (1 - suave(a))); plate(x, Y, bw, h, k === 'out' ? 0xf0562a : 0x34747a, .95); text(s, x + bw / 2, Y + 5, 0xffffff, { a: 'c' }); } if (this.pau) chrome(T(TX.pause), W / 2, H * .3, 3, 'mag');
   },

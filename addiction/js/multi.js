@@ -115,7 +115,7 @@ const Split = { full: 1,   // a: { p: [{dv, ci, man}, …], radio }
       getAI() { const R0 = S.w[0].Race, L = R0.rv.filter(q => q.ai).map(q => ({ z: q.z, xr: q.xr, v: q.v, yaw: q.yaw, rt: q.rt, ps: q.ps, sd: q.sd, ft: q.ft, g: q.g?.k })); L.t = this.t(); return L; },
       pushAI(R, c, dv, dx) { if (R.id === 0) return; const q = S.w[0].Race.rv.find(z => z.ai === c.ai); if (q) { q.v += dv; q.xr += dx; q.hit = 14; } }, dial() { S.wantR = 1; }, close(R) { S.done = 1; Scene.go(Podio, { rows: this.rows(R), dif: this.dif, split: S.a }); }, quit() {},
     }).init();
-    this.w.forEach((w, i) => { use(w); const q = a.p[i]; q.inp ||= mkInp(q.dv); Race.enter({ car: q.ci, man: !!q.man, mp: this.mp, me: i, inp: q.inp, cam: q.cam ?? 0, mute: 1 }); }); use(Main); this.rad = 0; this.wantR = 0; this.wake = 0; Radio.largada(a.radio ?? 7);
+    this.w.forEach((w, i) => { use(w); const q = a.p[i]; q.inp ||= mkInp(q.dv); Race.enter({ car: q.ci, man: !!q.man, mp: this.mp, me: i, inp: q.inp, cam: q.cam ?? 0, mute: 1 }); }); use(Main); this.rad = 0; this.wantR = 0; this.wake = 0; Radio.largada(a.radio ?? TURBO);
   },
   leave() { for (let i = 1; i < 3; i++) { Snd.ei = i; Snd.engine(false); } Snd.ei = 0; Radio.muffle(false); use(Main); }, blur() { this.pauseNow(); },
   keys() { return this.w.flatMap(w => w.Race.route.slice(-2)); }, restyle(i) { for (const w of this.w) w.Race.gx = i; Cu.warm(this.w[0].Race.D, Gfx.bank(i)); }, resume() { if (this.rad) { const p = this.rad === 2; this.rad = 0; this.radT = 220; Radio.menu(0); if (p) Radio.pause(true); else { this.paused = false; this.wake = 42; } return; } Radio.pause(true); },
@@ -130,7 +130,7 @@ const Split = { full: 1,   // a: { p: [{dv, ci, man}, …], radio }
   },
   draw() {
     for (const w of this.w) { use(w); G.globalAlpha = 1; G.globalCompositeOperation = 'source-over'; Race.draw(); } use(Main); this.w.forEach((w, i) => G.drawImage(w.c, 0, i * (BH >> 1))); const mh = BH >> 1; box(0, mh - 1, W, 2, 0x0a0218); box(0, mh - 1, W, 1, 0xff48d0, .8);
-    if (this.radT > 0 && Radio.i >= 0) { const s = Radio.xmas ? '♪ JINGLE BELLS' : `A${String(Radio.i + 1).padStart(2, '0')} ♪ ${RADIO[Radio.i].n}`, w = textW(s) + 14, a = Math.min(1, this.radT / 20); plate(W / 2 - w / 2, mh - 7, w, 14, 0xff48d0, .85 * a); G.globalAlpha = a; text(s, W / 2, mh - 3, 0xffffff, { a: 'c' }); G.globalAlpha = 1; }
+    if (this.radT > 0 && Radio.i >= 0) { const s = Radio.xmas ? '♪ JINGLE BELLS' : `${String(Radio.i + 1).padStart(2, '0')} ♪ ${RADIO[Radio.i].n}`, w = textW(s) + 14, a = Math.min(1, this.radT / 20); plate(W / 2 - w / 2, mh - 7, w, 14, 0xff48d0, .85 * a); G.globalAlpha = a; text(s, W / 2, mh - 3, 0xffffff, { a: 'c' }); G.globalAlpha = 1; }
     if (this.paused && !Scene.under()) { box(0, 0, W, H, 0x0a0220, .62); panel(W / 2 - 114, 54, 228, 126); chrome(T(TX.pause), W / 2, 61, 2, 'mag'); drawMenu(this, this.rows(), 80, 14, 208); }
   },
 };
@@ -181,7 +181,7 @@ const Multi = {
 
 // ---------- podio ----------
 const Podio = {
-  enter(a) { this.a = a; this.i = 0; Snd.play('goal'); if (!Radio.want) Radio.play(Radio.i >= 0 ? Radio.i : 7); a.net?.over(); }, items() { const es = LANG === 'es'; return this.a.net ? [es ? 'VOLVER A LA SALA' : 'BACK TO THE ROOM', es ? 'SALIR' : 'LEAVE'] : [es ? 'REVANCHA' : 'REMATCH', es ? 'CAMBIAR CONDUCTORES' : 'CHANGE DRIVERS', T(TX.quit)]; },
+  enter(a) { this.a = a; this.i = 0; Snd.play('goal'); if (!Radio.want) Radio.play(Radio.i >= 0 ? Radio.i : TURBO); a.net?.over(); }, items() { const es = LANG === 'es'; return this.a.net ? [es ? 'VOLVER A LA SALA' : 'BACK TO THE ROOM', es ? 'SALIR' : 'LEAVE'] : [es ? 'REVANCHA' : 'REMATCH', es ? 'CAMBIAR CONDUCTORES' : 'CHANGE DRIVERS', T(TX.quit)]; },
   update() { if (Scene.t < 50) return; const L = this.items(); if (In.tap) In.tap[0] -= 103; if (!menu(this, L, 214 - L.length * 14, 14, 150)) return; Snd.play('ok'); if (this.a.net) { if (this.i === 0) Scene.go(Sala, { back: 1 }); else { Net.leave(); Scene.go(Online); } } else if (this.i === 0) Scene.go(Split, Object.assign({}, this.a.split, { radio: Radio.i })); else if (this.i === 1) Scene.go(Join, { p: this.a.split.p }); else Scene.go(Title); },
   draw() {
     const es = LANG === 'es', R = this.a.rows, t = Scene.t, w = R[0], tie = w.me && this.a.net; sunset(.4, 1.5); const ttl = w.hum ? (tie ? (es ? '¡GANASTE!' : 'YOU WIN!') : (es ? 'GANÓ ' : 'WINNER: ') + w.nm) : (es ? 'GANÓ ' : 'WINNER: ') + w.nm; chrome(ttl, W / 2, 10, 3, 'oro');
