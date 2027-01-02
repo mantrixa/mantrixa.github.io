@@ -8,10 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;800;900&family=Chivo+Mono:ital,wght@0,300;0,400;0,600;1,400&display=swap">
-<meta property="og:title" content="MANTRIXA">
-<meta property="og:description" content="Artista audiovisual, cineasta y productor musical. DJportatil · Vestidor Violeta. Madrid.">
-<meta property="og:image" content="https://mantrixa.github.io/img/og.jpg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mantrixa.github.io/">
+<meta property="og:title" content="PROPHECY · disco + videojuego de Mantrixa">
+<meta property="og:description" content="16 temas de synthwave y 8 niveles. El juego ya se juega gratis.">
+<meta property="og:image" content="https://mantrixa.github.io/img/og-prophecy.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mantrixa.github.io/img/og-prophecy.jpg">
 <meta name="theme-color" content="#050505">
 <link rel="icon" href="img/logo.webp">
 <style>
@@ -241,6 +246,21 @@ button.send{all:unset;cursor:pointer;justify-self:start;padding:11px 16px;backgr
 footer{border-top:1px solid var(--line);padding-block:28px 40px;display:flex;flex-wrap:wrap;gap:12px 28px;color:var(--dim);font-size:12px}
 footer a{text-decoration:none}footer a:hover{color:var(--ch)}
 
+/* LANZAMIENTO */
+.launch{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);grid-template-areas:"cover head" "cover text" "cover btns";
+  grid-template-rows:1fr auto 1fr;column-gap:40px;row-gap:18px;padding-block:32px 40px;border-bottom:1px solid var(--line)}
+.launch-head{grid-area:head;align-self:end;min-width:0}
+.launch-tag{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan)}
+.launch h2{font:900 clamp(60px,11vw,132px)/.86 var(--f-display);text-transform:uppercase;margin:6px 0 0}
+.launch-cover{grid-area:cover;align-self:center;display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border:1px solid var(--line);background:#000}
+.launch-text{grid-area:text;margin:0;max-width:52ch;font-size:clamp(15px,1.5vw,18px)}
+.launch-btns{grid-area:btns;align-self:start;display:flex;flex-wrap:wrap;gap:12px}
+.launch-btns a{display:flex;align-items:center;justify-content:center;min-height:60px;padding:12px 28px;border:2px solid var(--mag);
+  font:800 clamp(22px,2.4vw,28px)/1 var(--f-display);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;text-align:center}
+.launch-btns a.play-free{background:var(--mag);color:var(--void)}
+.launch-btns a.save{border-color:var(--cyan);color:var(--cyan)}
+.launch-btns a:hover{box-shadow:-5px 0 0 var(--cyan),5px 0 0 var(--mag)}
+
 /* transición datamosh del contenido */
 main.mosh{animation:mosh .5s steps(6) 1}
 @keyframes mosh{
@@ -257,7 +277,15 @@ main.mosh{animation:mosh .5s steps(6) 1}
   .banner{aspect-ratio:16/9}
   .channels{grid-template-columns:minmax(0,1fr)}
   .chan{min-height:170px}
-  .tuner{margin-left:0;order:3;width:100%}
+  .tuner{margin-left:0;order:3;width:100%;flex-wrap:nowrap;overflow-x:auto}
+  .tuner a{white-space:nowrap;font-size:11px;letter-spacing:.08em;padding:5px 8px}
+  .bar{gap:10px;padding-block:8px}
+  .launch{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "cover" "btns" "text";grid-template-rows:none;
+    row-gap:12px;padding-block:14px 28px;justify-items:center;text-align:center}
+  .launch h2{font-size:clamp(56px,17vw,96px);margin-top:4px}
+  .launch-cover{width:min(100%,360px,34vh);width:min(100%,360px,34svh)}
+  .launch-btns{flex-direction:column;gap:10px;width:100%;max-width:420px}
+  .launch-btns a{min-height:56px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -306,6 +334,32 @@ main.mosh{animation:mosh .5s steps(6) 1}
 </div>
 
 <script>
+/* ================= LANZAMIENTO =================
+   Todo lo que cambia con las fechas está en este bloque.
+   - Botón 2: pasa solo a "Escuchar el disco" en la fecha de salidaDisco (junto con la frase del disco).
+     Si cambia el link para escuchar, editar "disco".
+   - 6 de febrero: cambiar a mano la frase "juego" y, si hace falta, el texto del botón "jugar" (es y en). */
+const LAUNCH = {
+  jugar: "https://mantrixa.github.io/prophecy/",
+  disco: "https://onerpm.link/225231201191",
+  salidaDisco: "2027-01-15T00:00:00+01:00",
+  portada: "img/prophecy-portada.webp",
+  es:{ tag:"Disco + videojuego · de Mantrixa",
+       temas:"16 temas de synthwave y 8 niveles, cada uno con su tema.",
+       discoAntes:"El disco sale el 15 de enero.",
+       discoDespues:"El disco ya salió.",
+       juego:"El juego ya se juega gratis, hasta el 6 de febrero.",
+       jugar:"Jugar gratis", presave:"Pre-save del disco", escuchar:"Escuchar el disco",
+       alt:"Portada de PROPHECY, de Mantrixa" },
+  en:{ tag:"Album + video game · by Mantrixa",
+       temas:"16 synthwave tracks and 8 levels, each with its own track.",
+       discoAntes:"The album is out January 15.",
+       discoDespues:"The album is out now.",
+       juego:"The game is already free to play, until February 6.",
+       jugar:"Play free", presave:"Pre-save the album", escuchar:"Listen to the album",
+       alt:"PROPHECY cover art, by Mantrixa" }
+};
+
 /* ================= DATOS ================= */
 const WORKS = [
  {t:"Morphogenesis", img:"img/morphogenesis.webp", k:"film", by:"VV",
@@ -526,8 +580,20 @@ function artHTML(item,ratio,accent){
 function paintCovers(root){root.querySelectorAll("canvas[data-title]").forEach(c=>cover(c,c.dataset.title,c.dataset.acc))}
 
 /* ================= VISTAS ================= */
+function launch(){
+  const l=LAUNCH[lang], out=Date.now()>=Date.parse(LAUNCH.salidaDisco);
+  return `<section class="launch" id="launch" aria-label="PROPHECY">
+    <div class="launch-head"><span class="launch-tag">${l.tag}</span><h2><span class="gl" data-t="PROPHECY">PROPHECY</span></h2></div>
+    <img class="launch-cover" src="${LAUNCH.portada}" alt="${l.alt}" width="1000" height="1000">
+    <div class="launch-btns">
+      <a class="play-free" href="${LAUNCH.jugar}">▶ ${l.jugar}</a>
+      <a class="save" href="${LAUNCH.disco}" target="_blank" rel="noopener">${out?l.escuchar:l.presave} ↗</a>
+    </div>
+    <p class="launch-text">${l.temas} ${out?l.discoDespues:l.discoAntes} ${l.juego}</p>
+  </section>`;
+}
 function home(){
-  return `<section class="hero">
+  return launch()+`<section class="hero">
     <div class="boot" id="boot" aria-hidden="true"></div>
     <h1><span class="wordmark" role="img" aria-label="Mantrixa">
       <img class="base" src="img/logo-wordmark-v2.webp" alt=""><img class="r" src="img/logo-wordmark-v2.webp" alt=""><img class="b" src="img/logo-wordmark-v2.webp" alt="">
@@ -652,7 +718,7 @@ function contacto(){
 }
 
 /* ================= ROUTER + MOSH ================= */
-const ROUTES = {"":["home",home],"mantrixa":["mantrixa",mantrixa],"djportatil":["djportatil",dj],"vestidor-violeta":["vestidor",vv],"contacto":["contacto",contacto]};
+const ROUTES = {"":["home",home],"lanzamiento":["home",home],"mantrixa":["mantrixa",mantrixa],"djportatil":["djportatil",dj],"vestidor-violeta":["vestidor",vv],"contacto":["contacto",contacto]};
 const main=document.getElementById("main");
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let first=true;
@@ -743,7 +809,7 @@ function play(){bgm.play().then(sndUI).catch(sndUI)}
 snd.addEventListener("click",e=>{e.stopPropagation();
   if(bgm.paused){muted=false;play()}else{muted=true;bgm.pause();sndUI()}
   try{localStorage.setItem("mtx-mute",muted?"1":"0")}catch(e){}});
-const firstTouch=(e)=>{ if(e.target.closest&&e.target.closest("#snd")) return; if(!muted&&bgm.paused) play(); ["pointerdown","keydown","touchstart"].forEach(ev=>removeEventListener(ev,firstTouch,true)); };
+const firstTouch=(e)=>{ if(e.target.closest&&e.target.closest("#snd,.launch-btns a")) return; if(!muted&&bgm.paused) play(); ["pointerdown","keydown","touchstart"].forEach(ev=>removeEventListener(ev,firstTouch,true)); };
 ["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,firstTouch,true));
 /* si el video de un set empieza a sonar, la música baja; al cerrar no vuelve sola */
 document.addEventListener("click",e=>{ if(e.target.closest(".frame .play")&&CAN_EMBED){ bgm.pause(); sndUI(); } });
