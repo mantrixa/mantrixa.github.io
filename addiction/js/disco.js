@@ -98,7 +98,7 @@ const Disco = {
   },
   hace(k) { Snd.play('sel'); this.ui = 720; if (k === 'prev') this.toca(this.tr - 1); else if (k === 'next') this.toca(this.tr + 1); else if (k === 'pau') this.pausa(); else if (k === 'v-') this.visual(-1); else if (k === 'v+' || k === 'v') this.visual(1); else if (k === 'auto') { OPT.viz = OPT.viz < 0 ? this.V : -1; saveOpt(); } else if (k === 'baile') { OPT.baile = ((OPT.baile ?? 1) + 1) % 3; saveOpt(); } else if (k === 'ui') this.ui = 0; },
   // dos columnas de ocho, apoyadas sobre el reproductor: entran los dieciséis con aire
-  lista() { const n = Math.ceil(RADIO.length / 2), dy = 15; return [10, H - 50 - n * dy, 164, dy, n]; }, celda(i) { const [x, y, w, h, n] = this.lista(); return [x + (i >= n ? w + 2 : 0), y + (i % n) * h, w, h]; },
+  lista() { const n = Math.ceil(RADIO.length / 2), dy = 15; return [10, H - 50 - n * dy, 168, dy, n]; }, celda(i) { const [x, y, w, h, n] = this.lista(); return [x + (i >= n ? w + 2 : 0), y + (i % n) * h, w, h]; },
   update() {
     Oido.tick(); this.vt++; if (this.st > 0) this.st--; if (this.vn > 0) this.vn--; if (this.tit > 0) this.tit--; if (this.ui > 0 && !this.pau) this.ui--; const vis = this.ui > 0, lx = 8;
     if (OPT.viz < 0 && this.vt > 60 * 15) this.pon(this.V + 1 + Math.floor(rnd(VIS.length - 2)));
@@ -117,7 +117,7 @@ const Disco = {
     panel(lx0 - 4 + dx, ly - 8, lw * 2 + 10, n * dy + 12); logo(W - 74 + 160 * (1 - e), 6, 132);
     RADIO.forEach((r, i) => {
       const [x0, y] = this.celda(i), x = x0 + dx, on = i === this.i, pl = i === this.tr; if (on) barra(x, y - 1, lw, 13); if (pl) for (let k = 0; k < 4; k++) { const h = 1 + 7 * Oido.v[k * 4]; box(x + 7 + k * 3, y + 9 - h, 2, h, on ? 0xffffff : 0xffc040); } else text(String(i + 1).padStart(2, '0'), x + 7, y + 2, on ? 0xffe0a0 : 0x8c9a94);
-      text(r.n, x + 23, y + 2, on ? 0xffffff : pl ? 0xffc040 : 0xf0e4c8); text(mmss(DURA[i]), x + lw - 8, y + 2, on ? 0xffffff : 0xa4d8cc, { a: 'r' });
+      text(r.n, x + 23, y + 2, on ? 0xffffff : pl ? 0xffc040 : 0xf0e4c8); text(mmss(DURA[i]), x + lw - 15, y + 2, on ? 0xffffff : 0xa4d8cc, { a: 'r' });
     });
     const py = H - 38 + Math.round(40 * (1 - e)); plate(lx, py, W - 16, 15, 0x34747a, .95); text(mmss(n0), lx + 8, py + 4, 0xffffff); text(mmss(n1 || DURA[this.tr]), W - 16, py + 4, 0xa4d8cc, { a: 'r' }); const bx = lx + 34, bw = W - 16 - 68; box(bx, py + 6, bw, 3, 0x080d10); if (n1) { box(bx, py + 6, bw * n0 / n1, 3, 0xf0562a); box(bx + bw * n0 / n1 - 1, py + 4, 3, 7, 0xffffff); } for (const [x, y0, w, h, s, k] of this.botones()) { const y = y0 + Math.round(40 * (1 - e)); plate(x, y, w, h, k === 'v' ? 0xf0562a : 0x34747a, .95); text(s, x + w / 2, y + 5, 0xffffff, { a: 'c' }); }
     if (In.dev !== 'touch') (es ? ['↑↓ TEMA', '←→ VISUAL', 'V LIMPIO'] : ['↑↓ TRACK', '←→ VISUAL', 'V CLEAN']).forEach((s, i) => text(s, 12 + [0, 58, 128][i] - 260 * (1 - e), ly - 20, 0xf0e4c8, { ol: 1 }));
