@@ -9,7 +9,7 @@ const RADIO = [   // en el orden del disco · f: el archivo, con el número de s
   { f: 'a13', n: 'MIRADA DE ACERO', bpm: 128 }, { f: 'a05', n: 'FIEBRE FUNK', bpm: 126 }, { f: 'a10', n: 'RUTA NOCTURNA', bpm: 128 },
   { f: 'a03', n: 'MOTOR FANTASMA', bpm: 128 }, { f: 'a07', n: 'PASAJE ORBITAL', bpm: 132 }, { f: 'a06', n: 'SOL DE MEDIANOCHE', bpm: 126 },
   { f: 'a09', n: 'TITÁN', bpm: 130 }, { f: 'a11', n: 'MÁQUINA DE GROOVE', bpm: 127 }, { f: 'a04', n: 'DERIVA', bpm: 132 },
-  { f: 'a08', n: 'TURBO NOCTURNO', bpm: 124 }, { f: 'a12', n: 'VELOCIDAD CRUCERO', bpm: 126 }, { f: 'a14', n: 'COSTA INFINITA', bpm: 124 },
+  { f: 'a08', n: 'TURBO JACK', bpm: 124 }, { f: 'a12', n: 'VELOCIDAD CRUCERO', bpm: 126 }, { f: 'a14', n: 'COSTA INFINITA', bpm: 124 },
   { f: 'a15', n: 'NUNCA MORIR', bpm: 128 },
 ], ORBITAL = RADIO.findIndex(r => r.f === 'a07'), TURBO = RADIO.findIndex(r => r.f === 'a08');
 
